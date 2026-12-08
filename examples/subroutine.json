@@ -1,0 +1,35 @@
+{
+  "name": "Pompa1Sterowanie",
+  "operands": [
+    { "address": "MB 20", "description": "Pompa 1 zadanie" },
+    { "address": "MB 21", "description": "Pompa 1 blokada" },
+    { "address": "MB 22", "description": "Pompa 1 praca" },
+    { "address": "MB 23", "description": "Poziom ponizej minimum" },
+    { "address": "MI 10", "description": "Poziom zbiornika [%]" },
+    { "address": "T 1", "description": "Opoznienie zalaczenia pompy 1", "preset": 50 }
+  ],
+  "rungs": [
+    {
+      "comment": "Pompa 1: praca przy zadaniu i braku blokady",
+      "elements": [
+        { "type": "contact", "kind": "no", "operand": "MB 20" },
+        { "type": "contact", "kind": "nc", "operand": "MB 21" }
+      ],
+      "output": { "type": "coil", "kind": "direct", "operand": "MB 22" }
+    },
+    {
+      "comment": "Poziom ponizej minimum (10 procent)",
+      "elements": [
+        { "type": "compare", "kind": "lt", "left": "MI 10", "right": "10" }
+      ],
+      "output": { "type": "coil", "kind": "direct", "operand": "MB 23" }
+    },
+    {
+      "comment": "Opoznienie zalaczenia pompy 1",
+      "elements": [
+        { "type": "contact", "kind": "no", "operand": "MB 22" }
+      ],
+      "output": { "type": "timer", "operand": "T 1" }
+    }
+  ]
+}

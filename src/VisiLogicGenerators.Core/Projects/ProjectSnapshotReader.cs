@@ -1,0 +1,220 @@
+using System.Data.OleDb;
+using System.Globalization;
+using VisiLogicGenerators.Core.Database;
+
+namespace VisiLogicGenerators.Core.Projects;
+
+/// <summary>Wspólne, wyłącznie odczytowe pomocniki dostępu do bazy Jet projektu (czytnik snapshotu i weryfikator).</summary>
+internal static class ProjectDb
+{
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Baza projektu ma hasło dostawcy; gdy otwarcie się nie uda, próbujemy raz bez hasła (kopia z innego źródła),
+    // a gdy i to zawiedzie, zgłaszamy pierwotny wyjątek.
+    public static OleDbConnection OpenReadOnly(VisiLogicDatabaseOptions database, string path)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        OleDbException? first = null;
+        try
+        {
+            return database.OpenConnection(path, readOnly: true, usePassword: true);
+        }
+        catch (OleDbException ex)
+        {
+            first = ex;
+        }
+
+        try
+        {
+            return database.OpenConnection(path, readOnly: true, usePassword: false);
+        }
+        catch (OleDbException)
+        {
+            throw first!;
+        }
+    }
+
+    public static int ToInt(object? value)
+    {
+        return value switch
+        {
+            null or DBNull => 0,
+            bool flag => flag ? -1 : 0,
+            _ => Convert.ToInt32(value, CultureInfo.InvariantCulture),
+        };
+    }
+
+    public static decimal ToDecimal(object? value) =>
+        value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+
+    public static string ToText(object? value) =>
+        value is null or DBNull ? string.Empty : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+
+    /// <summary>Wykonuje SELECT i mapuje wiersze; błąd providera (np. brak tabeli) przy <paramref name="optional"/> daje pustą listę.</summary>
+    public static List<T> Query<T>(OleDbConnection connection, string sql, Func<OleDbDataReader, T> map, bool optional = false)
+    {
+        var result = new List<T>();
+        try
+        {
+            // [OSTRZEŻENIA I KONSEKWENCJE]
+            // Zapytania są stałymi tekstami wywołujących; żadna wartość wejściowa nie jest doklejana do SQL.
+#pragma warning disable CA2100
+            using var command = new OleDbCommand(sql, connection);
+#pragma warning restore CA2100
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                result.Add(map(reader));
+            }
+        }
+        catch (OleDbException) when (optional)
+        {
+            result.Clear();
+        }
+
+        return result;
+    }
+
+    /// <summary>Największa wartość całkowita z zapytania typu <c>SELECT MAX(...)</c> (brak wierszy lub tabeli przy opcjonalnym = 0).</summary>
+    public static int Max(OleDbConnection connection, string sql, bool optional = false) =>
+        Query(connection, sql, r => ToInt(r[0]), optional).DefaultIfEmpty(0).Max();
+}
+
+/// <summary>Odczyt (tylko SELECT) bazy projektu .vlp do <see cref="ProjectSnapshot"/>.</summary>
+public static class ProjectSnapshotReader
+{
+    /// <param name="includeLadder">Czy wczytać szczeble, elementy, powiązania i zbocza (potrzebne tylko sekcji <c>ladder</c> manifestu).</param>
+    public static ProjectSnapshot Read(VisiLogicDatabaseOptions database, string udbPath, bool includeLadder = true)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentException.ThrowIfNullOrWhiteSpace(udbPath);
+
+        using var connection = ProjectDb.OpenReadOnly(database, udbPath);
+
+        var functions = ProjectDb.Query(
+            connection,
+            "SELECT FuncID, FuncName, FunctionType FROM LdrFunctions ORDER BY FuncID",
+            r => new SnapshotFunction(ProjectDb.ToInt(r[0]), ProjectDb.ToText(r[1]), ProjectDb.ToInt(r[2])));
+
+        var operandRows = ProjectDb.Query(
+            connection,
+            "SELECT OprndType, OprndAddress, OprndDescription, OprndPowerUp FROM LdrOperands",
+            r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1]), Description: ProjectDb.ToText(r[2]), PowerUp: ProjectDb.ToDecimal(r[3])));
+
+        var pages = ProjectDb.Query(
+            connection,
+            "SELECT Id, Description, [GUID], ModuleID FROM Pages ORDER BY Id",
+            r => new SnapshotPage(ProjectDb.ToInt(r[0]), ProjectDb.ToText(r[1]), ProjectDb.ToInt(r[2]), ProjectDb.ToInt(r[3])),
+            optional: true);
+
+        var trendRows = ProjectDb.Query(
+            connection,
+            "SELECT TrendID, [Name], HistoryPoints FROM Trends ORDER BY TrendID",
+            r => (Id: ProjectDb.ToInt(r[0]), Name: ProjectDb.ToText(r[1]), History: ProjectDb.ToInt(r[2])),
+            optional: true);
+
+        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
+        // Krzywe trendu mają CurveID = (TrendID - 1) * 8 + n, n = 1..8, więc trend krzywej to (CurveID - 1) / 8 + 1.
+        var curveCounts = ProjectDb.Query(connection, "SELECT CurveID FROM Curves", r => ProjectDb.ToInt(r[0]), optional: true)
+            .GroupBy(id => ((id - 1) / 8) + 1)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var written = ProjectDb.Query(
+            connection,
+            "SELECT Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs FROM LdrElmsOprs WHERE OprndOutIdx > 0",
+            r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1])));
+
+        // [OSTRZEŻENIA I KONSEKWENCJE]
+        // Wartość ProjectTable 58 (podpis) nie jest przechowywana: do snapshotu trafia wyłącznie jej długość.
+        var pt58Length = ProjectDb.Query(
+            connection,
+            "SELECT StringField FROM ProjectTable WHERE ID = 58",
+            r => ProjectDb.ToText(r[0]).Length,
+            optional: true).DefaultIfEmpty(0).First();
+
+        var maxGuid = new[]
+        {
+            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM HMI_Elements", optional: true),
+            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM Pages", optional: true),
+            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM DownloadDLUs", optional: true),
+            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM HMI_Palettes", optional: true),
+            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM LdrFunctions", optional: true),
+            ProjectDb.Max(connection, "SELECT MAX(DataGuid) FROM LdrFunctions", optional: true),
+        }.Max();
+
+        var strips = includeLadder
+            ? ProjectDb.Query(
+                connection,
+                "SELECT StripID, FuncID, SeqNum, IsReturnStrip, [Comment], LblName, Height FROM LdrStrips ORDER BY FuncID, SeqNum",
+                r => new SnapshotStrip(
+                    ProjectDb.ToInt(r[0]),
+                    ProjectDb.ToInt(r[1]),
+                    ProjectDb.ToInt(r[2]),
+                    ProjectDb.ToInt(r[3]) != 0,
+                    ProjectDb.ToText(r[4]),
+                    ProjectDb.ToText(r[5]),
+                    ProjectDb.ToInt(r[6])))
+            : [];
+
+        var elements = includeLadder
+            ? ProjectDb.Query(
+                connection,
+                "SELECT ElmntID, StripID, ElmntType, Xs, Ys, Dx, Dy, LineFlowDirection FROM LdrElements ORDER BY StripID, ElmntID",
+                r => new SnapshotElement(
+                    ProjectDb.ToInt(r[0]),
+                    ProjectDb.ToInt(r[1]),
+                    ProjectDb.ToInt(r[2]),
+                    ProjectDb.ToInt(r[3]),
+                    ProjectDb.ToInt(r[4]),
+                    ProjectDb.ToInt(r[5]),
+                    ProjectDb.ToInt(r[6]),
+                    ProjectDb.ToInt(r[7])))
+            : [];
+
+        var bindings = includeLadder
+            ? ProjectDb.Query(
+                connection,
+                "SELECT ElmntID, Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs, OprndInIdx, OprndOutIdx FROM LdrElmsOprs ORDER BY ElmntID, OprndInIdx, OprndOutIdx",
+                r => new SnapshotBinding(
+                    ProjectDb.ToInt(r[0]),
+                    ProjectDb.ToInt(r[1]),
+                    ProjectDb.ToInt(r[2]),
+                    ProjectDb.ToInt(r[3]),
+                    ProjectDb.ToInt(r[4])))
+            : [];
+
+        var riseFalls = includeLadder
+            ? ProjectDb.Query(
+                connection,
+                "SELECT RiseFallID, ElementID, StripID, [Index] FROM RiseFallTbl ORDER BY StripID, [Index]",
+                r => new SnapshotRiseFall(
+                    ProjectDb.ToInt(r[0]),
+                    ProjectDb.ToInt(r[1]),
+                    ProjectDb.ToInt(r[2]),
+                    ProjectDb.ToInt(r[3])),
+                optional: true)
+            : [];
+
+        return new ProjectSnapshot
+        {
+            MaxStripId = ProjectDb.Max(connection, "SELECT MAX(StripID) FROM LdrStrips"),
+            MaxElementId = ProjectDb.Max(connection, "SELECT MAX(ElmntID) FROM LdrElements"),
+            MaxRiseFallId = ProjectDb.Max(connection, "SELECT MAX(RiseFallID) FROM RiseFallTbl", optional: true),
+            MaxFuncId = functions.DefaultIfEmpty(new SnapshotFunction(0, string.Empty, 0)).Max(f => f.FuncId),
+            MaxHmiElementId = ProjectDb.Max(connection, "SELECT MAX(ID) FROM HMI_Elements", optional: true),
+            MaxPageId = pages.DefaultIfEmpty(new SnapshotPage(0, string.Empty, 0, 0)).Max(p => p.Id),
+            MaxTrendId = trendRows.DefaultIfEmpty((Id: 0, Name: string.Empty, History: 0)).Max(t => t.Id),
+            MaxGuid = maxGuid,
+            Functions = functions,
+            Operands = operandRows.Select(o => new SnapshotOperand(o.Type, o.Address, o.Description)).ToList(),
+            Constants = operandRows.Where(o => o.Type == 37).Select(o => new SnapshotConstant(o.Address, o.PowerUp)).ToList(),
+            Pages = pages,
+            Trends = trendRows.Select(t => new SnapshotTrend(t.Id, t.Name, t.History, curveCounts.GetValueOrDefault(t.Id))).ToList(),
+            Strips = strips,
+            Elements = elements,
+            Bindings = bindings,
+            RiseFalls = riseFalls,
+            WrittenOperands = new HashSet<(int Type, int Address)>(written.Select(w => (w.Type, w.Address))),
+            Pt58Length = pt58Length,
+        };
+    }
+}

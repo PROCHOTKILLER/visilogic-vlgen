@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VisiLogicGenerators.Core/VisiLogicGenerators.Core.csproj" />
+    <Project Path="src/VisiLogicGenerators.Cli/VisiLogicGenerators.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VisiLogicGenerators.Tests/VisiLogicGenerators.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+</Solution>

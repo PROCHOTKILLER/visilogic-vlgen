@@ -1,0 +1,9 @@
+{
+  "operands": [
+    { "address": "MB 22", "description": "Pompa 1 praca" },
+    { "address": "MB23", "description": "Pompa 1 awaria" },
+    { "address": "MI 10", "description": "Poziom zbiornika [%]" },
+    { "address": "ML 4", "description": "Licznik godzin pompy 1" },
+    { "address": "O 0", "description": "Przekaznik pompy 1" }
+  ]
+}

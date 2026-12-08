@@ -1,0 +1,20 @@
+{
+  "tables": [
+    {
+      "name": "ReceptyPompy",
+      "rows": 4,
+      "partOfProject": true,
+      "readOnly": false,
+      "columns": [
+        { "name": "Nazwa", "type": "String", "size": 16 },
+        { "name": "Poziom min [%]", "type": "Integer", "size": 1 },
+        { "name": "Czas pracy [s]", "type": "Long", "size": 1 },
+        { "name": "Aktywna", "type": "Boolean", "size": 1 }
+      ],
+      "data": [
+        ["Pompa 1", 10, 3600, true],
+        ["Pompa 2", 15, 1800, false]
+      ]
+    }
+  ]
+}

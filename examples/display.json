@@ -1,0 +1,43 @@
+{
+  "displays": [
+    {
+      "name": "1_Przeglad",
+      "startup": true,
+      "elements": [
+        { "type": "label", "x": 0, "y": 0, "width": 320, "height": 24, "text": "POMPA 1 - PRZEGLAD", "color": "White", "background": "Black", "font": "MediumBold" },
+        { "type": "rectangle", "x": 4, "y": 28, "width": 152, "height": 176, "border": "White" },
+        { "type": "label", "x": 10, "y": 32, "width": 140, "height": 18, "text": "Poziom zbiornika:", "color": "Black", "background": "LightSteelBlue" },
+        { "type": "bargraph", "x": 10, "y": 54, "width": 140, "height": 100, "operand": 10, "text": "Poziom" },
+        { "type": "numeric", "x": 10, "y": 158, "width": 140, "height": 22, "operand": 10, "text": "Poziom %", "format": "999", "postfix": " %" },
+        {
+          "type": "binarytext", "x": 165, "y": 30, "width": 145, "height": 24,
+          "operandType": "MB", "operand": 22,
+          "textOff": "POMPA 1: STOP", "colorOff": "Black", "backgroundOff": "Silver",
+          "textOn": "POMPA 1: PRACA", "colorOn": "White", "backgroundOn": "ButtonGreen"
+        },
+        { "type": "button", "x": 165, "y": 60, "width": 145, "height": 30, "text": "START POMPY 1", "operand": 24, "color": "White", "background": "ButtonGreen" },
+        { "type": "button", "x": 165, "y": 96, "width": 145, "height": 30, "text": "STOP POMPY 1", "operand": 25, "color": "White", "background": "ButtonRed" },
+        { "type": "button", "x": 5, "y": 210, "width": 100, "height": 26, "text": "Przeglad", "operand": 1 },
+        { "type": "button", "x": 110, "y": 210, "width": 100, "height": 26, "text": "Ustawienia", "operand": 2 }
+      ],
+      "jumps": [
+        { "touch": 1, "target": 1 },
+        { "touch": 2, "target": 2 }
+      ]
+    },
+    {
+      "name": "2_Ustawienia",
+      "elements": [
+        { "type": "label", "x": 0, "y": 0, "width": 320, "height": 24, "text": "POMPA 1 - USTAWIENIA", "color": "White", "background": "Black", "font": "MediumBold" },
+        { "type": "label", "x": 10, "y": 40, "width": 140, "height": 18, "text": "Poziom minimalny:", "color": "Black", "background": "LightSteelBlue" },
+        { "type": "numeric", "x": 160, "y": 38, "width": 140, "height": 24, "operand": 11, "keypad": true, "text": "Min %", "format": "999", "postfix": " %" },
+        { "type": "button", "x": 5, "y": 210, "width": 100, "height": 26, "text": "Przeglad", "operand": 1 },
+        { "type": "button", "x": 110, "y": 210, "width": 100, "height": 26, "text": "Ustawienia", "operand": 2 }
+      ],
+      "jumps": [
+        { "touch": 1, "target": 1 },
+        { "touch": 2, "target": 2 }
+      ]
+    }
+  ]
+}

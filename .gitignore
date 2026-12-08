@@ -1,0 +1,15 @@
+# Visual Studio / build
+.vs/
+bin/
+obj/
+*.user
+*.suo
+TestResults/
+publish/
+
+# Lokalne sekrety (hasło baz VisiLogic) — nigdy do repozytorium
+appsettings.Local.json
+
+# Wyniki generatorów
+out/
+*.log

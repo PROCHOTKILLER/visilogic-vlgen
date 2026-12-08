@@ -1,0 +1,291 @@
+using System.Data;
+using System.Data.OleDb;
+using System.Globalization;
+using VisiLogicGenerators.Core.Database;
+
+namespace VisiLogicGenerators.Core.Inspection;
+
+/// <summary>Odczyt (tylko SELECT) struktury bazy Jet projektu VisiLogic do <see cref="InspectionSnapshot"/>.</summary>
+public static class InspectionReader
+{
+    private const string ExportPrefix = "expimp_";
+    private const string FunctionsTable = "LdrFunctions";
+
+    /// <param name="includeLadder">Czy dodatkowo wczytać szczeble, elementy i powiązania z geometrią (sekcja <c>ladder</c>).</param>
+    public static InspectionSnapshot Read(VisiLogicDatabaseOptions database, string udbPath, VisiLogicFileKind kind, bool includeLadder = false)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentException.ThrowIfNullOrWhiteSpace(udbPath);
+
+        using var connection = OpenWithPasswordFallback(database, udbPath, kind != VisiLogicFileKind.Displays);
+        var missing = new List<string>();
+        var errors = new List<string>();
+
+        var tables = ReadTables(connection, errors);
+        var names = new HashSet<string>(tables.Select(t => t.Name), StringComparer.OrdinalIgnoreCase);
+
+        // [OSTRZEŻENIA I KONSEKWENCJE]
+        // Eksport podprogramu (.vlx) przechowuje tabele drabinki z prefiksem expimp_; tabele HMI/HW/Trends nie mają prefiksu.
+        var p = names.Contains(ExportPrefix + FunctionsTable) ? ExportPrefix : string.Empty;
+
+        var ctx = new Context(connection, names, missing, errors);
+        var hwElements = ctx.Section("HW_Elements", "SELECT GeneralType, ElementModel, RailIndex, ElementPosition FROM HW_Elements",
+            r => new HwElementRow(ToInt(r[0]), ToText(r[1]) ?? string.Empty, ToInt(r[2]), ToInt(r[3])));
+        var hwOperands = ctx.Section("HW_Elements_Operands", "SELECT HW_Elmnt_Oprnd_Type, HW_Elmnt_Oprnd_Adrs FROM HW_Elements_Operands",
+            r => new HwOperandRow(ToInt(r[0]), ToInt(r[1])));
+        var functions = ctx.Section(p + "LdrFunctions", $"SELECT FuncID, FuncName FROM {p}LdrFunctions ORDER BY FuncID",
+            r => new FunctionRow(ToInt(r[0]), ToText(r[1]) ?? string.Empty));
+        var strips = ctx.Section(p + "LdrStrips", $"SELECT StripID, FuncID, IsReturnStrip FROM {p}LdrStrips",
+            r => new StripRow(ToInt(r[0]), ToInt(r[1]), ToBool(r[2])));
+        var elements = ctx.Section(p + "LdrElements", $"SELECT ElmntID, StripID FROM {p}LdrElements",
+            r => new ElementRow(ToInt(r[0]), ToInt(r[1])));
+        var elementOperands = ctx.Section(p + "LdrElmsOprs", $"SELECT ElmntID, Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs FROM {p}LdrElmsOprs",
+            r => new ElementOperandRow(ToInt(r[0]), ToInt(r[1]), ToInt(r[2])));
+        var operands = ReadOperands(ctx, p + "LdrOperands");
+        var pages = ctx.Section("Pages", "SELECT Id, Description FROM Pages ORDER BY Id",
+            r => new PageRow(ToInt(r[0]), ToText(r[1])));
+        var hmiElements = ctx.Section("HMI_Elements", "SELECT ID, DisplayID FROM HMI_Elements",
+            r => new HmiElementRow(ToInt(r[0]), ToInt(r[1])));
+        var hmiOperands = ctx.Section("HMI_Operands", "SELECT ElementID, OprndType, OprndAddr, OprndPurpose FROM HMI_Operands",
+            r => new HmiOperandRow(ToInt(r[0]), ToInt(r[1]), ToInt(r[2]), ToInt(r[3])));
+        var jumps = ctx.Section("HMIJumps", "SELECT PageNum FROM HMIJumps",
+            r => new HmiJumpRow(ToInt(r[0])));
+        var trends = ctx.Section("Trends", "SELECT TrendID, [Name], SamplingInterval, HistoryPoints FROM Trends",
+            r => new TrendRow(ToInt(r[0]), ToText(r[1]), ToInt(r[2]), ToInt(r[3])));
+        var curves = ctx.Section("Curves", "SELECT CurveID FROM Curves",
+            r => new CurveRow(ToInt(r[0])));
+
+        var ladderFunctions = new List<LadderFunctionRow>();
+        var ladderStrips = new List<LadderStripRow>();
+        var ladderElements = new List<LadderElementRow>();
+        var ladderBindings = new List<LadderBindingRow>();
+        if (includeLadder)
+        {
+            ladderFunctions = ReadLadderFunctions(ctx, p + FunctionsTable);
+            ladderStrips = ctx.Section(
+                p + "LdrStrips",
+                $"SELECT StripID, FuncID, SeqNum, IsReturnStrip, [Comment], LblName, Height FROM {p}LdrStrips ORDER BY FuncID, SeqNum",
+                r => new LadderStripRow(ToInt(r[0]), ToInt(r[1]), ToInt(r[2]), ToBool(r[3]), ToText(r[4]), ToText(r[5]), ToInt(r[6])));
+            ladderElements = ctx.Section(
+                p + "LdrElements",
+                $"SELECT ElmntID, StripID, ElmntType, Xs, Ys, Dx, Dy, LineFlowDirection FROM {p}LdrElements ORDER BY StripID, ElmntID",
+                r => new LadderElementRow(ToInt(r[0]), ToInt(r[1]), ToInt(r[2]), ToInt(r[3]), ToInt(r[4]), ToInt(r[5]), ToInt(r[6]), ToInt(r[7])));
+            ladderBindings = ctx.Section(
+                p + "LdrElmsOprs",
+                $"SELECT ElmntID, Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs, OprndInIdx, OprndOutIdx FROM {p}LdrElmsOprs ORDER BY ElmntID, OprndInIdx, OprndOutIdx",
+                r => new LadderBindingRow(ToInt(r[0]), ToInt(r[1]), ToInt(r[2]), ToInt(r[3]), ToInt(r[4])));
+        }
+
+        return new InspectionSnapshot
+        {
+            LadderFunctions = ladderFunctions,
+            LadderStrips = ladderStrips,
+            LadderElements = ladderElements,
+            LadderBindings = ladderBindings,
+            Tables = tables,
+            HwElements = hwElements,
+            HwOperands = hwOperands,
+            Functions = functions,
+            Strips = strips,
+            Elements = elements,
+            ElementOperands = elementOperands,
+            Operands = operands,
+            Pages = pages,
+            HmiElements = hmiElements,
+            HmiOperands = hmiOperands,
+            HmiJumps = jumps,
+            Trends = trends,
+            Curves = curves,
+            MissingTables = missing,
+            ReadErrors = errors,
+        };
+    }
+
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // .vld nie ma hasła, a .vlp/.vlx je mają; przy błędzie otwarcia próbujemy raz odwrotnie, a gdy i to zawiedzie, zgłaszamy pierwotny wyjątek.
+    private static OleDbConnection OpenWithPasswordFallback(VisiLogicDatabaseOptions database, string udbPath, bool usePassword)
+    {
+        OleDbException? first = null;
+        try
+        {
+            return database.OpenConnection(udbPath, readOnly: true, usePassword);
+        }
+        catch (OleDbException ex)
+        {
+            first = ex;
+        }
+
+        try
+        {
+            return database.OpenConnection(udbPath, readOnly: true, !usePassword);
+        }
+        catch (OleDbException)
+        {
+            throw first!;
+        }
+    }
+
+    // [ARCHITEKTURA I ADR]
+    // Lista tabel z OleDbSchemaGuid.Tables (typ TABLE), bez MSysObjects (Jet nie daje do niego uprawnień odczytu).
+    private static List<DatabaseTableInfo> ReadTables(OleDbConnection connection, List<string> errors)
+    {
+        var result = new List<DatabaseTableInfo>();
+        using var schema = connection.GetOleDbSchemaTable(OleDbSchemaGuid.Tables, new object?[] { null, null, null, "TABLE" });
+        if (schema is null)
+        {
+            return result;
+        }
+
+        foreach (DataRow row in schema.Rows)
+        {
+            var name = Convert.ToString(row["TABLE_NAME"], CultureInfo.InvariantCulture);
+            if (string.IsNullOrEmpty(name))
+            {
+                continue;
+            }
+
+            var rows = 0;
+            try
+            {
+                using var command = new OleDbCommand($"SELECT COUNT(*) FROM [{name.Replace("]", "]]", StringComparison.Ordinal)}]", connection);
+                rows = ToInt(command.ExecuteScalar());
+            }
+            catch (Exception ex) when (IsReadFailure(ex))
+            {
+                errors.Add($"Tabela {name}: {ex.Message}");
+            }
+
+            result.Add(new DatabaseTableInfo(name, rows));
+        }
+
+        return result;
+    }
+
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Eksport .vlx może nie mieć kolumny FunctionType: wtedy typ = 0, a lista funkcji nadal jest czytana.
+    private static List<LadderFunctionRow> ReadLadderFunctions(Context ctx, string table)
+    {
+        if (!ctx.Exists(table))
+        {
+            return [];
+        }
+
+        try
+        {
+            return ctx.Query(
+                $"SELECT FuncID, FuncName, FunctionType FROM {table} ORDER BY FuncID",
+                r => new LadderFunctionRow(ToInt(r[0]), ToText(r[1]) ?? string.Empty, ToInt(r[2])));
+        }
+        catch (OleDbException)
+        {
+            // Brak kolumny FunctionType: wersja podstawowa poniżej.
+        }
+
+        try
+        {
+            return ctx.Query(
+                $"SELECT FuncID, FuncName FROM {table} ORDER BY FuncID",
+                r => new LadderFunctionRow(ToInt(r[0]), ToText(r[1]) ?? string.Empty, 0));
+        }
+        catch (Exception ex) when (IsReadFailure(ex))
+        {
+            ctx.Errors.Add($"Tabela {table}: {ex.Message}");
+            return [];
+        }
+    }
+
+    // Kolumny power-up bywają nieobecne w starszych schematach: wtedy wersja z 3 kolumnami.
+    private static List<OperandRow> ReadOperands(Context ctx, string table)
+    {
+        if (!ctx.Exists(table))
+        {
+            ctx.Missing.Add(table);
+            return [];
+        }
+
+        try
+        {
+            return ctx.Query(
+                $"SELECT OprndType, OprndAddress, OprndDescription, OprndPowerUp, OprndEnablePowerUp FROM {table}",
+                r => new OperandRow(ToInt(r[0]), ToInt(r[1]), ToText(r[2]), ToText(r[3]), ToBool(r[4])));
+        }
+        catch (OleDbException)
+        {
+            // Brak kolumn power-up: próbujemy wersji podstawowej poniżej.
+        }
+
+        try
+        {
+            return ctx.Query(
+                $"SELECT OprndType, OprndAddress, OprndDescription FROM {table}",
+                r => new OperandRow(ToInt(r[0]), ToInt(r[1]), ToText(r[2]), null, false));
+        }
+        catch (Exception ex) when (IsReadFailure(ex))
+        {
+            ctx.Errors.Add($"Tabela {table}: {ex.Message}");
+            return [];
+        }
+    }
+
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Schemat zależy od wersji VisiLogic: błąd Jet albo nieoczekiwany typ wartości w kolumnie psuje tylko jedną sekcję (INS004),
+    // a nie całe polecenie.
+    private static bool IsReadFailure(Exception ex) =>
+        ex is OleDbException or FormatException or InvalidCastException or OverflowException;
+
+    private static int ToInt(object? value) =>
+        value is null or DBNull ? 0 : Convert.ToInt32(value, CultureInfo.InvariantCulture);
+
+    private static string? ToText(object? value) =>
+        value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+
+    // Jet zwraca pole Yes/No jako bool, a część schematów jako liczbę (-1/0).
+    private static bool ToBool(object? value) => value switch
+    {
+        null or DBNull => false,
+        bool flag => flag,
+        _ => Convert.ToDouble(value, CultureInfo.InvariantCulture) != 0,
+    };
+
+    private sealed class Context(OleDbConnection connection, HashSet<string> names, List<string> missing, List<string> errors)
+    {
+        public List<string> Missing { get; } = missing;
+
+        public List<string> Errors { get; } = errors;
+
+        public bool Exists(string table) => names.Contains(table);
+
+        public List<T> Query<T>(string sql, Func<OleDbDataReader, T> map)
+        {
+            var list = new List<T>();
+            using var command = new OleDbCommand(sql, connection);
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                list.Add(map(reader));
+            }
+
+            return list;
+        }
+
+        /// <summary>Sekcja: brak tabeli → <see cref="Missing"/>, błąd Jet → <see cref="Errors"/>, w obu przypadkach pusta lista.</summary>
+        public List<T> Section<T>(string table, string sql, Func<OleDbDataReader, T> map)
+        {
+            if (!Exists(table))
+            {
+                Missing.Add(table);
+                return [];
+            }
+
+            try
+            {
+                return Query(sql, map);
+            }
+            catch (Exception ex) when (IsReadFailure(ex))
+            {
+                Errors.Add($"Tabela {table}: {ex.Message}");
+                return [];
+            }
+        }
+    }
+}

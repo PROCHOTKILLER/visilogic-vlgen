@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>VisiLogicGenerators.Cli</RootNamespace>
+    <AssemblyName>vlgen</AssemblyName>
+    <!-- Wyłącznie win-x86: provider Jet 4.0 (wbudowany w Windows tylko jako 32-bit). Zapis przez ACE (x64) psuje
+         projekty VisiLogic (Compile 34), dlatego wersji x64 nie ma. PlatformTarget wynika z RID. -->
+    <RuntimeIdentifiers>win-x86</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x86</RuntimeIdentifier>
+    <!-- Self-contained: stacja nie musi mieć zainstalowanego runtime .NET 10. -->
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VisiLogicGenerators.Core\VisiLogicGenerators.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <!-- Lokalne nadpisania (hasło baz) tylko w build; nigdy w publish, bo katalog portable jest kopiowany na inne stacje. -->
+    <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" ExcludeFromSingleFile="true" Condition="Exists('appsettings.Local.json')" />
+    <!-- Szablony generatorów (operands, vlx, data tables, ekrany HMI) trafiają obok vlgen.exe do build i publish. -->
+    <None Update="templates\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+</Project>

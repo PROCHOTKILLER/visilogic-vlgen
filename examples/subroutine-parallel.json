@@ -1,0 +1,51 @@
+{
+  "name": "Pompa2Sterowanie",
+  "operands": [
+    { "address": "MB 30", "description": "Pompa 2 zadanie reczne" },
+    { "address": "MB 31", "description": "Pompa 2 zadanie automat" },
+    { "address": "MB 32", "description": "Pompa 2 blokada" },
+    { "address": "MB 33", "description": "Pompa 2 praca" },
+    { "address": "MB 34", "description": "Pompa 2 sygnalizacja pracy" },
+    { "address": "MI 20", "description": "Cisnienie [bar x10]" },
+    { "address": "MB 35", "description": "Cisnienie za niskie" }
+  ],
+  "rungs": [
+    {
+      "comment": "Pompa 2: reczne LUB automat, bez blokady",
+      "elements": [
+        {
+          "type": "parallel",
+          "branches": [
+            { "elements": [ { "type": "contact", "kind": "no", "operand": "MB 30" } ] },
+            { "elements": [ { "type": "contact", "kind": "no", "operand": "MB 31" } ] }
+          ]
+        },
+        { "type": "contact", "kind": "nc", "operand": "MB 32" }
+      ],
+      "output": { "type": "coil", "kind": "direct", "operand": "MB 33" }
+    },
+    {
+      "comment": "Pompa 2: praca i sygnalizacja (dwa wyjscia rownolegle)",
+      "elements": [
+        { "type": "contact", "kind": "no", "operand": "MB 33" }
+      ],
+      "outputs": [
+        { "type": "coil", "kind": "direct", "operand": "MB 34" },
+        { "type": "coil", "kind": "set", "operand": "MB 35" }
+      ]
+    },
+    {
+      "comment": "Cisnienie: ponizej 5 bar LUB zadanie reczne",
+      "elements": [
+        {
+          "type": "parallel",
+          "branches": [
+            { "elements": [ { "type": "compare", "kind": "lt", "left": "MI 20", "right": "50" } ] },
+            { "elements": [ { "type": "contact", "kind": "no", "operand": "MB 30" }, { "type": "contact", "kind": "no", "operand": "MB 33" } ] }
+          ]
+        }
+      ],
+      "output": { "type": "coil", "kind": "direct", "operand": "MB 35" }
+    }
+  ]
+}

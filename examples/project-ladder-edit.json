@@ -1,0 +1,71 @@
+{
+  "ladder": [
+    {
+      "subroutine": "Pompa1Sterowanie",
+      "operands": [
+        { "address": "MB 30", "description": "Pompa 1 alarm" },
+        { "address": "MB 31", "description": "Pompa 1 praca (nowy zapis)" }
+      ],
+      "operations": [
+        {
+          "op": "comment",
+          "rung": { "number": 1, "comment": "Pompa 1: praca przy zadaniu i braku blokady" },
+          "text": "Pompa 1: praca przy zadaniu, bez blokady i bez alarmu"
+        },
+        {
+          "op": "element",
+          "rung": { "number": 1, "comment": "Pompa 1: praca przy zadaniu i braku blokady" },
+          "at": { "x": 0, "y": 4 },
+          "expect": { "type": "contact-no", "operand": "MB 20" },
+          "action": "insert-after",
+          "element": { "type": "contact", "kind": "nc", "operand": "MB 30" }
+        },
+        {
+          "op": "element",
+          "rung": { "number": 1, "comment": "Pompa 1: praca przy zadaniu i braku blokady" },
+          "at": { "x": 0, "y": 4 },
+          "expect": { "type": "contact-no", "operand": "MB 20" },
+          "action": "add-parallel",
+          "branch": [
+            { "type": "contact", "kind": "no", "operand": "MB 25" }
+          ]
+        },
+        {
+          "op": "element",
+          "rung": { "number": 2, "comment": "Poziom ponizej minimum (10 procent)" },
+          "at": { "x": 0, "y": 4 },
+          "expect": { "type": "compare-lt" },
+          "action": "set-kind",
+          "kind": "le"
+        },
+        {
+          "op": "rebind",
+          "from": "MB 22",
+          "to": "MB 31"
+        },
+        {
+          "op": "move",
+          "rung": { "number": 3, "comment": "Opoznienie zalaczenia pompy 1" },
+          "before": { "number": 1, "comment": "Pompa 1: praca przy zadaniu i braku blokady" }
+        },
+        {
+          "op": "insert",
+          "position": "end",
+          "rungs": [
+            {
+              "comment": "Alarm pompy 1 przy braku pracy",
+              "elements": [
+                { "type": "contact", "kind": "nc", "operand": "MB 31" }
+              ],
+              "output": { "type": "coil", "kind": "direct", "operand": "MB 30" }
+            }
+          ]
+        },
+        {
+          "op": "delete",
+          "rung": { "number": 4, "comment": "Stary szczebel diagnostyczny" }
+        }
+      ]
+    }
+  ]
+}
