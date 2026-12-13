@@ -1,0 +1,111 @@
+{
+  "name": "Symulacja",
+  "operands": [
+    { "address": "MB 44", "description": "Pompa napelniania" },
+    { "address": "MB 45", "description": "Zawor spustowy" },
+    { "address": "MB 46", "description": "Alarm: czas napelniania" },
+    { "address": "MB 47", "description": "Reset alarmow i blokady (HMI)" },
+    { "address": "MB 49", "description": "Blokada awaryjna (HMI)" },
+    { "address": "MI 43", "description": "Licznik cykli napelniania" },
+    { "address": "MI 45", "description": "Czas napelniania [x0.5 s]" },
+    { "address": "T 10", "description": "Takt symulacji 0.5 s", "preset": 50 }
+  ],
+  "rungs": [
+    {
+      "comment": "Takt symulacji: impuls co 0.5 s",
+      "elements": [
+        { "type": "contact", "kind": "nc", "operand": "T 10" }
+      ],
+      "output": { "type": "timer", "operand": "T 10" }
+    },
+    {
+      "comment": "Pompa: zalacz przy poziomie <= minimum (praca, brak alarmu)",
+      "elements": [
+        { "type": "contact", "kind": "no", "operand": "MB 42" },
+        { "type": "compare", "kind": "le", "left": "MI 40", "right": "MI 41" },
+        { "type": "contact", "kind": "nc", "operand": "MB 46" }
+      ],
+      "output": { "type": "coil", "kind": "set", "operand": "MB 44" }
+    },
+    {
+      "comment": "Pompa: wylacz przy maksimum, stopie, blokadzie lub alarmie",
+      "elements": [
+        {
+          "type": "parallel",
+          "branches": [
+            { "elements": [ { "type": "compare", "kind": "ge", "left": "MI 40", "right": "MI 42" } ] },
+            { "elements": [ { "type": "contact", "kind": "nc", "operand": "MB 42" } ] },
+            { "elements": [ { "type": "contact", "kind": "no", "operand": "MB 43" } ] },
+            { "elements": [ { "type": "contact", "kind": "no", "operand": "MB 46" } ] }
+          ]
+        }
+      ],
+      "output": { "type": "coil", "kind": "reset", "operand": "MB 44" }
+    },
+    {
+      "comment": "Zawor spustowy: otwarty przy pracy bez pompy, gdy poziom > 0",
+      "elements": [
+        { "type": "contact", "kind": "no", "operand": "MB 42" },
+        { "type": "contact", "kind": "nc", "operand": "MB 44" },
+        { "type": "compare", "kind": "gt", "left": "MI 40", "right": "0" }
+      ],
+      "output": { "type": "coil", "kind": "direct", "operand": "MB 45" }
+    },
+    {
+      "comment": "Napelnianie: poziom +1 i czas napelniania +1 na kazdy takt",
+      "elements": [
+        { "type": "contact", "kind": "rising", "operand": "T 10" },
+        { "type": "contact", "kind": "no", "operand": "MB 44" }
+      ],
+      "outputs": [
+        { "type": "inc", "operand": "MI 40" },
+        { "type": "inc", "operand": "MI 45" }
+      ]
+    },
+    {
+      "comment": "Oproznianie: poziom -1 na kazdy takt",
+      "elements": [
+        { "type": "contact", "kind": "rising", "operand": "T 10" },
+        { "type": "contact", "kind": "no", "operand": "MB 45" }
+      ],
+      "outputs": [
+        { "type": "dec", "operand": "MI 40" }
+      ]
+    },
+    {
+      "comment": "Nowy cykl napelniania: licznik +1, zerowanie czasu",
+      "elements": [
+        { "type": "contact", "kind": "rising", "operand": "MB 44" }
+      ],
+      "outputs": [
+        { "type": "inc", "operand": "MI 43" },
+        { "type": "store", "source": "0", "destination": "MI 45" }
+      ]
+    },
+    {
+      "comment": "Alarm: napelnianie trwa dluzej niz limit",
+      "elements": [
+        { "type": "contact", "kind": "no", "operand": "MB 44" },
+        { "type": "compare", "kind": "ge", "left": "MI 45", "right": "MI 44" }
+      ],
+      "output": { "type": "coil", "kind": "set", "operand": "MB 46" }
+    },
+    {
+      "comment": "Blokada awaryjna z HMI",
+      "elements": [
+        { "type": "contact", "kind": "no", "operand": "MB 49" }
+      ],
+      "output": { "type": "coil", "kind": "set", "operand": "MB 43" }
+    },
+    {
+      "comment": "Reset alarmu i blokady z HMI",
+      "elements": [
+        { "type": "contact", "kind": "no", "operand": "MB 47" }
+      ],
+      "outputs": [
+        { "type": "coil", "kind": "reset", "operand": "MB 46" },
+        { "type": "coil", "kind": "reset", "operand": "MB 43" }
+      ]
+    }
+  ]
+}

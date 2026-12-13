@@ -3,7 +3,9 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using VisiLogicGenerators.Core.Common;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Projects;
+using VisiLogicGenerators.Core.Projects.Scaffold;
 using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
@@ -60,13 +62,25 @@ internal static class CapabilitiesCommand
             "display"),
         new(
             "project",
-            "project --manifest <m.json> (--base <projekt.vlp> | --template <pusty.vlp>) --output <nowy.vlp> [--sign auto|com|none] [--templates <katalog>] [--force]",
-            "Dopisanie operandów, podprogramów, szczebli, ekranów HMI, trendów i Data Tables oraz edycja istniejącej drabinki (sekcja ladder: usuwanie, przenoszenie, wstawianie, zastępowanie szczebli, zmiana pojedynczych elementów, add-parallel: gałąź równoległa OR do styków) w kopii projektu .vlp; po zapisie weryfikacja PRJ1xx.",
+            "project [--manifest <m.json>] (--base <projekt.vlp> | --template <pusty.vlp> | --new <model>) --output <nowy.vlp> [--sign auto|com|none] [--templates <katalog>] [--force]",
+            "Dopisanie operandów, podprogramów, szczebli, ekranów HMI, trendów i Data Tables oraz edycja istniejącej drabinki (sekcja ladder: usuwanie, przenoszenie, wstawianie, zastępowanie szczebli, zmiana pojedynczych elementów, add-parallel: gałąź równoległa OR do styków) w kopii projektu .vlp; po zapisie weryfikacja PRJ1xx. Opcja --new <model> tworzy projekt od zera z paczki modelu (Id, Cpu lub Io z sekcji models); --manifest jest wtedy opcjonalny (bez niego powstaje sam pusty projekt), a niepełny schemat modelu daje błąd PRJ036; --dry-run z --new nie buduje bazy.",
             true,
             "project"),
         new(
+            "model import",
+            "model import --file <pusty.vlp|.udb> [--output <katalog>] [--id <Id>] [--force]",
+            "Import paczki modelu (schemat Jet i dane startowe) z pustego projektu VisiLogic do <templates>\\models; po zapisie samosprawdzenie (budowa bazy z paczki, ponowny import i porównanie; różnice MOD010, kod wyjścia 3).",
+            false,
+            null),
+        new(
+            "model list",
+            "model list",
+            "Lista paczek modeli dostępnych dla project --new (Id, Cpu, Io, wersja bazy, obsługa manifestu).",
+            false,
+            null),
+        new(
             "verify",
-            "verify <vlx|datatable|display|operands|project> --file <plik> [--max-jumps <n>]",
+            "verify <vlx|datatable|display|operands|project> --file <plik> [--max-jumps <n>] [--screen <SZERxWYS>]",
             "Walidacja wygenerowanych plików; kod wyjścia 3 przy błędach.",
             false,
             null),
@@ -151,6 +165,37 @@ internal static class CapabilitiesCommand
             generalCodes.Add(code);
         }
 
+        var screenNodes = new JsonArray();
+        foreach (var screen in HmiScreen.Known)
+        {
+            screenNodes.Add(screen.ToString());
+        }
+
+        var modelNodes = new JsonArray();
+        try
+        {
+            foreach (var pack in new ModelPackCatalog(context.ModelsDirectory).List().Packs)
+            {
+                modelNodes.Add(new JsonObject
+                {
+                    ["id"] = pack.Id,
+                    ["cpu"] = pack.Cpu,
+                    ["io"] = pack.Io,
+                    ["databaseVersion"] = pack.DatabaseVersion,
+                    ["manifestSupported"] = pack.ManifestSupported,
+                });
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+            // Nieczytelny katalog modeli nie może przerwać opisu środowiska: sekcja models zostaje pusta, a przyczyna idzie w ostrzeżeniu.
+            result.Issues.Add(new ToolIssue(
+                ToolIssueSeverity.Warning,
+                ModelIssueCodes.PackUnreadable,
+                $"Nie udało się odczytać katalogu modeli {context.ModelsDirectory}: {ex.Message}"));
+        }
+
         result.Data = new JsonObject
         {
             ["architecture"] = architecture,
@@ -164,8 +209,11 @@ internal static class CapabilitiesCommand
             },
             ["templatesDirectory"] = context.TemplatesDirectory,
             ["templates"] = templateNodes,
+            ["modelsDirectory"] = context.ModelsDirectory,
+            ["models"] = modelNodes,
             ["commands"] = commandNodes,
             ["schemas"] = schemaNodes,
+            ["hmiScreens"] = screenNodes,
             ["exitCodes"] = new JsonObject
             {
                 ["0"] = "Sukces.",
@@ -175,8 +223,8 @@ internal static class CapabilitiesCommand
             ["issueCodes"] = new JsonObject
             {
                 ["general"] = generalCodes,
-                ["verifierPrefixes"] = new JsonArray("VLX", "VLD", "DT", "OP", "INS", "PRJ"),
-                ["note"] = "Weryfikatory używają kodów z prefiksami VLXnnn (vlx), VLDnnn (display), DTnnn (datatable) i OPnnn (operands); polecenie inspect używa INS001-INS004; polecenie project i verify project używają PRJ010-PRJ040 oraz PRJ050-PRJ058 (planowanie i zapis; PRJ050-PRJ058 dotyczą edycji drabinki: niezgodny komentarz lub numer szczebla, konflikt operacji, chroniony Return Strip, szczebel z etykietą, brak elementu, nieobsługiwana edycja elementu, w tym add-parallel, gdy gałąź nie mieści się w zakresie, zakres zawiera niedozwolone elementy lub gałąź zderza się z innymi elementami, niezgodna klasa operandu, rebind bez trafień, funkcja nieedytowalna) oraz PRJ100-PRJ124 (weryfikacja; PRJ122 podpis niezgodny ze wzorem lub CRC, PRJ123 podpis sprawdzony bez CRC, bo brak COM, PRJ124 dwa elementy w tym samym polu siatki szczebla, PRJ125 ostrzeżenie: pionowa linia złączenia (101) nie styka się z elementem ani linią sąsiedniego rzędu). Kod VLX037 (ostrzeżenie weryfikatora vlx) oznacza to samo dla podprogramu: linia pionowa 101 bez styku; VLX034 dopuszcza rzędy poniżej szyny w szczeblach z liniami 101 (grupy OR 'parallel' i wiele wyjść 'outputs').",
+                ["verifierPrefixes"] = new JsonArray("VLX", "VLD", "DT", "OP", "INS", "PRJ", "MOD"),
+                ["note"] = "Weryfikatory używają kodów z prefiksami VLXnnn (vlx), VLDnnn (display), DTnnn (datatable) i OPnnn (operands); polecenie inspect używa INS001-INS004; polecenie project i verify project używają PRJ010-PRJ040 (w trybie --template: PRJ033 więcej niż jeden ekran startowy, PRJ034 ekran startowy szablonu nie jest pusty, PRJ035 informacja o usuniętych pustych szczeblach szablonu; pole startup przejmuje pusty ekran startowy szablonu) oraz PRJ050-PRJ058 (planowanie i zapis; PRJ050-PRJ058 dotyczą edycji drabinki: niezgodny komentarz lub numer szczebla, konflikt operacji, chroniony Return Strip, szczebel z etykietą, brak elementu, nieobsługiwana edycja elementu, w tym add-parallel, gdy gałąź nie mieści się w zakresie, zakres zawiera niedozwolone elementy lub gałąź zderza się z innymi elementami, niezgodna klasa operandu, rebind bez trafień, funkcja nieedytowalna) oraz PRJ100-PRJ124 (weryfikacja; PRJ114 ekran bez wiersza DLU albo z elementami HMI i DLU o TopicType innym niż 3, pusty ekran z DLU nieskompilowanym jest dozwolony; PRJ122 podpis niezgodny ze wzorem lub CRC, PRJ123 podpis sprawdzony bez CRC, bo brak COM, PRJ124 dwa elementy w tym samym polu siatki szczebla, PRJ125 ostrzeżenie: pionowa linia złączenia (101) nie styka się z elementem ani linią sąsiedniego rzędu). Kod VLX037 (ostrzeżenie weryfikatora vlx) oznacza to samo dla podprogramu: linia pionowa 101 bez styku; VLX034 dopuszcza rzędy poniżej szyny w szczeblach z liniami 101 (grupy OR 'parallel' i wiele wyjść 'outputs'). Kod PRJ036 (project --new z manifestem): schemat paczki modelu nie zawiera tabel lub kolumn potrzebnych do zapisu manifestu, nic nie zapisano. Kod PRJ037 (ostrzeżenie, project --new bez manifestu): weryfikacja PRJ1xx nie obsługuje schematu modelu (rodzina legacy), pusty projekt odpowiada paczce sprawdzonej przy imporcie; potwierdzenie przez Build All w VisiLogic. Kod PRJ038 (błąd, project): ekrany przygotowane dla większej rozdzielczości (pole screen) niż panel modelu sterownika. Kod PRJ039 (ostrzeżenie, project): rozdzielczość ekranów mniejsza niż panel albo model sterownika bez znanej rozdzielczości, więc ekrany nie zostały w pełni porównane z panelem. Polecenie model używa MOD001 (paczka już istnieje, użyj --force), MOD010 (różnica z samosprawdzenia importu), MOD011 (ostrzeżenie budowy bazy), MOD020 (model bez obsługi manifestu) i MOD030 (nieczytelny plik paczki w katalogu modeli).",
             },
             ["comSigning"] = new JsonObject
             {

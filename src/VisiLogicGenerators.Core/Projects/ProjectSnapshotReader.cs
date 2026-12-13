@@ -100,11 +100,22 @@ public static class ProjectSnapshotReader
             "SELECT OprndType, OprndAddress, OprndDescription, OprndPowerUp FROM LdrOperands",
             r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1]), Description: ProjectDb.ToText(r[2]), PowerUp: ProjectDb.ToDecimal(r[3])));
 
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Liczba elementów na stronę decyduje, czy pusty ekran startowy szablonu można przejąć (tryb --template).
+        var elementCounts = ProjectDb.Query(
+            connection,
+            "SELECT DisplayID, COUNT(*) FROM HMI_Elements GROUP BY DisplayID",
+            r => (DisplayId: ProjectDb.ToInt(r[0]), Count: ProjectDb.ToInt(r[1])),
+            optional: true)
+            .ToDictionary(c => c.DisplayId, c => c.Count);
+
         var pages = ProjectDb.Query(
             connection,
             "SELECT Id, Description, [GUID], ModuleID FROM Pages ORDER BY Id",
             r => new SnapshotPage(ProjectDb.ToInt(r[0]), ProjectDb.ToText(r[1]), ProjectDb.ToInt(r[2]), ProjectDb.ToInt(r[3])),
-            optional: true);
+            optional: true)
+            .Select(p => p with { ElementCount = elementCounts.GetValueOrDefault(p.Id) })
+            .ToList();
 
         var trendRows = ProjectDb.Query(
             connection,
@@ -131,12 +142,15 @@ public static class ProjectSnapshotReader
             r => ProjectDb.ToText(r[0]).Length,
             optional: true).DefaultIfEmpty(0).First();
 
+        // [ARCHITEKTURA I ADR]
+        // Rejestrem GUID obiektów jest DownloadDLUs (ciągłe 0..N-1 w projektach zapisanych przez VisiLogic). GUID palety HMI
+        // (HMI_Palettes, 15 w pustych V350) to osobna przestrzeń: w K9 VisiLogic nadał GUID 15 kodowi podprogramu mimo palety 15.
+        // Wliczanie palety do MAX dawało w pustym szablonie dziurę w DLU (GUID 15) i ostrzeżenie PRJ117.
         var maxGuid = new[]
         {
             ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM HMI_Elements", optional: true),
             ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM Pages", optional: true),
             ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM DownloadDLUs", optional: true),
-            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM HMI_Palettes", optional: true),
             ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM LdrFunctions", optional: true),
             ProjectDb.Max(connection, "SELECT MAX(DataGuid) FROM LdrFunctions", optional: true),
         }.Max();

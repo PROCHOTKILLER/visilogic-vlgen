@@ -9,8 +9,12 @@ public sealed record SnapshotOperand(int Type, int Address, string Description);
 /// <summary>Stała liczbowa (operand typu 37) istniejąca w projekcie.</summary>
 public sealed record SnapshotConstant(int Address, decimal Value);
 
-/// <summary>Ekran HMI istniejący w projekcie (<c>Pages</c>).</summary>
-public sealed record SnapshotPage(int Id, string Description, int Guid, int ModuleId);
+/// <summary>Ekran HMI istniejący w projekcie (<c>Pages</c>); <see cref="ElementCount"/> to liczba jego elementów w <c>HMI_Elements</c>.</summary>
+public sealed record SnapshotPage(int Id, string Description, int Guid, int ModuleId)
+{
+    /// <summary>Liczba elementów HMI ekranu (0 = pusty ekran).</summary>
+    public int ElementCount { get; init; }
+}
 
 /// <summary>Trend istniejący w projekcie; <see cref="CurveCount"/> to liczba krzywych (grupowanie po CurveID).</summary>
 public sealed record SnapshotTrend(int TrendId, string Name, int HistoryPoints, int CurveCount);
@@ -62,6 +66,9 @@ public sealed class ProjectSnapshot
     public IReadOnlyList<SnapshotConstant> Constants { get; init; } = [];
 
     public IReadOnlyList<SnapshotPage> Pages { get; init; } = [];
+
+    /// <summary>Strona startowa projektu: ekran o najmniejszym <c>Id</c> w module 1 (null, gdy projekt takiej strony nie ma).</summary>
+    public SnapshotPage? StartupPage => Pages.Where(p => p.ModuleId == 1).OrderBy(p => p.Id).FirstOrDefault();
 
     public IReadOnlyList<SnapshotTrend> Trends { get; init; } = [];
 

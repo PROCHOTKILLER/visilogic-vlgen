@@ -124,7 +124,7 @@ public sealed record ResolvedOperand(int TypeCode, int Address, string TypeName,
 public sealed record ResolvedAppend(string Subroutine, VlxSubroutineSpec Spec);
 
 /// <summary>Ekrany z manifestu; <see cref="TrendNames"/> ma tyle list, ile ekranów, a każda tyle pozycji, ile elementów ekranu.</summary>
-public sealed record ResolvedDisplays(IReadOnlyList<HmiDisplaySpec> Specs, IReadOnlyList<IReadOnlyList<string?>> TrendNames);
+public sealed record ResolvedDisplays(IReadOnlyList<HmiDisplaySpec> Specs, IReadOnlyList<IReadOnlyList<string?>> TrendNames, HmiScreen Screen, bool ScreenDeclared);
 
 /// <summary>Manifest po walidacji, gotowy dla <see cref="ProjectPlanner"/>.</summary>
 public sealed record ResolvedProjectManifest(
@@ -381,7 +381,7 @@ public sealed class ProjectManifest
             var trendNames = definition.Displays!
                 .Select(d => (IReadOnlyList<string?>)(d?.Elements ?? []).Select(e => string.IsNullOrWhiteSpace(e?.Trend) ? null : e!.Trend!.Trim()).ToList())
                 .ToList();
-            return new ResolvedDisplays(specs, trendNames);
+            return new ResolvedDisplays(specs, trendNames, definition.EffectiveScreen, definition.HasScreen);
         }
         catch (DefinitionException ex)
         {

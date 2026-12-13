@@ -2,7 +2,8 @@ using VisiLogicGenerators.Core.Common;
 
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
-public sealed record PlannedDisplay(int Id, string Name, bool IsStartUp, int ModuleId, int ColorBack, int Guid);
+/// <param name="ReplacesExisting">Ekran przejmuje istniejącą pustą stronę (Id i Guid strony szablonu): writer aktualizuje wiersze zamiast je wstawiać.</param>
+public sealed record PlannedDisplay(int Id, string Name, bool IsStartUp, int ModuleId, int ColorBack, int Guid, bool ReplacesExisting = false);
 
 public sealed record PlannedHmiElement(int Id, int DisplayId, int Guid, int OrderIndex, HmiElementSpec Spec);
 
@@ -24,11 +25,11 @@ public static class HmiPlanner
     // [INTENCJA I POWÓD DZIAŁANIA]
     // ID ekranu = indeks + 1, GUID ekranu = 10 * ID, GUID elementu = 100 * ID ekranu + numer w ekranie,
     // ID elementów globalne i rosnące. Ekran startowy ma ModuleID 1, pozostałe 2.
-    public static HmiPlan Plan(IReadOnlyList<HmiDisplaySpec> displays)
+    public static HmiPlan Plan(IReadOnlyList<HmiDisplaySpec> displays, HmiScreen? screen = null)
     {
         ArgumentNullException.ThrowIfNull(displays);
         var errors = new DefinitionErrors();
-        Validate(displays, errors);
+        Validate(displays, errors, screen);
         errors.ThrowIfAny("ekrany HMI");
 
         var startIndex = 0;
@@ -70,10 +71,11 @@ public static class HmiPlanner
         return new HmiPlan(plannedDisplays, elements, operands, jumps);
     }
 
-    public static void Validate(IReadOnlyList<HmiDisplaySpec> displays, DefinitionErrors errors)
+    public static void Validate(IReadOnlyList<HmiDisplaySpec> displays, DefinitionErrors errors, HmiScreen? screen = null)
     {
         ArgumentNullException.ThrowIfNull(displays);
         ArgumentNullException.ThrowIfNull(errors);
+        var effectiveScreen = screen ?? HmiScreen.Default;
 
         if (displays.Count == 0)
         {
@@ -127,12 +129,12 @@ public static class HmiPlanner
 
             for (var e = 0; e < display.Elements.Count; e++)
             {
-                ValidateElement(display.Elements[e], $"{place}, element {e + 1}", errors);
+                ValidateElement(display.Elements[e], $"{place}, element {e + 1}", errors, effectiveScreen);
             }
         }
     }
 
-    private static void ValidateElement(HmiElementSpec element, string place, DefinitionErrors errors)
+    private static void ValidateElement(HmiElementSpec element, string place, DefinitionErrors errors, HmiScreen screen)
     {
         var minSize = element.Type == HmiCodes.Line ? 0 : 1;
         if (element.Dx < minSize || element.Dy < minSize)
@@ -140,9 +142,9 @@ public static class HmiPlanner
             errors.Add(place, $"niepoprawny rozmiar {element.Dx}x{element.Dy}");
         }
 
-        if (element.Xs < 0 || element.Ys < 0 || element.Xs + element.Dx > HmiCodes.ScreenWidth || element.Ys + element.Dy > HmiCodes.ScreenHeight)
+        if (!screen.Contains(element.Xs, element.Ys, element.Dx, element.Dy))
         {
-            errors.Add(place, $"element poza ekranem {HmiCodes.ScreenWidth}x{HmiCodes.ScreenHeight}: x={element.Xs}, y={element.Ys}, szer.={element.Dx}, wys.={element.Dy}");
+            errors.Add(place, $"element poza ekranem {screen}: x={element.Xs}, y={element.Ys}, szer.={element.Dx}, wys.={element.Dy}");
         }
 
         if (element.Text.Length > MaxTextLength)

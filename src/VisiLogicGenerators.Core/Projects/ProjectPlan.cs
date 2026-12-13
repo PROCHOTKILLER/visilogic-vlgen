@@ -33,13 +33,15 @@ public sealed record PlannedProjectStrip(
     IReadOnlyList<PlannedRiseFall> RiseFalls);
 
 /// <summary>Funkcja projektu: nowa (<see cref="IsNew"/>, z GUID-ami DLU) albo istniejąca z dopisywanymi szczeblami.</summary>
+/// <param name="RemovedStripIds">Puste szczeble szablonu (<c>StripID</c>) do usunięcia przed dopisaniem nowych; null = brak (tylko tryb <c>--template</c>).</param>
 public sealed record PlannedFunction(
     int FuncId,
     string Name,
     bool IsNew,
     int Guid,
     int DataGuid,
-    IReadOnlyList<PlannedProjectStrip> Strips);
+    IReadOnlyList<PlannedProjectStrip> Strips,
+    IReadOnlyList<int>? RemovedStripIds = null);
 
 /// <summary>Krzywa trendu (<c>Curves</c>).</summary>
 public sealed record PlannedCurve(int CurveId, int LinkAddress, int Min, int Max, string Name, int Color);
@@ -127,10 +129,17 @@ public sealed record ProjectPlan(
 
     /// <summary>Czy plan dodaje nową funkcję (wymaga podpisu PT58, gdy tryb podpisu to COM).</summary>
     public bool AddsFunction => Functions.Any(f => f.IsNew);
+
+    /// <summary>Czy któryś ekran z manifestu przejmuje pustą stronę startową szablonu.</summary>
+    public bool StartupReplaced => Displays.Any(d => d.ReplacesExisting);
+
+    /// <summary>Łączna liczba pustych szczebli szablonu przeznaczonych do usunięcia.</summary>
+    public int EmptyRungsRemoved => Functions.Sum(f => f.RemovedStripIds?.Count ?? 0);
 }
 
 /// <summary>Opcje planowania: czy w bazie można tworzyć funkcje i czy projekt bazowy jest szablonem.</summary>
 /// <param name="CanCreateFunctions">Gdy false (brak podpisu COM), nowe podprogramy trafiają do plików .vlx.</param>
-/// <param name="IsTemplateMode">Tryb <c>--template</c>: pole startup ekranów jest ignorowane.</param>
+/// <param name="IsTemplateMode">Tryb <c>--template</c>: ekran ze startup przejmuje pustą stronę startową szablonu, a puste szczeble szablonu w funkcjach z append są usuwane.</param>
 /// <param name="TrendBagTemplate">Szablon property bag trendu do walidacji kluczy w planie (null = bez walidacji).</param>
-public sealed record ProjectPlanOptions(bool CanCreateFunctions, bool IsTemplateMode, byte[]? TrendBagTemplate = null);
+/// <param name="PanelModel">Model jednostki sterownika (HW_Elements); na jego podstawie planer porównuje rozdzielczość ekranów z panelem (null = nieznany).</param>
+public sealed record ProjectPlanOptions(bool CanCreateFunctions, bool IsTemplateMode, byte[]? TrendBagTemplate = null, string? PanelModel = null);

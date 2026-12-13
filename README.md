@@ -40,7 +40,22 @@ vlgen subroutine --input def.json --output sub.vlx
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --dry-run --json
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --sign com --json
 vlgen verify project --file project_TEST.vlp
+vlgen model import --file empty_V350.vlp       # one-time: save the model pack (schema + starter data) to templates\models
+vlgen model list --json                        # model packs available for --new
+vlgen project --new V350-35-R34 --output new_project.vlp --json                        # empty project from a model pack
+vlgen project --manifest m.json --new V350-35-R34 --output new_project.vlp --json      # new project with manifest content
 ```
+
+### Projects from scratch (`project --new`)
+
+`vlgen` can create a project for any PLC model without a hand-made template project. A **model pack** (`<Id>.vlmodel.json.gz`, the Jet schema and starter data of an empty project) is imported once from an empty project created in VisiLogic with `model import`, then `project --new <model>` rebuilds the project database from it. `<model>` is the pack `Id`, or its CPU or I/O name (case-insensitive); an ambiguous name lists the candidate `Id` values.
+
+- `model import --file <empty.vlp|.udb> [--output <dir>] [--id <Id>] [--force]` writes the pack (default `templates\models`) and runs a self-check: the database is rebuilt from the saved pack, imported again and compared; differences end with exit code `3` (`MOD010`). The source file is never modified. The project path stored by VisiLogic (`ProjectTable` 24) is cleared in the pack; `project --new` writes the output path there. Build artifacts of a compiled source are dropped too (the compiler log in `Events` and `DownloadDLUs` rows outside the template slots, one of which stores the project path and the Windows account name); VisiLogic recreates them on **Build All**. Import only empty projects.
+- The release ships packs for 18 models (`model list`): V350-35-R34, V430-J-R34, V-570, V-700, V-1040, V-1210, V560, SM35, SM43, SM70, V-Color, V130 and the legacy V120/V230/V260/V280/V290-B20/V530. V130 and the legacy models support only empty projects (`MOD020`).
+- `project --new` is mutually exclusive with `--base` and `--template`; `--manifest` is optional (without it the result is an empty project). With a manifest the same pipeline as `--template` runs; a model whose schema lacks tables or columns needed for writing a manifest fails with `PRJ036`. An empty project (no manifest) from such a model is still written; the PRJ1xx verifier cannot read that schema, so it reports warning `PRJ037` instead of verifying it.
+- `--dry-run` with `--new` validates the pack and the schema gate but does not build the database.
+- The result is always verified (`verify project`). Open it in VisiLogic and run **Build All** before downloading to a PLC.
+- HMI screen resolution depends on the model: the display file has a `screen` field (default `320x240`): 320x240 V350/V560/V570/SM35/V-Color, 480x272 V430/SM43, 800x480 V700/SM70, 800x600 V1040/V1210. `project` compares it with the panel of the controller model (`PRJ038` error when the screens are larger than the panel, `PRJ039` warning when smaller or the model is unknown), `verify display --screen WxH` checks element bounds against that resolution, and `model list` shows the screen of each model.
 
 Global options: `--json` (result envelope for scripts and AI agents), `--dry-run` (plan only, nothing is written). Exit codes: `0` success, `1` usage error, `3` invalid input or verification errors.
 

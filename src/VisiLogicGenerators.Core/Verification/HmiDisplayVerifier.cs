@@ -6,7 +6,7 @@ using VisiLogicGenerators.Core.HmiDisplays;
 namespace VisiLogicGenerators.Core.Verification;
 
 /// <summary>Ustawienia weryfikatora ekranów; limit skoków domyślnie wynika z reguły V350 (4 skoki na ekran).</summary>
-public sealed record HmiVerifyOptions(int MaxJumpsPerDisplay = HmiCodes.MaxJumpsPerDisplay);
+public sealed record HmiVerifyOptions(int MaxJumpsPerDisplay = HmiCodes.MaxJumpsPerDisplay, HmiScreen? Screen = null);
 
 public sealed record HmiElementRow(
     int? Id,
@@ -101,7 +101,7 @@ public static class HmiDisplayVerifier
         }
 
         CheckJumps(snapshot, settings, report);
-        CheckElements(snapshot, report);
+        CheckElements(snapshot, settings.Screen ?? HmiScreen.Default, report);
 
         if (report.IsValid)
         {
@@ -145,7 +145,7 @@ public static class HmiDisplayVerifier
         }
     }
 
-    private static void CheckElements(HmiSnapshot snapshot, VerificationReport report)
+    private static void CheckElements(HmiSnapshot snapshot, HmiScreen screen, VerificationReport report)
     {
         var pageIds = snapshot.PageIds.ToHashSet();
         var elementIds = new HashSet<int>();
@@ -170,12 +170,11 @@ public static class HmiDisplayVerifier
                 report.Error("VLD032", $"Element wskazuje nieistniejący ekran {element.DisplayId}.", place);
             }
 
-            if (element.Xs < 0 || element.Ys < 0
-                || element.Xs + element.Dx > HmiCodes.ScreenWidth || element.Ys + element.Dy > HmiCodes.ScreenHeight)
+            if (!screen.Contains(element.Xs.Value, element.Ys.Value, element.Dx.Value, element.Dy.Value))
             {
                 report.Error(
                     "VLD033",
-                    $"Element poza ekranem {HmiCodes.ScreenWidth}x{HmiCodes.ScreenHeight}: Xs={element.Xs}, Ys={element.Ys}, Dx={element.Dx}, Dy={element.Dy}.",
+                    $"Element poza ekranem {screen}: Xs={element.Xs}, Ys={element.Ys}, Dx={element.Dx}, Dy={element.Dy}.",
                     place);
             }
 

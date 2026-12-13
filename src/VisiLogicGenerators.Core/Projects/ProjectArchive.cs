@@ -67,6 +67,45 @@ public static class ProjectArchive
         }
     }
 
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Projekt zbudowany od zera nie ma archiwum źródłowego do skopiowania: powstaje ZIP z jednym wpisem bazy.
+    // [OSTRZEŻENIA I KONSEKWENCJE]
+    // Zapis przez plik .tmp i File.Move, żeby przerwany zapis nie zostawił uszkodzonego .vlp.
+    /// <summary>Tworzy archiwum <paramref name="outputPath"/> z jednym wpisem <paramref name="entryName"/> zawierającym bazę <paramref name="databasePath"/>.</summary>
+    public static void Create(string databasePath, string outputPath, string entryName = VisiLogicContainer.ProjectEntryName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
+
+        var fullOutput = Path.GetFullPath(outputPath);
+        var directory = Path.GetDirectoryName(fullOutput);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        var tempPath = fullOutput + ".tmp";
+        try
+        {
+            using (var target = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var output = new ZipArchive(target, ZipArchiveMode.Create))
+            {
+                var created = output.CreateEntry(entryName, CompressionLevel.Optimal);
+                using var destination = created.Open();
+                using var database = new FileStream(databasePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                database.CopyTo(destination);
+            }
+
+            File.Move(tempPath, fullOutput, overwrite: true);
+        }
+        catch
+        {
+            TryDelete(tempPath);
+            throw;
+        }
+    }
+
     // [OPTYMALIZACJA WYDAJNOŚCI (PERFORMANCE)]
     // Kopiowanie strumieniowe z limitem liczonym w trakcie (nagłówek ZIP może kłamać o rozmiarze).
     private static void CopyLimited(Stream source, Stream destination, string name)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security;
 using System.Text;
 using VisiLogicGenerators.Core.Common;
@@ -22,25 +23,25 @@ public static class DataTableXmlWriter
         foreach (var table in tables)
         {
             xml.AppendLine("  <DataTable>");
-            xml.AppendLine($"    <Name>{SecurityElement.Escape(table.Name)}</Name>");
-            xml.AppendLine($"    <NumOfRows>{table.NumOfRows}</NumOfRows>");
-            xml.AppendLine($"    <PartOfProject>{(table.PartOfProject ? 1 : 0)}</PartOfProject>");
+            xml.AppendLine(CultureInfo.InvariantCulture, $"    <Name>{SecurityElement.Escape(table.Name)}</Name>");
+            xml.AppendLine(CultureInfo.InvariantCulture, $"    <NumOfRows>{table.NumOfRows}</NumOfRows>");
+            xml.AppendLine(CultureInfo.InvariantCulture, $"    <PartOfProject>{(table.PartOfProject ? 1 : 0)}</PartOfProject>");
             xml.AppendLine("    <CreateOperands>0</CreateOperands>");
-            xml.AppendLine($"    <ReadOnly>{(table.ReadOnly ? 1 : 0)}</ReadOnly>");
+            xml.AppendLine(CultureInfo.InvariantCulture, $"    <ReadOnly>{(table.ReadOnly ? 1 : 0)}</ReadOnly>");
             xml.AppendLine("    <Columns>");
 
             foreach (var column in table.Columns)
             {
                 xml.AppendLine("      <Column>");
-                xml.AppendLine($"        <Description>{SecurityElement.Escape(column.Description)}</Description>");
-                xml.AppendLine($"        <DataType>{(int)column.Type}</DataType>");
-                xml.AppendLine($"        <Size>{column.Size}</Size>");
-                xml.AppendLine($"        <Format>{column.Format}</Format>");
+                xml.AppendLine(CultureInfo.InvariantCulture, $"        <Description>{SecurityElement.Escape(column.Description)}</Description>");
+                xml.AppendLine(CultureInfo.InvariantCulture, $"        <DataType>{(int)column.Type}</DataType>");
+                xml.AppendLine(CultureInfo.InvariantCulture, $"        <Size>{column.Size}</Size>");
+                xml.AppendLine(CultureInfo.InvariantCulture, $"        <Format>{column.Format}</Format>");
                 xml.AppendLine("      </Column>");
             }
 
             xml.AppendLine("    </Columns>");
-            xml.AppendLine($"    <CellsData>{Convert.ToBase64String(table.BuildCellsData())}</CellsData>");
+            xml.AppendLine(CultureInfo.InvariantCulture, $"    <CellsData>{Convert.ToBase64String(table.BuildCellsData())}</CellsData>");
             xml.AppendLine("    <Rows>");
 
             for (var r = 0; r < table.NumOfRows; r++)
@@ -52,7 +53,7 @@ public static class DataTableXmlWriter
                     var cellText = table.Columns[c].Type == DataTableType.String
                         ? value ?? string.Empty
                         : string.IsNullOrEmpty(value) ? "0" : value;
-                    xml.AppendLine($"        <Cell>{SecurityElement.Escape(cellText)}</Cell>");
+                    xml.AppendLine(CultureInfo.InvariantCulture, $"        <Cell>{SecurityElement.Escape(cellText)}</Cell>");
                 }
 
                 xml.AppendLine("      </Row>");

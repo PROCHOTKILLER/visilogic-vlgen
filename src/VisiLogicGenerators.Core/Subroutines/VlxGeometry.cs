@@ -9,15 +9,26 @@ public static class VlxGeometry
     /// <summary>Wiersz elementu Return w ostatnim rungu.</summary>
     public const int ReturnRow = 5;
 
-    /// <summary>Kolumna cewki wyjściowej (zajmuje kolumny 74..80).</summary>
-    public const int CoilColumn = 74;
+    // [ARCHITEKTURA I ADR]
+    // Natywna siatka VisiLogic: elementy w szeregu stykają się (bez przewodów między nimi), cewka leży w kolumnie 30
+    // (zajmuje 30..36), a prawa krawędź rungu to kolumna 36, do której wyrównane są bloki wyjściowe.
 
-    /// <summary>Długość przewodu łączącego sąsiednie elementy.</summary>
-    public const int WireGap = 4;
+    /// <summary>Kolumna cewki wyjściowej (zajmuje kolumny 30..36).</summary>
+    public const int CoilColumn = 30;
+
+    /// <summary>Prawa krawędź rungu (koniec cewki); bloki wyjściowe są wyrównane do niej.</summary>
+    public const int RungEnd = 36;
+
+    /// <summary>Kolumna szyny wyjść mieszanych (cewki razem z blokami w jednym rungu).</summary>
+    public const int MixedBusColumn = 22;
 
     public const int ContactWidth = 6;
     public const int CoilWidth = 6;
     public const int BlockWidth = 13;
+
+    /// <summary>Szerokość wywołania podprogramu (CALL 601).</summary>
+    public const int CallWidth = 12;
+
     public const int LinearizeWidth = 17;
 
     /// <summary>Wysokość rungu zapisywana w <c>Height</c>.</summary>
@@ -31,9 +42,26 @@ public static class VlxGeometry
         (int)VlxOpcode.Linearize => LinearizeWidth,
         >= (int)VlxOpcode.CompareLt and <= (int)VlxOpcode.CompareNe => BlockWidth,
         >= (int)VlxOpcode.MathSub and <= (int)VlxOpcode.MathMod => BlockWidth,
-        (int)VlxOpcode.CallSub or (int)VlxOpcode.Store or (int)VlxOpcode.Inc or (int)VlxOpcode.Dec => BlockWidth,
+        (int)VlxOpcode.CallSub => CallWidth,
+        (int)VlxOpcode.Store or (int)VlxOpcode.Inc or (int)VlxOpcode.Dec => BlockWidth,
         _ => null,
     };
+
+    /// <summary>Wyjście cewkowe (cewki i timery, opcody 204..212): zawsze w kolumnie <see cref="CoilColumn"/>.</summary>
+    public static bool IsCoilOutput(int opcode) =>
+        opcode is >= (int)VlxOpcode.CoilDirect and <= (int)VlxOpcode.CoilToggle;
+
+    /// <summary>Wyjście pudełkowe (store, inc, dec, call): blok wyrównany prawą krawędzią do <see cref="RungEnd"/>.</summary>
+    public static bool IsBoxOutput(int opcode) =>
+        opcode is (int)VlxOpcode.Store or (int)VlxOpcode.Inc or (int)VlxOpcode.Dec or (int)VlxOpcode.CallSub;
+
+    /// <summary>Wyjście inline (matematyka, linearyzacja): element stoi tuż za warunkami, bez linii za nim.</summary>
+    public static bool IsInlineOutput(int opcode) =>
+        opcode is >= (int)VlxOpcode.MathSub and <= (int)VlxOpcode.MathMod or (int)VlxOpcode.Linearize;
+
+    /// <summary>Kolumna X wyjścia wyrównanego do prawej krawędzi: cewka 30, blok o danej szerokości w <see cref="RungEnd"/> minus szerokość.</summary>
+    public static int OutputColumnOf(int opcode, int width) =>
+        IsCoilOutput(opcode) ? CoilColumn : RungEnd - width;
 
     /// <summary>Kierunek przepływu prądu w linii pionowej: złączenie gałęzi (prąd z dolnego rzędu w górę).</summary>
     public const int FlowJoin = 1;
@@ -60,7 +88,7 @@ public static class VlxGeometry
     {
         >= (int)VlxOpcode.ContactNo and <= (int)VlxOpcode.ContactFalling => 7,
         >= (int)VlxOpcode.CoilDirect and <= (int)VlxOpcode.CoilToggle => 7,
-        (int)VlxOpcode.Store or (int)VlxOpcode.Inc or (int)VlxOpcode.Dec => 7,
+        (int)VlxOpcode.Store or (int)VlxOpcode.Inc or (int)VlxOpcode.Dec or (int)VlxOpcode.CallSub => 7,
         >= (int)VlxOpcode.CompareLt and <= (int)VlxOpcode.CompareNe => 10,
         _ => 14,
     };

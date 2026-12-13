@@ -7,27 +7,86 @@ public static class VlxLayoutPlanner
     // Planowanie oddzielone od zapisu Jet: geometria (Xs, Ys, przewody, numeracja) jest deterministyczna i testowalna
     // bez providera OLE DB; VlxDatabaseWriter tylko przenosi gotowy plan do kopii szablonu .vlx.
     private const int FirstId = 1;
-    private const int MaxRungEnd = VlxGeometry.CoilColumn - VlxGeometry.WireGap;
 
-    /// <summary>Kolumna końca ostatniej pozycji szeregowej (przed przewodem do cewki); grupa OR zajmuje szerokość najszerszej gałęzi.</summary>
+    /// <summary>Kolumna końca ostatniej pozycji szeregowej (<c>ce</c>); elementy stykają się, więc to suma szerokości pozycji (grupa OR zajmuje szerokość najszerszej gałęzi).</summary>
     public static int MeasureRungEnd(IReadOnlyList<VlxSeriesItem> items)
     {
         ArgumentNullException.ThrowIfNull(items);
-        if (items.Count == 0)
-        {
-            return 0;
-        }
-
-        return items.Sum(item => WidthOfItem(item)) + (items.Count - 1) * VlxGeometry.WireGap;
+        return items.Sum(item => WidthOfItem(item));
     }
 
-    public static bool FitsInRung(IReadOnlyList<VlxSeriesItem> items) => MeasureRungEnd(items) <= MaxRungEnd;
+    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
+    // Limit zajętości zależy od rodzaju wyjść: cewka X 30 (ce <= 30), blok pudełkowy w X = 36 - szerokość (store/inc/dec 23,
+    // CALL 24), blok inline kończy się najdalej w kolumnie 36 (ce + szerokość <= 36), a kilka wyjść z blokiem używa szyny X 22.
+    // Kilka wyjść wyłącznie cewkowych ma szynę w kolumnie cewki (30).
 
-    /// <summary>Szerokość jednej gałęzi: elementy rozdzielone przewodami o długości <see cref="VlxGeometry.WireGap"/>.</summary>
+    /// <summary>Sprawdza, czy warunki rungu mieszczą się przed wyjściami; zwraca komunikat po polsku albo <see langword="null"/>, gdy układ jest poprawny.</summary>
+    public static string? CheckFit(IReadOnlyList<VlxSeriesItem> items, IReadOnlyList<VlxElementSpec> outputs)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(outputs);
+
+        if (outputs.Count > 1 && outputs.Any(o => o.Opcode == VlxOpcode.Linearize))
+        {
+            return "linearyzacja może być tylko jedynym wyjściem rungu";
+        }
+
+        var end = MeasureRungEnd(items);
+        var (limit, description) = DescribeLimit(outputs);
+        if (end > limit)
+        {
+            return $"warunki zajmują {end} kolumn, limit {limit} ({description})";
+        }
+
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Grupa OR kończąca się dokładnie w kolumnie szyny wyjść: odcinek złączenia (flow 1) i odcinek rozgałęzienia wyjść (flow 2)
+        // leżałyby w tej samej kolumnie i nachodziły na siebie.
+        if (outputs.Count > 1 && end == limit && items.Count > 0 && items[^1] is VlxParallelSpec)
+        {
+            return $"grupa OR kończy się w kolumnie {end}, w której leży szyna wyjść ({description}); odcinki złączenia i rozgałęzienia nachodzą na siebie. "
+                + "Skróć warunki o jedną pozycję albo rozdziel wyjścia na osobne szczeble";
+        }
+
+        return null;
+    }
+
+    private static (int Limit, string Description) DescribeLimit(IReadOnlyList<VlxElementSpec> outputs)
+    {
+        if (outputs.Count > 1)
+        {
+            return outputs.All(o => VlxGeometry.IsCoilOutput((int)o.Opcode))
+                ? (VlxGeometry.CoilColumn, $"cewka X {VlxGeometry.CoilColumn}")
+                : (VlxGeometry.MixedBusColumn, $"szyna mieszana X {VlxGeometry.MixedBusColumn}");
+        }
+
+        if (outputs.Count == 0)
+        {
+            return (VlxGeometry.CoilColumn, $"cewka X {VlxGeometry.CoilColumn}");
+        }
+
+        var output = outputs[0];
+        var opcode = (int)output.Opcode;
+        if (VlxGeometry.IsCoilOutput(opcode))
+        {
+            return (VlxGeometry.CoilColumn, $"cewka X {VlxGeometry.CoilColumn}");
+        }
+
+        var column = VlxGeometry.RungEnd - output.Width;
+        if (VlxGeometry.IsInlineOutput(opcode))
+        {
+            return (column, $"blok inline do X {VlxGeometry.RungEnd}");
+        }
+
+        return opcode == (int)VlxOpcode.CallSub
+            ? (column, $"CALL w X {column}")
+            : (column, $"blok w X {column}");
+    }
+
+    /// <summary>Szerokość jednej gałęzi: elementy stykają się, więc to suma ich szerokości.</summary>
     public static int MeasureBranch(IReadOnlyList<VlxElementSpec> branch)
     {
         ArgumentNullException.ThrowIfNull(branch);
-        return branch.Count == 0 ? 0 : branch.Sum(e => e.Width) + (branch.Count - 1) * VlxGeometry.WireGap;
+        return branch.Sum(e => e.Width);
     }
 
     /// <summary>Szerokość pozycji szeregowej: element albo najszersza gałąź grupy równoległej.</summary>
@@ -42,18 +101,18 @@ public static class VlxLayoutPlanner
         };
     }
 
-    /// <summary>Wysokość rungu zapisywana w <c>LdrStrips.Height</c>: rung jednorzędowy zachowuje <see cref="VlxGeometry.StripHeight"/>, wielorzędowy dolny brzeg + zapas.</summary>
+    /// <summary>Wysokość rungu zapisywana w <c>LdrStrips.Height</c>: maksimum z <see cref="VlxGeometry.StripHeight"/> i dolnego brzegu elementów + zapas.</summary>
     public static int ComputeStripHeight(IEnumerable<PlannedElement> elements)
     {
         ArgumentNullException.ThrowIfNull(elements);
 
         // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Linie 100/101 nie mają własnej wysokości; liczą się tylko elementy. Rung bez drugiego rzędu daje dokładnie
-        // dotychczasowe 14, więc szeregowe rungi mają niezmienną geometrię względem beta.9.
+        // Linie 100/101 nie mają własnej wysokości; liczą się tylko elementy: wysokość = max(14, max(Ys + HeightOf) + zapas).
+        // Porównanie w rzędzie 4 (wysokość 10) daje więc 17, a elementy o wysokości 7 w rzędzie 4 mieszczą się w minimum 14.
         var real = elements
             .Where(e => e.ElementType != (int)VlxOpcode.WireHorizontal && e.ElementType != (int)VlxOpcode.WireVertical)
             .ToList();
-        if (real.Count == 0 || real.All(e => e.Ys <= VlxGeometry.RungRow))
+        if (real.Count == 0)
         {
             return VlxGeometry.StripHeight;
         }
@@ -80,15 +139,15 @@ public static class VlxLayoutPlanner
 
     private static PlannedStrip PlanRung(PlanState state, VlxRungSpec rung)
     {
-        if (!FitsInRung(rung.Items))
-        {
-            throw new InvalidDataException(
-                $"Rung '{rung.Comment}': elementy zajmują {MeasureRungEnd(rung.Items)} kolumn, dostępne {MaxRungEnd} (cewka w kolumnie {VlxGeometry.CoilColumn}).");
-        }
-
         if (rung.Outputs.Count == 0)
         {
             throw new InvalidDataException($"Rung '{rung.Comment}': brak elementu wyjściowego.");
+        }
+
+        var fitError = CheckFit(rung.Items, rung.Outputs);
+        if (fitError is not null)
+        {
+            throw new InvalidDataException($"Rung '{rung.Comment}': {fitError}.");
         }
 
         var stripId = state.NextStripId++;
@@ -110,19 +169,11 @@ public static class VlxLayoutPlanner
             }
 
             // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-            // Między pozycjami przewód o stałej długości (WireGap); po ostatniej pozycji przewód sięga do kolumny cewki.
-            // Za grupą OR rząd główny zaczyna nowy przewód dokładnie w kolumnie złączenia (podział linii w punkcie styku).
-            var wireLength = i < rung.Items.Count - 1 ? VlxGeometry.WireGap : VlxGeometry.CoilColumn - end;
-            elements.Add(state.CreateWire(stripId, end, VlxGeometry.RungRow, wireLength));
-            x = end + VlxGeometry.WireGap;
+            // Pozycje szeregowe stykają się (bez przewodów między nimi); kolejna zaczyna się dokładnie w kolumnie końca poprzedniej.
+            x = end;
         }
 
-        if (rung.Items.Count == 0)
-        {
-            elements.Add(state.CreateWire(stripId, 0, VlxGeometry.RungRow, VlxGeometry.CoilColumn));
-        }
-
-        PlanOutputs(state, stripId, rung.Outputs, elements);
+        PlanOutputs(state, stripId, rung.Outputs, x, elements);
         return new PlannedStrip(stripId, sequence, rung.Comment, IsReturn: false, elements, ComputeStripHeight(elements));
     }
 
@@ -142,11 +193,6 @@ public static class VlxLayoutPlanner
             {
                 elements.Add(state.CreateElement(stripId, branch[j], x, row));
                 x += branch[j].Width;
-                if (j < branch.Count - 1)
-                {
-                    elements.Add(state.CreateWire(stripId, x, row, VlxGeometry.WireGap));
-                    x += VlxGeometry.WireGap;
-                }
             }
 
             if (x < end)
@@ -172,22 +218,56 @@ public static class VlxLayoutPlanner
     }
 
     // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Wyjście 0 leży w rzędzie głównym w kolumnie cewki, kolejne o wysokość poprzedniego niżej; odcinki 101 w kolumnie cewki
-    // mają flow 2 (rozgałęzienie). Stos wyjść jest niezależny od stosu gałęzi OR (rozłączne kolumny).
-    private static void PlanOutputs(PlanState state, int stripId, IReadOnlyList<VlxElementSpec> outputs, List<PlannedElement> elements)
+    // Jedno wyjście: cewkowe w X 30 i pudełkowe w X = 36 - szerokość poprzedza linia 100 od końca warunków (ce), a blok inline
+    // stoi w kolumnie ce i nie ma linii za sobą. Kilka wyjść: szyna w kolumnie 30 (same cewki) albo 22 (mieszane); od szyny
+    // do każdego wyjścia prowadzi linia 100 (gdy wyjście leży za szyną), a odcinki 101 flow 2 łączą kolejne rzędy w kolumnie szyny.
+    private static void PlanOutputs(PlanState state, int stripId, IReadOnlyList<VlxElementSpec> outputs, int conditionsEnd, List<PlannedElement> elements)
     {
+        if (outputs.Count == 1)
+        {
+            var single = outputs[0];
+            var opcode = (int)single.Opcode;
+            if (VlxGeometry.IsInlineOutput(opcode))
+            {
+                elements.Add(state.CreateElement(stripId, single, conditionsEnd, VlxGeometry.RungRow));
+                return;
+            }
+
+            var target = VlxGeometry.OutputColumnOf(opcode, single.Width);
+            if (conditionsEnd < target)
+            {
+                elements.Add(state.CreateWire(stripId, conditionsEnd, VlxGeometry.RungRow, target - conditionsEnd));
+            }
+
+            elements.Add(state.CreateElement(stripId, single, target, VlxGeometry.RungRow));
+            return;
+        }
+
+        var bus = outputs.All(o => VlxGeometry.IsCoilOutput((int)o.Opcode)) ? VlxGeometry.CoilColumn : VlxGeometry.MixedBusColumn;
+        if (conditionsEnd < bus)
+        {
+            elements.Add(state.CreateWire(stripId, conditionsEnd, VlxGeometry.RungRow, bus - conditionsEnd));
+        }
+
         var rows = new List<int>(outputs.Count);
         var row = VlxGeometry.RungRow;
         foreach (var output in outputs)
         {
             rows.Add(row);
-            elements.Add(state.CreateElement(stripId, output, VlxGeometry.CoilColumn, row));
-            row += VlxGeometry.HeightOf((int)output.Opcode);
+            var opcode = (int)output.Opcode;
+            var target = VlxGeometry.OutputColumnOf(opcode, output.Width);
+            if (target > bus)
+            {
+                elements.Add(state.CreateWire(stripId, bus, row, target - bus));
+            }
+
+            elements.Add(state.CreateElement(stripId, output, target, row));
+            row += VlxGeometry.HeightOf(opcode);
         }
 
         for (var k = 1; k < rows.Count; k++)
         {
-            elements.Add(state.CreateVertical(stripId, VlxGeometry.CoilColumn, rows[k - 1], rows[k] - rows[k - 1], VlxGeometry.FlowBranch));
+            elements.Add(state.CreateVertical(stripId, bus, rows[k - 1], rows[k] - rows[k - 1], VlxGeometry.FlowBranch));
         }
     }
 

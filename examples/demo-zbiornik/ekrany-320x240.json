@@ -1,0 +1,126 @@
+{
+  "screen": "320x240",
+  "displays": [
+    {
+      "name": "1_Glowny",
+      "startup": true,
+      "elements": [
+        { "type": "label", "x": 0, "y": 0, "width": 320, "height": 24, "text": "ZBIORNIK - EKRAN GLOWNY", "color": "White", "background": "Black", "font": "MediumBold" },
+        { "type": "rectangle", "x": 4, "y": 28, "width": 152, "height": 178, "border": "White" },
+        { "type": "label", "x": 10, "y": 32, "width": 140, "height": 18, "text": "Poziom zbiornika:" },
+        { "type": "bargraph", "x": 10, "y": 54, "width": 140, "height": 100, "operand": 40, "text": "Poziom" },
+        { "type": "numeric", "x": 10, "y": 160, "width": 140, "height": 24, "operand": 40, "text": "Poziom %", "format": "999", "postfix": " %" },
+        {
+          "type": "binarytext", "x": 162, "y": 30, "width": 152, "height": 22,
+          "operandType": "MB", "operand": 42,
+          "textOff": "UKLAD: STOP", "colorOff": "Black", "backgroundOff": "Silver",
+          "textOn": "UKLAD: PRACA", "colorOn": "White", "backgroundOn": "ButtonGreen"
+        },
+        {
+          "type": "binarytext", "x": 162, "y": 56, "width": 152, "height": 22,
+          "operandType": "MB", "operand": 44,
+          "textOff": "POMPA: STOP", "colorOff": "Black", "backgroundOff": "Silver",
+          "textOn": "POMPA: PRACA", "colorOn": "White", "backgroundOn": "ButtonGreen"
+        },
+        {
+          "type": "binarytext", "x": 162, "y": 82, "width": 152, "height": 22,
+          "operandType": "MB", "operand": 45,
+          "textOff": "ZAWOR: ZAMKNIETY", "colorOff": "Black", "backgroundOff": "Silver",
+          "textOn": "ZAWOR: OTWARTY", "colorOn": "White", "backgroundOn": "ButtonGreen"
+        },
+        { "type": "button", "x": 162, "y": 110, "width": 74, "height": 30, "text": "START", "operand": 40, "color": "White", "background": "ButtonGreen" },
+        { "type": "button", "x": 240, "y": 110, "width": 74, "height": 30, "text": "STOP", "operand": 41, "color": "White", "background": "ButtonRed" },
+        { "type": "button", "x": 162, "y": 146, "width": 152, "height": 26, "text": "BLOKADA AWARYJNA", "operand": 49, "color": "White", "background": "ButtonRed" },
+        {
+          "type": "binarytext", "x": 162, "y": 178, "width": 152, "height": 24,
+          "operandType": "MB", "operand": 43,
+          "textOff": "BLOKADA: BRAK", "colorOff": "Black", "backgroundOff": "Silver",
+          "textOn": "BLOKADA: AKTYWNA", "colorOn": "White", "backgroundOn": "Red"
+        },
+        { "type": "button", "x": 4, "y": 210, "width": 75, "height": 26, "text": "Glowny", "operand": 1 },
+        { "type": "button", "x": 83, "y": 210, "width": 75, "height": 26, "text": "Ustawienia", "operand": 2 },
+        { "type": "button", "x": 162, "y": 210, "width": 75, "height": 26, "text": "Alarmy", "operand": 3 },
+        { "type": "button", "x": 241, "y": 210, "width": 75, "height": 26, "text": "Trend", "operand": 4 }
+      ],
+      "jumps": [
+        { "touch": 1, "target": 1 },
+        { "touch": 2, "target": 2 },
+        { "touch": 3, "target": 3 },
+        { "touch": 4, "target": 4 }
+      ]
+    },
+    {
+      "name": "2_Ustawienia",
+      "elements": [
+        { "type": "label", "x": 0, "y": 0, "width": 320, "height": 24, "text": "USTAWIENIA", "color": "White", "background": "Black", "font": "MediumBold" },
+        { "type": "label", "x": 8, "y": 36, "width": 176, "height": 22, "text": "Poziom minimalny [%]:" },
+        { "type": "numeric", "x": 192, "y": 34, "width": 120, "height": 26, "operand": 41, "keypad": true, "text": "Min %", "format": "999", "postfix": " %" },
+        { "type": "label", "x": 8, "y": 72, "width": 176, "height": 22, "text": "Poziom maksymalny [%]:" },
+        { "type": "numeric", "x": 192, "y": 70, "width": 120, "height": 26, "operand": 42, "keypad": true, "text": "Max %", "format": "999", "postfix": " %" },
+        { "type": "label", "x": 8, "y": 108, "width": 176, "height": 22, "text": "Limit napelniania x0.5s:" },
+        { "type": "numeric", "x": 192, "y": 106, "width": 120, "height": 26, "operand": 44, "keypad": true, "text": "Limit", "format": "9999" },
+        { "type": "label", "x": 8, "y": 144, "width": 176, "height": 22, "text": "Cykle napelniania:" },
+        { "type": "numeric", "x": 192, "y": 142, "width": 120, "height": 26, "operand": 43, "format": "99999" },
+        { "type": "label", "x": 8, "y": 180, "width": 304, "height": 22, "text": "Minimum < maksimum, zakres 0..100 %" },
+        { "type": "button", "x": 4, "y": 210, "width": 75, "height": 26, "text": "Glowny", "operand": 1 },
+        { "type": "button", "x": 83, "y": 210, "width": 75, "height": 26, "text": "Ustawienia", "operand": 2 },
+        { "type": "button", "x": 162, "y": 210, "width": 75, "height": 26, "text": "Alarmy", "operand": 3 },
+        { "type": "button", "x": 241, "y": 210, "width": 75, "height": 26, "text": "Trend", "operand": 4 }
+      ],
+      "jumps": [
+        { "touch": 1, "target": 1 },
+        { "touch": 2, "target": 2 },
+        { "touch": 3, "target": 3 },
+        { "touch": 4, "target": 4 }
+      ]
+    },
+    {
+      "name": "3_Alarmy",
+      "elements": [
+        { "type": "label", "x": 0, "y": 0, "width": 320, "height": 24, "text": "ALARMY", "color": "White", "background": "Black", "font": "MediumBold" },
+        {
+          "type": "binarytext", "x": 8, "y": 34, "width": 304, "height": 26,
+          "operandType": "MB", "operand": 46,
+          "textOff": "Czas napelniania: OK", "colorOff": "Black", "backgroundOff": "Silver",
+          "textOn": "ALARM: CZAS NAPELNIANIA", "colorOn": "White", "backgroundOn": "Red"
+        },
+        {
+          "type": "binarytext", "x": 8, "y": 66, "width": 304, "height": 26,
+          "operandType": "MB", "operand": 43,
+          "textOff": "Blokada awaryjna: brak", "colorOff": "Black", "backgroundOff": "Silver",
+          "textOn": "BLOKADA AWARYJNA AKTYWNA", "colorOn": "White", "backgroundOn": "Red"
+        },
+        { "type": "label", "x": 8, "y": 102, "width": 176, "height": 22, "text": "Czas napelniania x0.5s:" },
+        { "type": "numeric", "x": 192, "y": 100, "width": 120, "height": 26, "operand": 45, "format": "9999" },
+        { "type": "button", "x": 8, "y": 146, "width": 304, "height": 40, "text": "RESET ALARMOW I BLOKADY", "operand": 47, "color": "White", "background": "ButtonGreen", "font": "MediumBold" },
+        { "type": "button", "x": 4, "y": 210, "width": 75, "height": 26, "text": "Glowny", "operand": 1 },
+        { "type": "button", "x": 83, "y": 210, "width": 75, "height": 26, "text": "Ustawienia", "operand": 2 },
+        { "type": "button", "x": 162, "y": 210, "width": 75, "height": 26, "text": "Alarmy", "operand": 3 },
+        { "type": "button", "x": 241, "y": 210, "width": 75, "height": 26, "text": "Trend", "operand": 4 }
+      ],
+      "jumps": [
+        { "touch": 1, "target": 1 },
+        { "touch": 2, "target": 2 },
+        { "touch": 3, "target": 3 },
+        { "touch": 4, "target": 4 }
+      ]
+    },
+    {
+      "name": "4_Trend",
+      "elements": [
+        { "type": "label", "x": 0, "y": 0, "width": 320, "height": 24, "text": "TREND POZIOMU", "color": "White", "background": "Black", "font": "MediumBold" },
+        { "type": "trend", "x": 4, "y": 28, "width": 312, "height": 178, "operand": 40, "trend": "TrendPoziom" },
+        { "type": "button", "x": 4, "y": 210, "width": 75, "height": 26, "text": "Glowny", "operand": 1 },
+        { "type": "button", "x": 83, "y": 210, "width": 75, "height": 26, "text": "Ustawienia", "operand": 2 },
+        { "type": "button", "x": 162, "y": 210, "width": 75, "height": 26, "text": "Alarmy", "operand": 3 },
+        { "type": "button", "x": 241, "y": 210, "width": 75, "height": 26, "text": "Trend", "operand": 4 }
+      ],
+      "jumps": [
+        { "touch": 1, "target": 1 },
+        { "touch": 2, "target": 2 },
+        { "touch": 3, "target": 3 },
+        { "touch": 4, "target": 4 }
+      ]
+    }
+  ]
+}

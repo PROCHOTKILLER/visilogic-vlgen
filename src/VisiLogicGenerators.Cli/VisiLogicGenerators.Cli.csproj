@@ -29,7 +29,7 @@
     <!-- Lokalne nadpisania (hasło baz) tylko w build; nigdy w publish, bo katalog portable jest kopiowany na inne stacje. -->
     <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" ExcludeFromSingleFile="true" Condition="Exists('appsettings.Local.json')" />
     <!-- Szablony generatorów (operands, vlx, data tables, ekrany HMI) trafiają obok vlgen.exe do build i publish. -->
-    <None Update="templates\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="templates\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
 </Project>

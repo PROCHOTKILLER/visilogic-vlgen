@@ -152,8 +152,8 @@ public sealed class VlxVerifierTests
     public void Verify_FlagsOverlappingElements()
     {
         // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Pierwszy styk (Xs=0) z szerokością 8 zachodzi na przewód zaczynający się w kolumnie 6.
-        var snapshot = WithFirstElement(ValidSnapshot(), (int)VlxOpcode.ContactNo, e => e with { Dx = 8 });
+        // Pierwszy styk przesunięty do Xs=2 ma szerokość 6 (koniec w kolumnie 8) i zachodzi na styk zaczynający się w kolumnie 6.
+        var snapshot = WithFirstElement(ValidSnapshot(), (int)VlxOpcode.ContactNo, e => e with { Xs = 2 });
 
         var report = VlxVerifier.Verify(snapshot);
 
@@ -162,11 +162,50 @@ public sealed class VlxVerifierTests
     }
 
     [Fact]
+    public void Verify_AcceptsTouchingElementsWithoutWire()
+    {
+        // Styk (0..6) i styk NC (6..12) w pierwszym rungu stykają się bez przewodu; koniec elementu to Xs + szerokość, a nie Dx.
+        var snapshot = ValidSnapshot();
+
+        var report = VlxVerifier.Verify(snapshot);
+
+        Assert.False(report.Has("VLX036"));
+        Assert.Contains(snapshot.Elements, e => e.ElementType == (int)VlxOpcode.ContactNc && e.Xs == VlxGeometry.ContactWidth);
+    }
+
+    [Fact]
     public void Verify_FlagsCoilOutsideCoilColumn()
     {
-        var snapshot = WithFirstElement(ValidSnapshot(), (int)VlxOpcode.CoilDirect, e => e with { Xs = 70 });
+        var snapshot = WithFirstElement(ValidSnapshot(), (int)VlxOpcode.CoilDirect, e => e with { Xs = 40 });
 
-        Assert.True(VlxVerifier.Verify(snapshot).Has("VLX035"));
+        var report = VlxVerifier.Verify(snapshot);
+
+        Assert.True(report.Has("VLX035"));
+        Assert.False(report.IsValid);
+    }
+
+    [Fact]
+    public void Verify_WarnsAboutPreBeta11CoilColumn74WithoutError()
+    {
+        var snapshot = WithFirstElement(ValidSnapshot(), (int)VlxOpcode.CoilDirect, e => e with { Xs = 74 });
+
+        var report = VlxVerifier.Verify(snapshot);
+
+        Assert.True(report.Has("VLX038"));
+        Assert.False(report.Has("VLX035"));
+        Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Issues));
+    }
+
+    [Fact]
+    public void Verify_UsesElementWidthForOverlapOfCoilAndBlock()
+    {
+        // Cewka w kolumnie 30 ma szerokość 6; element zaczynający się w kolumnie 35 w tym samym rzędzie zachodzi na nią.
+        var snapshot = ValidSnapshot();
+        var coil = snapshot.Elements.First(e => e.ElementType == (int)VlxOpcode.CoilDirect);
+        var extra = new VlxElementRow(9999, coil.StripId, (int)VlxOpcode.ContactNo, 35, coil.Ys, 0, 0);
+        var overlapping = snapshot with { Elements = [.. snapshot.Elements, extra] };
+
+        Assert.True(VlxVerifier.Verify(overlapping).Has("VLX036"));
     }
 
     [Fact]

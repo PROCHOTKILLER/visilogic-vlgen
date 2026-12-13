@@ -319,9 +319,37 @@ public static class ProjectVerifier
     {
         var dluGuids = snapshot.Dlus.Select(d => d.Guid).ToHashSet();
         var pageIds = snapshot.Pages.Select(p => p.Id).ToHashSet();
-        var pageDlus = snapshot.Dlus.Where(d => d.TopicType == TopicTypePage).Select(d => d.Guid).ToHashSet();
+        var elementsPerPage = snapshot.HmiElements.GroupBy(e => e.DisplayId).ToDictionary(g => g.Key, g => g.Count());
+        var topicsByGuid = snapshot.Dlus.ToLookup(d => d.Guid, d => d.TopicType);
 
-        Report(report, ProjectIssueCodes.VerifyPageDlu, "Ekrany bez DLU tematu 3", snapshot.Pages.Where(p => !pageDlus.Contains(p.Guid)).Select(p => p.Id).ToList());
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Strona bez wiersza DLU jest błędem zawsze. Strona z DLU innego tematu niż 3 jest natywnym stanem nieskompilowanej pustej
+        // strony VisiLogic (TopicType -1 do kompilacji strony), więc błędem staje się dopiero wtedy, gdy ma elementy HMI.
+        var withoutDlu = new List<int>();
+        var wrongTopic = new List<(int Id, int Topic)>();
+        foreach (var page in snapshot.Pages)
+        {
+            var topics = topicsByGuid[page.Guid].ToList();
+            if (topics.Count == 0)
+            {
+                withoutDlu.Add(page.Id);
+            }
+            else if (!topics.Contains(TopicTypePage) && elementsPerPage.GetValueOrDefault(page.Id) > 0)
+            {
+                wrongTopic.Add((page.Id, topics[0]));
+            }
+        }
+
+        Report(report, ProjectIssueCodes.VerifyPageDlu, "Ekrany bez wiersza DLU", withoutDlu);
+        if (wrongTopic.Count > 0)
+        {
+            var sample = string.Join(", ", wrongTopic.Take(MaxListedIds).Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.Id} (TopicType {p.Topic})")));
+            var suffix = wrongTopic.Count > MaxListedIds ? $" i {wrongTopic.Count - MaxListedIds} kolejnych" : string.Empty;
+            report.Error(
+                ProjectIssueCodes.VerifyPageDlu,
+                $"Ekrany z elementami HMI i DLU o TopicType innym niż 3: {wrongTopic.Count} (ID: {sample}{suffix}).");
+        }
+
         Report(report, ProjectIssueCodes.VerifyElementPage, "Elementy HMI na nieistniejących ekranach", snapshot.HmiElements.Where(e => !pageIds.Contains(e.DisplayId)).Select(e => e.Id).ToList());
         Report(report, ProjectIssueCodes.VerifyElementDlu, "Elementy HMI bez DLU", snapshot.HmiElements.Where(e => !dluGuids.Contains(e.Guid)).Select(e => e.Id).ToList());
 
@@ -433,7 +461,7 @@ public static class ProjectVerifier
         }
     }
 
-    private static void Report(VerificationReport report, string code, string message, IReadOnlyCollection<int> ids)
+    private static void Report(VerificationReport report, string code, string message, List<int> ids)
     {
         if (ids.Count == 0)
         {

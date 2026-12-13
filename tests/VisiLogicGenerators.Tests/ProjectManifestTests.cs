@@ -212,6 +212,18 @@ public sealed class ProjectManifestTests
     }
 
     [Fact]
+    public void Resolve_TemplateStartupExample_IsValid()
+    {
+        var path = ExampleFiles.Path("project-template-startup.json");
+
+        var resolved = ProjectManifest.Load(path).Resolve(Path.GetDirectoryName(path)!);
+
+        Assert.NotEmpty(Assert.Single(resolved.Append).Spec.Rungs);
+        Assert.Equal(2, resolved.Displays!.Specs.Count);
+        Assert.Single(resolved.Displays.Specs, s => s.IsStartUp);
+    }
+
+    [Fact]
     public void Resolve_ExampleManifest_LoadsReferencedFiles()
     {
         var path = ExampleFiles.Path("project-manifest.json");

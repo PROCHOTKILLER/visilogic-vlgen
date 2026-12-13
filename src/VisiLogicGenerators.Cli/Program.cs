@@ -11,7 +11,7 @@ internal static class Program
     private const int ExitUsage = ExitCodes.Usage;
 
     private static readonly string[] KnownCommands =
-        ["operands", "subroutine", "datatable", "display", "project", "verify", "inspect", "schema", "capabilities"];
+        ["operands", "subroutine", "datatable", "display", "project", "model", "verify", "inspect", "schema", "capabilities"];
 
     private static readonly string[] DryRunCommands = ["operands", "subroutine", "datatable", "display", "project"];
 
@@ -94,6 +94,7 @@ internal static class Program
         "datatable" => DataTableCommand.Run(args, context),
         "display" => DisplayCommand.Run(args, context),
         "project" => ProjectCommand.Run(args, context),
+        "model" => ModelCommand.Run(args, context),
         "verify" => VerifyCommand.Run(args, context),
         "inspect" => InspectCommand.Run(args, context),
         "schema" => SchemaCommand.Run(args),
@@ -128,9 +129,14 @@ internal static class Program
                      Data Tables (XML); opcje --name/--rows/--part-of-project/--read-only dotyczą wejścia CSV
           display    --input <def.json> --output <plik.vld> [--templates <katalog>]
                      Ekrany HMI (.vld)
-          project    --manifest <m.json> (--base <projekt.vlp> | --template <pusty.vlp>) --output <nowy.vlp> [--sign auto|com|none] [--templates <katalog>] [--force]
+          project    [--manifest <m.json>] (--base <projekt.vlp> | --template <pusty.vlp> | --new <model>) --output <nowy.vlp> [--sign auto|com|none] [--templates <katalog>] [--force]
                      Dopisanie operandów, podprogramów, szczebli, ekranów HMI, trendów i Data Tables oraz edycja drabinki (sekcja ladder, w tym add-parallel: gałąź równoległa OR) w projekcie .vlp (kopia, źródło bez zmian)
-          verify     <vlx|datatable|display|operands|project> --file <plik> [--max-jumps <n>]
+                     --new <model>: projekt od zera z paczki modelu (Id, Cpu lub Io; patrz model list); --manifest opcjonalny tylko z --new
+          model      import --file <pusty.vlp|.udb> [--output <katalog>] [--id <Id>] [--force]
+                     Import paczki modelu z pustego projektu (schemat i dane startowe) z samosprawdzeniem; domyślnie do templates\models
+          model      list
+                     Paczki modeli dostępne dla project --new
+          verify     <vlx|datatable|display|operands|project> --file <plik> [--max-jumps <n>] [--screen <SZERxWYS>]
                      Walidacja wygenerowanych plików (kod wyjścia 3 przy błędach)
           inspect    --file <plik.vlp|.vlx|.vld|.udb> [--section hardware,subroutines,operands,displays,trends,tables,ladder] [--subroutine <nazwa>]
                      Odczyt struktury projektu (tylko odczyt); ladder = szczeble i elementy (poza 'all')
