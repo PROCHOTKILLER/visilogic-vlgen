@@ -57,6 +57,27 @@ public static class ProjectIssueCodes
     /// <summary>Błąd: ekran startowy w trybie base (projekt ma już ekran startowy).</summary>
     public const string StartupInBase = "PRJ032";
 
+    /// <summary>Błąd: w trybie szablonu więcej niż jeden ekran z manifestu ma <c>startup</c>.</summary>
+    public const string MultipleStartup = "PRJ033";
+
+    /// <summary>Błąd: ekran startowy szablonu ma już elementy HMI, więc nie można go przejąć.</summary>
+    public const string StartupNotEmpty = "PRJ034";
+
+    /// <summary>Informacja: z istniejącej funkcji szablonu usunięto puste szczeble (raz na funkcję).</summary>
+    public const string EmptyRungsRemoved = "PRJ035";
+
+    /// <summary>Błąd: schemat paczki modelu nie zawiera tabel lub kolumn, których używa zapis manifestu (<c>project --new</c> z <c>--manifest</c>).</summary>
+    public const string ModelSchemaIncomplete = "PRJ036";
+
+    /// <summary>Ostrzeżenie: weryfikacja PRJ1xx niedostępna dla schematu modelu (pusty projekt <c>project --new</c> z modelu spoza rodzin A/B).</summary>
+    public const string VerificationUnavailable = "PRJ037";
+
+    /// <summary>Błąd: ekrany przygotowane dla większej rozdzielczości niż panel modelu sterownika.</summary>
+    public const string PanelScreenMismatch = "PRJ038";
+
+    /// <summary>Ostrzeżenie: rozdzielczość ekranów różna od panelu (mniejsza) albo model sterownika bez znanej rozdzielczości; ekrany nie zostały porównane z panelem.</summary>
+    public const string PanelScreenNotChecked = "PRJ039";
+
     /// <summary>Informacja: Data Tables zapisane do osobnego pliku XML.</summary>
     public const string DataTablesExported = "PRJ040";
 

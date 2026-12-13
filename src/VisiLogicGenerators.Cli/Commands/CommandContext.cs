@@ -5,6 +5,9 @@ namespace VisiLogicGenerators.Cli.Commands;
 /// <summary>Wspólny kontekst poleceń: konfiguracja bazy, katalog szablonów obok vlgen.exe i tryb <c>--dry-run</c>.</summary>
 internal sealed record CommandContext(VisiLogicDatabaseOptions Database, string TemplatesDirectory, bool DryRun = false)
 {
+    /// <summary>Katalog paczek modeli: <c>templates\models</c>.</summary>
+    public string ModelsDirectory => Path.Combine(TemplatesDirectory, "models");
+
     public static CommandContext Create(VisiLogicDatabaseOptions database, bool dryRun = false) =>
         new(database, Path.Combine(AppContext.BaseDirectory, "templates"), dryRun);
 

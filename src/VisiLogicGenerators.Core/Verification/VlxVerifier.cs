@@ -26,6 +26,9 @@ public sealed record VlxSnapshot(
 /// <summary>Weryfikacja podprogramu .vlx: czysta logika reguł na <see cref="VlxSnapshot"/> oraz cienki czytnik bazy Jet.</summary>
 public static class VlxVerifier
 {
+    /// <summary>Kolumna cewki w układzie sprzed beta.11; akceptowana z ostrzeżeniem VLX038.</summary>
+    private const int LegacyCoilColumn = 74;
+
     public static VerificationReport VerifyFile(VisiLogicDatabaseOptions database, string path)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -161,7 +164,16 @@ public static class VlxVerifier
 
             if (IsCoil(element.ElementType.Value) && element.Xs != VlxGeometry.CoilColumn)
             {
-                report.Error("VLX035", $"Cewka powinna mieć Xs={VlxGeometry.CoilColumn}, jest {element.Xs}.", place);
+                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+                // Cewka w kolumnie 74 to poprawny, lecz dawny układ (sprzed beta.11): ostrzeżenie VLX038 zamiast błędu VLX035.
+                if (element.Xs == LegacyCoilColumn)
+                {
+                    report.Warning("VLX038", $"Układ sprzed beta.11 (cewka X {LegacyCoilColumn}); wygeneruj ponownie.", place);
+                }
+                else
+                {
+                    report.Error("VLX035", $"Cewka powinna mieć Xs={VlxGeometry.CoilColumn}, jest {element.Xs}.", place);
+                }
             }
         }
 
@@ -201,7 +213,13 @@ public static class VlxVerifier
             var ordered = group.OrderBy(e => e.Xs).ToList();
             for (var i = 1; i < ordered.Count; i++)
             {
-                var previousEnd = ordered[i - 1].Xs!.Value + ordered[i - 1].Dx!.Value;
+                // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
+                // Koniec linii poziomej 100 to Xs + Dx; koniec pozostałych elementów to Xs + szerokość z geometrii (ich Dx nie jest szerokością).
+                // Elementy stykające się (Xs następnego == koniec poprzedniego) nie są zakładką.
+                var previous = ordered[i - 1];
+                var previousEnd = previous.Xs!.Value + (previous.ElementType == (int)VlxOpcode.WireHorizontal
+                    ? previous.Dx!.Value
+                    : VlxGeometry.WidthOf(previous.ElementType ?? 0) ?? 0);
                 if (ordered[i].Xs < previousEnd)
                 {
                     report.Error(

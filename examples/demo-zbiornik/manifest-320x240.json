@@ -1,0 +1,64 @@
+{
+  "operands": [
+    { "address": "MB 1", "description": "HMI: ekran Glowny" },
+    { "address": "MB 2", "description": "HMI: ekran Ustawienia" },
+    { "address": "MB 3", "description": "HMI: ekran Alarmy" },
+    { "address": "MB 4", "description": "HMI: ekran Trend" },
+    { "address": "MB 40", "description": "Start (HMI)" },
+    { "address": "MB 41", "description": "Stop (HMI)" },
+    { "address": "MB 42", "description": "Uklad pracuje" },
+    { "address": "MB 43", "description": "Blokada awaryjna aktywna" },
+    { "address": "MI 40", "description": "Poziom zbiornika [%]", "powerUp": "50" },
+    { "address": "MI 41", "description": "Poziom minimalny [%]", "powerUp": "20" },
+    { "address": "MI 42", "description": "Poziom maksymalny [%]", "powerUp": "80" },
+    { "address": "MI 44", "description": "Limit czasu napelniania [x0.5 s]", "powerUp": "120" }
+  ],
+  "subroutines": [
+    { "file": "symulacja.json" }
+  ],
+  "append": [
+    {
+      "subroutine": "! Main Routine",
+      "rungs": [
+        {
+          "comment": "Start/Stop z podtrzymaniem; blokada awaryjna wylacza uklad",
+          "elements": [
+            {
+              "type": "parallel",
+              "branches": [
+                { "elements": [ { "type": "contact", "kind": "no", "operand": "MB 40" } ] },
+                { "elements": [ { "type": "contact", "kind": "no", "operand": "MB 42" } ] }
+              ]
+            },
+            { "type": "contact", "kind": "nc", "operand": "MB 41" },
+            { "type": "contact", "kind": "nc", "operand": "MB 43" }
+          ],
+          "output": { "type": "coil", "kind": "direct", "operand": "MB 42" }
+        },
+        {
+          "comment": "Symulacja zbiornika w kazdym cyklu",
+          "elements": [
+            { "type": "contact", "kind": "no", "operand": "SB 1" }
+          ],
+          "outputs": [
+            { "type": "call", "name": "Symulacja" }
+          ]
+        }
+      ]
+    }
+  ],
+  "displays": { "file": "ekrany-320x240.json" },
+  "trends": [
+    {
+      "name": "TrendPoziom",
+      "samplingInterval": 10,
+      "historyPoints": 500,
+      "run": "MB 42",
+      "curves": [
+        { "name": "Poziom", "operand": "MI 40", "min": 0, "max": 100 },
+        { "name": "Minimum", "operand": "MI 41", "min": 0, "max": 100 },
+        { "name": "Maksimum", "operand": "MI 42", "min": 0, "max": 100 }
+      ]
+    }
+  ]
+}

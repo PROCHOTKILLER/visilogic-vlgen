@@ -24,6 +24,7 @@ public static partial class ProjectWriter
     private const int CurveDlu = 27;
     private const int DefaultMdlId = 1;
     private const int DefaultTreeId = 4;
+    private const int TopicTypePage = 3;
 
     private const int PageColorDisabledGradient = 102;
     private const int PageColorDisabledText = 68;
@@ -177,6 +178,9 @@ public static partial class ProjectWriter
                 InsertFunction(connection, transaction, function, moduleId, treeId);
             }
 
+            var removedStrips = function.RemovedStripIds ?? Array.Empty<int>();
+            DeleteEmptyStrips(connection, transaction, function, removedStrips);
+
             foreach (var strip in function.Strips)
             {
                 InsertStrip(connection, transaction, strip, returnTokens, returnStl);
@@ -202,10 +206,34 @@ public static partial class ProjectWriter
                 }
             }
 
-            if (function.Strips.Count > 0)
+            if (function.Strips.Count > 0 || removedStrips.Count > 0)
             {
                 RenumberStrips(connection, transaction, function.FuncId);
             }
+        }
+    }
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Puste szczeble szablonu (tryb --template) znikają przed wstawieniem nowych; luki w SeqNum zamyka RenumberStrips.
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Szczebel z elementami w bazie oznacza stan niezgodny z planem: wyjątek wycofuje całą transakcję, nic nie jest kasowane po cichu.
+    private static void DeleteEmptyStrips(OleDbConnection connection, OleDbTransaction transaction, PlannedFunction function, IReadOnlyList<int> stripIds)
+    {
+        foreach (var stripId in stripIds)
+        {
+            using (var count = new OleDbCommand("SELECT COUNT(*) FROM LdrElements WHERE StripID = ?", connection, transaction))
+            {
+                count.Parameters.Add(Int(stripId));
+                if (ProjectDb.ToInt(count.ExecuteScalar()) > 0)
+                {
+                    throw new InvalidOperationException(
+                        $"Szczebel {stripId} funkcji '{function.Name}' ma elementy, a plan zakładał, że jest pusty (stan bazy niezgodny z planem).");
+                }
+            }
+
+            using var delete = new OleDbCommand("DELETE FROM LdrStrips WHERE StripID = ?", connection, transaction);
+            delete.Parameters.Add(Int(stripId));
+            delete.ExecuteNonQuery();
         }
     }
 
@@ -251,9 +279,10 @@ public static partial class ProjectWriter
         }
 
         // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Brak podprogramu użytkownika: moduł = najmniejszy MdlID z LdrModules, drzewo = 4 (wartość z projektu K9).
-        // [ZADANIA DO WYKONANIA (TODO)]
-        // Potwierdzić TreeID 4 na projekcie bez żadnego podprogramu użytkownika.
+        // Brak podprogramu użytkownika: moduł = najmniejszy MdlID z LdrModules, drzewo = 4.
+        // [ARCHITEKTURA I ADR]
+        // TreeID to stała typu węzła drzewa projektu (_Start -1, procedura główna 1, każdy podprogram 4), a nie numer kolejny:
+        // potwierdzone na projektach zapisanych przez VisiLogic (K9 i puste szablony V350).
         using var fallback = new OleDbCommand("SELECT MIN(MdlID) FROM LdrModules", connection, transaction);
         var value = fallback.ExecuteScalar();
         return (value is null or DBNull ? DefaultMdlId : ProjectDb.ToInt(value), DefaultTreeId);
@@ -400,6 +429,12 @@ public static partial class ProjectWriter
 
             foreach (var display in plan.Displays)
             {
+                if (display.ReplacesExisting)
+                {
+                    TakeOverPage(connection, transaction, display);
+                    continue;
+                }
+
                 InsertPage(connection, transaction, display, source);
                 if (sourceDlu is not null)
                 {
@@ -471,6 +506,34 @@ public static partial class ProjectWriter
             Add(command, Int(jump.PageNum), Int(jump.JumpType), Int(jump.JumpOpType), Int(jump.JumpOpAddress), Int(0), Int(jump.DispOpType), Int(jump.DispOpAddress), Int(0));
             command.ExecuteNonQuery();
         }
+    }
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Przejęcie pustej strony startowej szablonu: nazwa z manifestu i DLU w stanie, jaki VisiLogic nadaje skompilowanej stronie
+    // (TopicType 3, DLU_Type 1). Nie powstaje nowy wiersz Pages ani DownloadDLUs, więc Id i Guid strony zostają.
+    // [OSTRZEŻENIA I KONSEKWENCJE]
+    // Wartości wszystkich parametrów idą przez '?'; kolumny Boolean (InUse, NeedToDownload) jak w InsertDlu, IsCompiled to Integer.
+    private static void TakeOverPage(OleDbConnection connection, OleDbTransaction transaction, PlannedDisplay display)
+    {
+        using (var page = new OleDbCommand("UPDATE Pages SET Description = ?, DownLoadDirtyBit = ? WHERE Id = ?", connection, transaction))
+        {
+            Add(page, Text(display.Name), Int(-1), Int(display.Id));
+            page.ExecuteNonQuery();
+        }
+
+        using var dlu = new OleDbCommand(
+            "UPDATE DownloadDLUs SET TopicType = ?, DLU_Type = ?, InUse = ?, IsCompiled = ?, NeedToDownload = ? WHERE [Guid] = ?",
+            connection,
+            transaction);
+        Add(
+            dlu,
+            Int(TopicTypePage),
+            new OleDbParameter { OleDbType = OleDbType.SmallInt, Value = (short)1 },
+            new OleDbParameter { OleDbType = OleDbType.Boolean, Value = true },
+            Int(0),
+            new OleDbParameter { OleDbType = OleDbType.Boolean, Value = true },
+            Int(display.Guid));
+        dlu.ExecuteNonQuery();
     }
 
     // [INTENCJA I POWÓD DZIAŁANIA]
@@ -704,7 +767,7 @@ public static partial class ProjectWriter
     // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
     // Kopia wiersza: każda kolumna dostaje wartość źródłową albo nadpisanie (po nazwie, bez rozróżniania wielkości liter);
     // wartość jest konwertowana do typu kolumny (bool <-> -1/0), więc ten sam wzorzec działa dla Boolean i Integer.
-    private static void InsertRowCopy(OleDbConnection connection, OleDbTransaction transaction, string table, RowData row, IReadOnlyDictionary<string, object?> overrides)
+    private static void InsertRowCopy(OleDbConnection connection, OleDbTransaction transaction, string table, RowData row, Dictionary<string, object?> overrides)
     {
         var columns = string.Join(", ", row.Names.Select(n => $"[{n}]"));
         var placeholders = string.Join(", ", row.Names.Select(_ => "?"));

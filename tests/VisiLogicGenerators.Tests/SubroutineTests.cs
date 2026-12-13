@@ -136,7 +136,7 @@ public sealed class SubroutineTests
     [InlineData(VlxOpcode.CompareNe, 13)]
     [InlineData(VlxOpcode.MathSub, 13)]
     [InlineData(VlxOpcode.MathMod, 13)]
-    [InlineData(VlxOpcode.CallSub, 13)]
+    [InlineData(VlxOpcode.CallSub, 12)]
     [InlineData(VlxOpcode.Store, 13)]
     [InlineData(VlxOpcode.Inc, 13)]
     [InlineData(VlxOpcode.Dec, 13)]
@@ -172,15 +172,14 @@ public sealed class SubroutineTests
         Assert.Equal(4, plan.Strips.Count);
 
         // [INTENCJA I POWÓD DZIAŁANIA]
-        // Rung 1: dwa styki, przewody o stałej długości, a po ostatnim styku przewód do kolumny cewki.
+        // Rung 1: dwa styki stykają się bez przewodu (0 i 6), a po ostatnim styku przewód sięga do kolumny cewki 30.
         Assert.Equal(
             new[]
             {
                 ((int)VlxOpcode.ContactNo, 0, 4, 0),
-                ((int)VlxOpcode.WireHorizontal, 6, 4, 4),
-                ((int)VlxOpcode.ContactNc, 10, 4, 0),
-                ((int)VlxOpcode.WireHorizontal, 16, 4, 58),
-                ((int)VlxOpcode.CoilDirect, 74, 4, 0),
+                ((int)VlxOpcode.ContactNc, 6, 4, 0),
+                ((int)VlxOpcode.WireHorizontal, 12, 4, 18),
+                ((int)VlxOpcode.CoilDirect, 30, 4, 0),
             },
             Shape(plan.Strips[0]));
 
@@ -190,8 +189,8 @@ public sealed class SubroutineTests
             new[]
             {
                 ((int)VlxOpcode.CompareLt, 0, 4, 0),
-                ((int)VlxOpcode.WireHorizontal, 13, 4, 61),
-                ((int)VlxOpcode.CoilDirect, 74, 4, 0),
+                ((int)VlxOpcode.WireHorizontal, 13, 4, 17),
+                ((int)VlxOpcode.CoilDirect, 30, 4, 0),
             },
             Shape(plan.Strips[1]));
 
@@ -201,8 +200,8 @@ public sealed class SubroutineTests
             new[]
             {
                 ((int)VlxOpcode.ContactNo, 0, 4, 0),
-                ((int)VlxOpcode.WireHorizontal, 6, 4, 68),
-                ((int)VlxOpcode.CoilDirect, 74, 4, 0),
+                ((int)VlxOpcode.WireHorizontal, 6, 4, 24),
+                ((int)VlxOpcode.CoilDirect, 30, 4, 0),
             },
             Shape(plan.Strips[2]));
     }
@@ -293,15 +292,17 @@ public sealed class SubroutineTests
     public void Plan_HandlesMathLinearizeAndSubroutineCall()
     {
         const string json = """
-            {"name":"M","rungs":[{"elements":[
-              {"type":"math","kind":"add","left":"MI 1","right":5,"destination":"MI 2"},
-              {"type":"linearize","input":"MI 1","destination":"MI 3","x1":0,"y1":0,"x2":100,"y2":1000},
-              {"type":"call","name":"Podprog"}],
-             "output":{"type":"coil","kind":"set","operand":"MB 1"}}]}
+            {"name":"M","rungs":[
+              {"elements":[{"type":"math","kind":"add","left":"MI 1","right":5,"destination":"MI 2"}],
+               "output":{"type":"coil","operand":"MB 2"}},
+              {"elements":[{"type":"linearize","input":"MI 1","destination":"MI 3","x1":0,"y1":0,"x2":100,"y2":1000}],
+               "output":{"type":"coil","operand":"MB 3"}},
+              {"elements":[{"type":"call","name":"Podprog"}],
+               "output":{"type":"coil","kind":"set","operand":"MB 1"}}]}
             """;
 
         var plan = PlanJson(json);
-        var elements = plan.Strips[0].Elements;
+        var elements = plan.Strips.SelectMany(s => s.Elements).ToList();
 
         var math = elements.Single(e => e.ElementType == (int)VlxOpcode.MathAdd);
         Assert.Equal(new[] { (1, 0), (2, 0), (0, 1) }, math.Bindings.Select(b => (b.InIndex, b.OutIndex)).ToArray());
@@ -359,19 +360,23 @@ public sealed class SubroutineTests
             [new VlxRungSpec("Zbyt wiele elementów", [wide, wide, wide, wide, wide], coil)],
             new Dictionary<(int TypeCode, int Address), VlxOperandInfo>());
 
-        Assert.False(VlxLayoutPlanner.FitsInRung(spec.Rungs[0].Items));
-        Assert.Throws<InvalidDataException>(() => VlxLayoutPlanner.Plan(spec));
+        var message = VlxLayoutPlanner.CheckFit(spec.Rungs[0].Items, spec.Rungs[0].Outputs);
+        Assert.NotNull(message);
+        Assert.Contains("warunki zajmują 65 kolumn, limit 30", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("74", message, StringComparison.Ordinal);
+        var ex = Assert.Throws<InvalidDataException>(() => VlxLayoutPlanner.Plan(spec));
+        Assert.DoesNotContain("74", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void MeasureRungEnd_SumsWidthsAndWireGaps()
+    public void MeasureRungEnd_SumsWidthsWithoutGaps()
     {
         VlxElementSpec contact = new(VlxOpcode.ContactNo, VlxGeometry.ContactWidth, []);
         VlxElementSpec block = new(VlxOpcode.Store, VlxGeometry.BlockWidth, []);
 
         Assert.Equal(0, VlxLayoutPlanner.MeasureRungEnd([]));
         Assert.Equal(6, VlxLayoutPlanner.MeasureRungEnd([contact]));
-        Assert.Equal(6 + 4 + 13, VlxLayoutPlanner.MeasureRungEnd([contact, block]));
+        Assert.Equal(6 + 13, VlxLayoutPlanner.MeasureRungEnd([contact, block]));
     }
 
     [Fact]
@@ -382,9 +387,9 @@ public sealed class SubroutineTests
         var group = new VlxParallelSpec([[contact, contact], [block]]);
 
         // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Gałąź 1: 6 + 4 + 6 = 16, gałąź 2: 13; grupa zajmuje 16, a z poprzedzającym stykiem 6 + 4 + 16.
-        Assert.Equal(16, VlxLayoutPlanner.WidthOfItem(group));
-        Assert.Equal(6 + 4 + 16, VlxLayoutPlanner.MeasureRungEnd([contact, group]));
+        // Gałąź 1: 6 + 6 = 12 (elementy stykają się), gałąź 2: 13; grupa zajmuje 13, a z poprzedzającym stykiem 6 + 13.
+        Assert.Equal(13, VlxLayoutPlanner.WidthOfItem(group));
+        Assert.Equal(6 + 13, VlxLayoutPlanner.MeasureRungEnd([contact, group]));
     }
 
     [Fact]

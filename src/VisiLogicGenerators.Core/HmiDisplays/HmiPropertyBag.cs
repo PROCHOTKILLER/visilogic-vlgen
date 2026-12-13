@@ -14,7 +14,7 @@ public static class HmiPropertyBag
     private const short TypeString = 8;
 
     /// <summary>Rekord property bag; <see cref="Payload"/> to bajty wartości razem z dopełnieniem.</summary>
-    public sealed record Property(string Name, short VarType, int Hash, byte[] Payload)
+    public sealed record BagEntry(string Name, short VarType, int Hash, byte[] Payload)
     {
         public int? IntValue => VarType == TypeInt32 && Payload.Length >= 4 ? BinaryPrimitives.ReadInt32LittleEndian(Payload) : null;
 
@@ -40,7 +40,7 @@ public static class HmiPropertyBag
         ArgumentNullException.ThrowIfNull(textOff);
         ArgumentNullException.ThrowIfNull(textOn);
 
-        Property[] properties =
+        BagEntry[] properties =
         [
             Text("drawingtext_txt", 0x73AD6DA4u, textOn),
             Number("drawingtext_fontnumber", 0x7E9CEA42u, fontNumber),
@@ -118,7 +118,7 @@ public static class HmiPropertyBag
     // nazwa UTF-16, wartość. Koniec rekordu = początek + długość; ostatni rekord ma w polu długości wartość ujemną
     // (8 - początek), więc jego koniec wyznacza długość całości z nagłówka.
     /// <summary>Odczytuje rekordy property bag; zgłasza <see cref="InvalidDataException"/> przy uszkodzonej strukturze.</summary>
-    public static IReadOnlyList<Property> Parse(byte[] bag)
+    public static IReadOnlyList<BagEntry> Parse(byte[] bag)
     {
         ArgumentNullException.ThrowIfNull(bag);
         if (bag.Length < HeaderLength || bag[0] != SignatureFirst || bag[1] != SignatureSecond)
@@ -132,7 +132,7 @@ public static class HmiPropertyBag
             throw new InvalidDataException($"Property bag: długość w nagłówku {total} poza zakresem 8..{bag.Length}.");
         }
 
-        var properties = new List<Property>();
+        var properties = new List<BagEntry>();
         var offset = HeaderLength;
         while (offset + RecordHeaderLength <= total)
         {
@@ -150,7 +150,7 @@ public static class HmiPropertyBag
             }
 
             var name = Encoding.Unicode.GetString(bag, offset + RecordHeaderLength, 2 * nameLength);
-            properties.Add(new Property(name, varType, hash, bag[valueStart..end]));
+            properties.Add(new BagEntry(name, varType, hash, bag[valueStart..end]));
             if (isLast)
             {
                 break;
@@ -162,9 +162,9 @@ public static class HmiPropertyBag
         return properties;
     }
 
-    private static Property Number(string name, uint hash, int value) => new(name, TypeInt32, unchecked((int)hash), IntPayload(value));
+    private static BagEntry Number(string name, uint hash, int value) => new(name, TypeInt32, unchecked((int)hash), IntPayload(value));
 
-    private static Property Text(string name, uint hash, string value) => new(name, TypeString, unchecked((int)hash), TextPayload(value));
+    private static BagEntry Text(string name, uint hash, string value) => new(name, TypeString, unchecked((int)hash), TextPayload(value));
 
     private static byte[] IntPayload(int value)
     {
@@ -187,7 +187,7 @@ public static class HmiPropertyBag
     // długość nazwy w znakach (uint16), hash (int32), długość rekordu (uint32), nazwa UTF-16, wartość, padding do 4 B.
     // Długość rekordu = bajty od początku rekordu z paddingiem; ostatni rekord zamiast długości ma ujemne przesunięcie
     // do pierwszego rekordu (8 - offset początku), tak jak we wszystkich property bagach zapisanych przez VisiLogic.
-    private static byte[] Serialize(IReadOnlyList<Property> properties)
+    private static byte[] Serialize(IReadOnlyList<BagEntry> properties)
     {
         using var stream = new MemoryStream();
         Span<byte> scratch = stackalloc byte[4];

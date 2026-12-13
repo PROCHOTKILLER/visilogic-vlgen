@@ -5,17 +5,17 @@ using VisiLogicGenerators.Core.Common;
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
 /// <summary>Element ekranu w pliku JSON; znaczenie pól zależy od <c>type</c>.</summary>
-[Description("Element ekranu HMI 320x240; znaczenie pól zależy od 'type'. Kolor to nazwa (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) albo indeks palety -1..255.")]
+[Description("Element ekranu HMI; znaczenie pól zależy od 'type'. Kolor to nazwa (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) albo indeks palety -1..255.")]
 public sealed class HmiElementDefinition
 {
     /// <summary>rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.</summary>
     [Description("Typ elementu: rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.")]
     public string? Type { get; set; }
 
-    [Description("Współrzędna X lewego górnego rogu w pikselach (wymagana); element musi mieścić się w ekranie 320x240.")]
+    [Description("Współrzędna X lewego górnego rogu w pikselach (wymagana); element musi mieścić się w ekranie (pole 'screen', domyślnie 320x240).")]
     public int? X { get; set; }
 
-    [Description("Współrzędna Y lewego górnego rogu w pikselach (wymagana); element musi mieścić się w ekranie 320x240.")]
+    [Description("Współrzędna Y lewego górnego rogu w pikselach (wymagana); element musi mieścić się w ekranie (pole 'screen', domyślnie 320x240).")]
     public int? Y { get; set; }
 
     [Description("Szerokość w pikselach (domyślnie 0); min. 1, dla line min. 0. Tekst wymaga liczby znaków x szerokość znaku czcionki + 2 px (przycisk + 4 px).")]
@@ -115,7 +115,7 @@ public sealed class HmiScreenDefinition
     [Description("Nazwa ekranu (wymagana, unikalna bez względu na wielkość liter, maks. 255 znaków).")]
     public string? Name { get; set; }
 
-    [Description("Czy to ekran startowy; tylko jeden ekran w pliku może mieć true. Domyślnie false.")]
+    [Description("Czy to ekran startowy; tylko jeden ekran w pliku może mieć true. Domyślnie false. W poleceniu project --template przejmuje pusty ekran startowy szablonu (szablon z elementami na ekranie startowym: błąd PRJ034); w --base jest niedozwolony (PRJ032).")]
     public bool Startup { get; set; }
 
     [Description("Elementy ekranu (opcjonalne).")]
@@ -125,10 +125,23 @@ public sealed class HmiScreenDefinition
     public List<HmiJumpDefinition>? Jumps { get; set; }
 }
 
-/// <summary>Plik wejściowy JSON generatora ekranów: <c>{"displays":[{"name":"1_Przeglad","startup":true,"elements":[...],"jumps":[...]}]}</c>.</summary>
-[Description("Plik wejściowy generatora ekranów HMI (.vld) 320x240.")]
+/// <summary>Plik wejściowy JSON generatora ekranów: <c>{"screen":"320x240","displays":[{"name":"1_Przeglad","startup":true,"elements":[...],"jumps":[...]}]}</c>.</summary>
+[Description("Plik wejściowy generatora ekranów HMI (.vld); rozdzielczość w polu 'screen' (domyślnie 320x240).")]
 public sealed class HmiDisplayDefinition
 {
+    [Description("Rozdzielczość panelu 'SZERxWYS' (opcjonalna, domyślnie 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Elementy muszą mieścić się w tym ekranie; w poleceniu project rozdzielczość musi odpowiadać modelowi sterownika.")]
+    public string? Screen { get; set; }
+
+    /// <summary>Czy plik podaje rozdzielczość (pole <c>screen</c> niepuste).</summary>
+    [JsonIgnore]
+    public bool HasScreen => !string.IsNullOrWhiteSpace(Screen);
+
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Brak lub niepoprawna rozdzielczość daje 320x240; błąd nieznanej wartości zgłasza dopiero Resolve.
+    /// <summary>Rozdzielczość używana do walidacji: z pola <c>screen</c> albo domyślna.</summary>
+    [JsonIgnore]
+    public HmiScreen EffectiveScreen => HmiScreen.TryParse(Screen, out var parsed) ? parsed : HmiScreen.Default;
+
     [Description("Niepusta lista ekranów; numery ekranów (dla skoków) liczone od 1 w kolejności listy.")]
     public List<HmiScreenDefinition>? Displays { get; set; }
 
@@ -143,6 +156,11 @@ public sealed class HmiDisplayDefinition
         var errors = new DefinitionErrors();
         var specs = new List<HmiDisplaySpec>();
 
+        if (HasScreen && !HmiScreen.TryParse(Screen, out _))
+        {
+            errors.Add("screen", $"nieznana rozdzielczość '{Screen}' ({HmiScreen.KnownText})");
+        }
+
         if (Displays is null || Displays.Count == 0)
         {
             errors.Add("displays", "brak ekranów (oczekiwano niepustej tablicy 'displays')");
@@ -154,7 +172,7 @@ public sealed class HmiDisplayDefinition
                 specs.Add(ResolveScreen(Displays[d], $"ekran {d + 1}", errors));
             }
 
-            HmiPlanner.Validate(specs, errors);
+            HmiPlanner.Validate(specs, errors, EffectiveScreen);
         }
 
         errors.ThrowIfAny(source);

@@ -128,8 +128,8 @@ public sealed class HmiDisplayTests
 
         var plan = HmiPlanner.Plan(displays);
 
-        Assert.Equal(2, plan.Displays.Count());
-        Assert.Equal(4, plan.Jumps.Count());
+        Assert.Equal(2, plan.Displays.Count);
+        Assert.Equal(4, plan.Jumps.Count);
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public sealed class HmiDisplayTests
 
     // [INTENCJA I POWÓD DZIAŁANIA]
     // Szablony .bin leżą w projekcie Cli; szukamy ich w górę drzewa katalogów, tak jak plików przykładów.
-    private static string TemplatePath(string fileName)
+    internal static string TemplatePath(string fileName)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)

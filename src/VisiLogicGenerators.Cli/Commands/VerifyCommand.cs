@@ -5,7 +5,7 @@ using VisiLogicGenerators.Core.Verification;
 
 namespace VisiLogicGenerators.Cli.Commands;
 
-/// <summary><c>vlgen verify vlx|datatable|display|operands|project --file plik [--max-jumps n]</c></summary>
+/// <summary><c>vlgen verify vlx|datatable|display|operands|project --file plik [--max-jumps n] [--screen SZERxWYS]</c></summary>
 internal static class VerifyCommand
 {
     public static ToolResult Run(string[] args, CommandContext context)
@@ -27,7 +27,7 @@ internal static class VerifyCommand
             "display" => HmiDisplayVerifier.VerifyFile(
                 context.Database,
                 file,
-                new HmiVerifyOptions(options.GetInt("--max-jumps", HmiCodes.MaxJumpsPerDisplay))),
+                new HmiVerifyOptions(options.GetInt("--max-jumps", HmiCodes.MaxJumpsPerDisplay), ParseScreen(options.Get("--screen")))),
             var other => throw new UsageException($"Nieznany rodzaj pliku '{other}' (vlx, datatable, display, operands, project)."),
         };
 
@@ -35,5 +35,17 @@ internal static class VerifyCommand
         var result = new ToolResult("verify") { DryRun = context.DryRun };
         result.AddVerification(report);
         return result;
+    }
+
+    private static HmiScreen? ParseScreen(string? value)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        return HmiScreen.TryParse(value, out var screen)
+            ? screen
+            : throw new ArgumentException($"Nieznana rozdzielczość '{value}' ({HmiScreen.KnownText}).");
     }
 }

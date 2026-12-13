@@ -15,7 +15,10 @@ public static partial class ProjectPlanner
     public const int AppendSequenceBase = 30000;
 
     /// <summary>Maksymalna liczba krzywych obsługiwana przez property bag elementu trendu.</summary>
-    public const int MaxBagCurves = 5;
+    // [OSTRZEŻENIA I KONSEKWENCJE]
+    // Szablon templates\trend_propertybag.bin z VisiLogic ma rekordy tylko dla krzywych 1..3 (color_n, curveid_n, name_n);
+    // większa liczba przeszłaby plan i wywróciła zapis w HmiPropertyBag.Rewrite.
+    public const int MaxBagCurves = 3;
 
     // [ARCHITEKTURA I ADR]
     // Planner jest czysty: dostaje manifest i snapshot, zwraca plan z ustaleniami PRJ0xx. Zapis do bazy robi wyłącznie
@@ -314,19 +317,12 @@ public static partial class ProjectPlanner
                         }
 
                         var key = (value.TypeCode, value.Address);
-                        if (_written.Contains(key))
+                        if (!_written.Add(key) && _writeWarned.Add(key))
                         {
-                            if (_writeWarned.Add(key))
-                            {
-                                Warning(
-                                    ProjectIssueCodes.MultipleWrite,
-                                    $"Operand typ {value.TypeCode} adres {value.Address} jest zapisywany w więcej niż jednym miejscu programu.",
-                                    $"{place}, rung {r + 1}");
-                            }
-                        }
-                        else
-                        {
-                            _written.Add(key);
+                            Warning(
+                                ProjectIssueCodes.MultipleWrite,
+                                $"Operand typ {value.TypeCode} adres {value.Address} jest zapisywany w więcej niż jednym miejscu programu.",
+                                $"{place}, rung {r + 1}");
                         }
                     }
                 }
@@ -480,9 +476,53 @@ public static partial class ProjectPlanner
 
             foreach (var (funcId, name) in order)
             {
-                _functions.Add(new PlannedFunction(funcId, name, false, 0, 0, strips[funcId]));
+                _functions.Add(new PlannedFunction(funcId, name, false, 0, 0, strips[funcId], PlanEmptyRungRemoval(funcId)));
             }
         }
+
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // VisiLogic zakłada w pustym projekcie (! Main Routine) puste szczeble; szczeble dopisane sekcją append lądowałyby za nimi.
+        // W trybie szablonu usuwamy je, gdy funkcja jest procedurą główną (2) albo podprogramem (3), szczebel nie jest Return Strip,
+        // nie ma elementów, komentarza ani etykiety.
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Funkcji objętej sekcją ladder nie ruszamy, bo numery szczebli w ladder są względne wobec pliku źródłowego.
+        // _Start (typ 1) jest pomijany bez wyjątków. Writer i tak sprawdza w transakcji, że szczebel jest pusty.
+        private List<int>? PlanEmptyRungRemoval(int funcId)
+        {
+            if (!_options.IsTemplateMode)
+            {
+                return null;
+            }
+
+            var function = _snapshot.Functions.FirstOrDefault(f => f.FuncId == funcId);
+            if (function is null || function.FunctionType is not (2 or 3))
+            {
+                return null;
+            }
+
+            if (_manifest.Ladder.Any(l => string.Equals(l.Subroutine, function.Name, StringComparison.OrdinalIgnoreCase)))
+            {
+                return null;
+            }
+
+            var removed = _snapshot.Strips
+                .Where(s => s.FuncId == funcId && !s.IsReturn && IsBlankText(s.Comment) && IsBlankText(s.Label) && !ElementsByStrip[s.StripId].Any())
+                .OrderBy(s => s.SeqNum)
+                .Select(s => s.StripId)
+                .ToList();
+            if (removed.Count == 0)
+            {
+                return null;
+            }
+
+            Info(
+                ProjectIssueCodes.EmptyRungsRemoved,
+                $"Usunięto {removed.Count} pustych szczebli szablonu z '{function.Name}'.",
+                $"append, podprogram '{function.Name}'");
+            return removed;
+        }
+
+        private static bool IsBlankText(string text) => string.IsNullOrWhiteSpace(text.Replace("\0", string.Empty, StringComparison.Ordinal));
 
         // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
         // Geometrię liczy VlxLayoutPlanner (numeracja od 1); tutaj każdy pasek, element i zbocze dostaje identyfikator
@@ -580,6 +620,33 @@ public static partial class ProjectPlanner
                 return;
             }
 
+            // [OSTRZEŻENIA I KONSEKWENCJE]
+            // Baza projektu nie przechowuje rozdzielczości, więc zgodność ekranów z panelem sprawdza się po modelu jednostki.
+            // Ekrany większe niż panel byłyby obcięte na sterowniku, dlatego plan ekranów jest wtedy przerywany.
+            var panel = HmiScreen.ForModel(_options.PanelModel);
+            if (panel is not { } panelScreen)
+            {
+                Warning(
+                    ProjectIssueCodes.PanelScreenNotChecked,
+                    $"Model sterownika '{_options.PanelModel ?? "nieznany"}' nie ma znanej rozdzielczości panelu; ekrany sprawdzone tylko względem {displays.Screen}.",
+                    "displays");
+            }
+            else if (displays.Screen.Width > panelScreen.Width || displays.Screen.Height > panelScreen.Height)
+            {
+                Error(
+                    ProjectIssueCodes.PanelScreenMismatch,
+                    $"Ekrany przygotowane dla {displays.Screen}, a panel modelu '{_options.PanelModel}' ma {panelScreen}; zmień pole 'screen' i układ elementów.",
+                    "displays");
+                return;
+            }
+            else if (displays.Screen != panelScreen)
+            {
+                Warning(
+                    ProjectIssueCodes.PanelScreenNotChecked,
+                    $"Ekrany przygotowane dla {displays.Screen} na panelu {panelScreen} (model '{_options.PanelModel}'); zajmą lewy górny róg ekranu. Ustaw 'screen': \"{panelScreen}\" i rozmieść elementy na całym panelu.",
+                    "displays");
+            }
+
             var specs = displays.Specs;
             if (!_options.IsTemplateMode && specs.Any(s => s.IsStartUp))
             {
@@ -589,8 +656,22 @@ public static partial class ProjectPlanner
                     "displays");
             }
 
-            var existingNames = new HashSet<string>(_snapshot.Pages.Select(p => p.Description), StringComparer.OrdinalIgnoreCase);
-            var firstPageId = _nextPage;
+            var (takeover, takeoverIndex) = FindStartupTakeover(specs);
+
+            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+            // Nazwa przejmowanej strony startowej zostaje zastąpiona nazwą ekranu z manifestu, więc nie liczy się jako zajęta (PRJ023).
+            var existingNames = new HashSet<string>(
+                _snapshot.Pages.Where(p => takeover is null || p.Id != takeover.Id).Select(p => p.Description),
+                StringComparer.OrdinalIgnoreCase);
+
+            // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
+            // Przejęta strona przerywa ciągłość numeracji (Id 1, potem MAX+1...), więc skoki mapują indeks ekranu z manifestu
+            // na Id strony przez tę listę, a nie przez arytmetykę firstPageId + n - 1.
+            var pageIds = new List<int>(specs.Count);
+            for (var d = 0; d < specs.Count; d++)
+            {
+                pageIds.Add(takeover is not null && d == takeoverIndex ? takeover.Id : _nextPage++);
+            }
 
             for (var d = 0; d < specs.Count; d++)
             {
@@ -601,8 +682,16 @@ public static partial class ProjectPlanner
                     Error(ProjectIssueCodes.PageNameExists, $"Ekran '{spec.Name}' już istnieje w projekcie.", place);
                 }
 
-                var pageId = _nextPage++;
-                _displays.Add(new PlannedDisplay(pageId, spec.Name, false, 2, HmiColors.DefaultPageBackground, _nextGuid++));
+                var pageId = pageIds[d];
+                if (takeover is not null && d == takeoverIndex)
+                {
+                    _displays.Add(new PlannedDisplay(pageId, spec.Name, true, 1, HmiColors.DefaultPageBackground, takeover.Guid, ReplacesExisting: true));
+                }
+                else
+                {
+                    _displays.Add(new PlannedDisplay(pageId, spec.Name, false, 2, HmiColors.DefaultPageBackground, _nextGuid++));
+                }
+
                 Touch(30, pageId, spec.Name, null, 5, 0);
 
                 for (var e = 0; e < spec.Elements.Count; e++)
@@ -640,9 +729,53 @@ public static partial class ProjectPlanner
                 {
                     var jump = spec.Jumps[j];
                     Touch(HmiCodes.OperandMb, jump.TouchAddress, null, null);
-                    _jumps.Add(new PlannedJump(pageId, j + 1, HmiCodes.OperandMb, jump.TouchAddress, HmiCodes.JumpDisplayType, firstPageId + jump.TargetDisplayId - 1));
+                    if (jump.TargetDisplayId < 1 || jump.TargetDisplayId > pageIds.Count)
+                    {
+                        Error(ToolIssueCodes.InputInvalid, $"Skok do nieistniejącego ekranu {jump.TargetDisplayId} (dostępne 1..{pageIds.Count}).", $"{place}, skok {j + 1}");
+                        continue;
+                    }
+
+                    _jumps.Add(new PlannedJump(pageId, j + 1, HmiCodes.OperandMb, jump.TouchAddress, HmiCodes.JumpDisplayType, pageIds[jump.TargetDisplayId - 1]));
                 }
             }
+        }
+
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Tryb szablonu: ekran ze startup przejmuje pustą stronę startową (najmniejszy Id w module 1), bo inaczej HMI startowałoby
+        // na pustym ekranie szablonu. Tryb base zgłasza PRJ032 wyżej i nie przejmuje niczego.
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Kilka ekranów startowych: PRJ033. Strona startowa z elementami: PRJ034. Brak strony startowej w snapshocie:
+        // ekran powstaje jako nowa strona, bez błędu.
+        private (SnapshotPage? Page, int Index) FindStartupTakeover(IReadOnlyList<HmiDisplaySpec> specs)
+        {
+            if (!_options.IsTemplateMode)
+            {
+                return (null, -1);
+            }
+
+            var startups = Enumerable.Range(0, specs.Count).Where(i => specs[i].IsStartUp).ToList();
+            if (startups.Count > 1)
+            {
+                Error(ProjectIssueCodes.MultipleStartup, $"Tylko jeden ekran może mieć 'startup' (znaleziono {startups.Count}).", "displays");
+                return (null, -1);
+            }
+
+            var page = _snapshot.StartupPage;
+            if (startups.Count == 0 || page is null)
+            {
+                return (null, -1);
+            }
+
+            if (page.ElementCount > 0)
+            {
+                Error(
+                    ProjectIssueCodes.StartupNotEmpty,
+                    $"Ekran startowy szablonu '{page.Description}' nie jest pusty ({page.ElementCount} elementów); użyj pustego projektu albo usuń 'startup'.",
+                    $"displays, ekran {startups[0] + 1}");
+                return (null, -1);
+            }
+
+            return (page, startups[0]);
         }
 
         // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
@@ -700,11 +833,13 @@ public static partial class ProjectPlanner
                 ["listcount"] = trend.Curves.Count,
             };
             var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            // [INTENCJA I POWÓD DZIAŁANIA]
+            // Nazwy kluczy jak w property bag VisiLogic: sufiks krzywej po podkreśleniu (color_1, curveid_1, name_1).
             for (var n = 1; n <= trend.Curves.Count; n++)
             {
-                ints[$"color{n}"] = trend.Curves[n - 1].Color;
-                ints[$"curveid{n}"] = ((trendId - 1) * 8) + n;
-                texts[$"name{n}"] = trend.Curves[n - 1].Name;
+                ints[$"color_{n}"] = trend.Curves[n - 1].Color;
+                ints[$"curveid_{n}"] = ((trendId - 1) * 8) + n;
+                texts[$"name_{n}"] = trend.Curves[n - 1].Name;
             }
 
             ValidateBagKeys(ints.Keys.Concat(texts.Keys), place);

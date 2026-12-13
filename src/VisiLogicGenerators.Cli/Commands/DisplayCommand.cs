@@ -16,7 +16,7 @@ internal static class DisplayCommand
 
         var definition = HmiDisplayDefinition.Load(input);
         var specs = definition.Resolve(Path.GetFileName(input));
-        var plan = HmiPlanner.Plan(specs);
+        var plan = HmiPlanner.Plan(specs, definition.EffectiveScreen);
 
         var result = new ToolResult("display") { DryRun = context.DryRun };
 
@@ -35,6 +35,7 @@ internal static class DisplayCommand
         }
 
         var fullPath = Path.GetFullPath(output);
+        result.Summary["screen"] = definition.EffectiveScreen.ToString();
         result.Summary["displays"] = plan.Displays.Count;
         result.Summary["elements"] = plan.Elements.Count;
         result.Summary["jumps"] = plan.Jumps.Count;

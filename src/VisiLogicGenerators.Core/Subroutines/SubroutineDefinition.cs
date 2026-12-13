@@ -297,9 +297,10 @@ public sealed class SubroutineDefinition
                 return null;
             }
 
-            if (!VlxLayoutPlanner.FitsInRung(items))
+            var fitError = VlxLayoutPlanner.CheckFit(items, outputs);
+            if (fitError is not null)
             {
-                errors.Add(location, $"elementy nie mieszczą się przed cewką w kolumnie {VlxGeometry.CoilColumn} (zajmują {VlxLayoutPlanner.MeasureRungEnd(items)} kolumn)");
+                errors.Add(location, $"elementy nie mieszczą się przed wyjściem: {fitError}");
             }
 
             return new VlxRungSpec(comment, items, outputs);
@@ -582,7 +583,7 @@ public sealed class SubroutineDefinition
             }
 
             var call = new VlxValue(VlxOperandTypes.SubroutineCall, VlxOperandTypes.SubroutineCallAddress);
-            return new VlxElementSpec(VlxOpcode.CallSub, VlxGeometry.BlockWidth, [new VlxBindingSpec(call, 0, 1)], name);
+            return new VlxElementSpec(VlxOpcode.CallSub, VlxGeometry.CallWidth, [new VlxBindingSpec(call, 0, 1)], name);
         }
 
         private VlxOpcode? ReadKind(string? kind, Dictionary<string, VlxOpcode> map, string? defaultKind, string location)

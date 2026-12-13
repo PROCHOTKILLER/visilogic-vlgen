@@ -1,0 +1,60 @@
+{
+  "operands": [
+    { "address": "MB 30", "description": "Start cyklu (HMI)" },
+    { "address": "MB 31", "description": "Cykl pracuje" },
+    { "address": "MB 32", "description": "Blokada cyklu" }
+  ],
+  "append": [
+    {
+      "subroutine": "! Main Routine",
+      "rungs": [
+        {
+          "comment": "Cykl: praca po starcie z HMI, gdy brak blokady",
+          "elements": [
+            { "type": "contact", "kind": "no", "operand": "MB 30" },
+            { "type": "contact", "kind": "nc", "operand": "MB 32" }
+          ],
+          "output": { "type": "coil", "kind": "direct", "operand": "MB 31" }
+        }
+      ]
+    }
+  ],
+  "displays": {
+    "definition": {
+      "displays": [
+        {
+          "name": "S1_Start",
+          "startup": true,
+          "elements": [
+            { "type": "label", "x": 0, "y": 0, "width": 320, "height": 24, "text": "EKRAN STARTOWY", "color": "White", "background": "Black", "font": "MediumBold" },
+            {
+              "type": "binarytext", "x": 10, "y": 40, "width": 145, "height": 24,
+              "operandType": "MB", "operand": 31,
+              "textOff": "CYKL: STOP", "colorOff": "Black", "backgroundOff": "Silver",
+              "textOn": "CYKL: PRACA", "colorOn": "White", "backgroundOn": "ButtonGreen"
+            },
+            { "type": "button", "x": 10, "y": 74, "width": 145, "height": 30, "text": "START CYKLU", "operand": 30, "color": "White", "background": "ButtonGreen" },
+            { "type": "button", "x": 5, "y": 210, "width": 100, "height": 26, "text": "Start", "operand": 1 },
+            { "type": "button", "x": 110, "y": 210, "width": 100, "height": 26, "text": "Ustawienia", "operand": 2 }
+          ],
+          "jumps": [
+            { "touch": 1, "target": 1 },
+            { "touch": 2, "target": 2 }
+          ]
+        },
+        {
+          "name": "S2_Ustawienia",
+          "elements": [
+            { "type": "label", "x": 0, "y": 0, "width": 320, "height": 24, "text": "USTAWIENIA", "color": "White", "background": "Black", "font": "MediumBold" },
+            { "type": "button", "x": 5, "y": 210, "width": 100, "height": 26, "text": "Start", "operand": 1 },
+            { "type": "button", "x": 110, "y": 210, "width": 100, "height": 26, "text": "Ustawienia", "operand": 2 }
+          ],
+          "jumps": [
+            { "touch": 1, "target": 1 },
+            { "touch": 2, "target": 2 }
+          ]
+        }
+      ]
+    }
+  }
+}

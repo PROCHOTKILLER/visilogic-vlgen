@@ -213,6 +213,36 @@ public sealed class ProjectVerifierTests
     }
 
     [Fact]
+    public void Verify_EmptyPageWithUncompiledDlu_DoesNotReportPrj114()
+    {
+        var snapshot = new ProjectVerifySnapshot
+        {
+            Pages = [new VerifyPageRow(1, 2)],
+            Dlus = [(0, 0), (1, 0), (2, -1)],
+            Signature = ProjectSignatureState.Verified,
+        };
+
+        Assert.False(ProjectVerifier.Verify(snapshot).Has(ProjectIssueCodes.VerifyPageDlu));
+    }
+
+    [Fact]
+    public void Verify_PageWithHmiElementAndUncompiledDlu_ReportsPrj114()
+    {
+        var snapshot = new ProjectVerifySnapshot
+        {
+            Pages = [new VerifyPageRow(1, 2)],
+            HmiElements = [new VerifyHmiElementRow(1, 1, 3)],
+            Dlus = [(0, 0), (1, 0), (2, -1), (3, 8)],
+            Signature = ProjectSignatureState.Verified,
+        };
+
+        var report = ProjectVerifier.Verify(snapshot);
+
+        Assert.True(report.Has(ProjectIssueCodes.VerifyPageDlu));
+        Assert.False(report.IsValid);
+    }
+
+    [Fact]
     public void Verify_HmiElementOnMissingPage_ReportsPrj115()
     {
         var snapshot = new ProjectVerifySnapshot

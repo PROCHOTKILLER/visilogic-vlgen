@@ -3,6 +3,7 @@ using VisiLogicGenerators.Core.DataTables;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
 using VisiLogicGenerators.Core.Projects;
+using VisiLogicGenerators.Core.Projects.Scaffold;
 using VisiLogicGenerators.Core.Reporting;
 using VisiLogicGenerators.Core.Subroutines;
 using VisiLogicGenerators.Core.Verification;
@@ -10,7 +11,11 @@ using VisiLogicGenerators.Core.Verification;
 namespace VisiLogicGenerators.Cli.Commands;
 
 /// <summary>
-/// <c>vlgen project --manifest m.json (--base projekt.vlp | --template pusty.vlp) --output nowy.vlp [--sign auto|com|none] [--templates katalog] [--force]</c>
+/// <c>vlgen project [--manifest m.json] (--base projekt.vlp | --template pusty.vlp | --new model) --output nowy.vlp [--sign auto|com|none] [--templates katalog] [--force]</c>
+/// <para>
+/// Dokładnie jedna z opcji <c>--base</c>, <c>--template</c>, <c>--new</c>. Tryb <c>--new</c> buduje pusty projekt z paczki modelu
+/// (<c>templates\models</c>, patrz <c>vlgen model</c>); <c>--manifest</c> jest wymagany w pozostałych trybach, a z <c>--new</c> opcjonalny.
+/// </para>
 /// </summary>
 internal static class ProjectCommand
 {
@@ -20,20 +25,33 @@ internal static class ProjectCommand
     {
         ArgumentNullException.ThrowIfNull(context);
         var options = CliOptions.Parse(args, "--force");
-        var manifestPath = options.Require("--manifest");
         var output = options.Require("--output");
         var basePath = options.Get("--base");
         var templatePath = options.Get("--template");
+        var newModel = options.Get("--new");
         var force = options.Has("--force");
         var templates = options.Get("--templates") ?? context.TemplatesDirectory;
 
-        if (basePath is not null && templatePath is not null)
+        var sourceCount = new[] { basePath, templatePath, newModel }.Count(s => s is not null);
+        if (sourceCount > 1)
         {
-            throw new UsageException("Podaj tylko jedną z opcji --base albo --template.");
+            throw new UsageException("Podaj tylko jedną z opcji --base, --template albo --new.");
         }
 
-        var source = basePath ?? templatePath ?? throw new UsageException("Brak wymaganej opcji --base albo --template.");
-        var isTemplateMode = templatePath is not null;
+        if (sourceCount == 0)
+        {
+            throw new UsageException("Brak wymaganej opcji --base, --template albo --new.");
+        }
+
+        var isNewMode = newModel is not null;
+        var source = basePath ?? templatePath ?? string.Empty;
+
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Manifest jest obowiązkowy poza trybem --new; z --new jego brak oznacza sam pusty projekt z paczki modelu.
+        var manifestPath = isNewMode ? options.Get("--manifest") : options.Require("--manifest");
+
+        // Tryb --new traktuje wynik jak --template: pusty projekt, więc ten sam potok planowania (isTemplateMode).
+        var isTemplateMode = templatePath is not null || isNewMode;
         var signMode = (options.Get("--sign") ?? "auto").ToLowerInvariant();
         if (signMode is not ("auto" or "com" or "none"))
         {
@@ -52,16 +70,19 @@ internal static class ProjectCommand
             _ => false,
         };
 
-        var fullSource = Path.GetFullPath(source);
         var fullOutput = Path.GetFullPath(output);
-        if (!File.Exists(fullSource))
+        var fullSource = isNewMode ? string.Empty : Path.GetFullPath(source);
+        if (!isNewMode)
         {
-            throw new FileNotFoundException($"Brak projektu źródłowego: {fullSource}", fullSource);
-        }
+            if (!File.Exists(fullSource))
+            {
+                throw new FileNotFoundException($"Brak projektu źródłowego: {fullSource}", fullSource);
+            }
 
-        if (string.Equals(fullSource, fullOutput, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ArgumentException("Plik wynikowy nie może być projektem źródłowym.");
+            if (string.Equals(fullSource, fullOutput, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException("Plik wynikowy nie może być projektem źródłowym.");
+            }
         }
 
         if (File.Exists(fullOutput) && !force)
@@ -69,17 +90,84 @@ internal static class ProjectCommand
             throw new ArgumentException($"Plik wynikowy już istnieje: {fullOutput}. Użyj --force, aby go zastąpić.");
         }
 
-        var fullManifest = Path.GetFullPath(manifestPath);
-        var manifest = ProjectManifest.Load(fullManifest).Resolve(Path.GetDirectoryName(fullManifest) ?? ".", Path.GetFileName(fullManifest));
+        ResolvedProjectManifest? manifest = null;
+        if (manifestPath is not null)
+        {
+            var fullManifest = Path.GetFullPath(manifestPath);
+            manifest = ProjectManifest.Load(fullManifest).Resolve(Path.GetDirectoryName(fullManifest) ?? ".", Path.GetFileName(fullManifest));
+        }
 
         var result = new ToolResult("project") { DryRun = context.DryRun };
+
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Paczka modelu jest wybierana i sprawdzana przed budową bazy: brak lub niejednoznaczność to ArgumentException,
+        // a niepełny schemat przy manifeście to błąd PRJ036 bez zapisu (dotyczy też --dry-run).
+        ModelPack? modelPack = null;
+        if (isNewMode)
+        {
+            var info = new ModelPackCatalog(context.ModelsDirectory).Resolve(newModel!);
+            modelPack = ModelPackCatalog.Load(info);
+            if (manifest is not null)
+            {
+                var missing = ProjectSchemaRequirements.FindMissing(modelPack.Schema);
+                if (missing.Count > 0)
+                {
+                    result.Summary["mode"] = "new";
+                    result.Summary["model"] = modelPack.Id;
+                    result.Issues.Add(new ToolIssue(
+                        ToolIssueSeverity.Error,
+                        ProjectIssueCodes.ModelSchemaIncomplete,
+                        $"Schemat modelu '{modelPack.Id}' nie zawiera elementów potrzebnych do zapisu manifestu: {string.Join(", ", missing)}."));
+                    result.ExitCode = ExitCodes.Error;
+                    result.Messages.Add($"Nie zapisano: {fullOutput}");
+                    return result;
+                }
+            }
+
+            // [INTENCJA I POWÓD DZIAŁANIA]
+            // Dry-run trybu --new kończy się po walidacji paczki, manifestu i bramki schematu: baza Jet nie jest budowana,
+            // bo planowanie wymaga odczytu zbudowanej bazy, a budowa trwa i nie jest potrzebna do oceny poprawności wywołania.
+            if (context.DryRun)
+            {
+                result.Summary["mode"] = "new";
+                result.Summary["model"] = modelPack.Id;
+                result.Summary["modelDatabaseVersion"] = modelPack.DatabaseVersion;
+                result.Messages.Add($"Dry-run: model '{modelPack.Id}' poprawny{(manifest is null ? string.Empty : ", schemat spełnia wymagania manifestu")}; nie zbudowano bazy i nie zapisano: {fullOutput}");
+                return result;
+            }
+        }
+
         var work = HmiVldArchive.CreateWorkDirectory("vlp_build");
         try
         {
-            var extracted = VisiLogicContainer.Extract(fullSource, work);
-            if (extracted.Kind != VisiLogicFileKind.Project)
+            ExtractedDatabase extracted;
+            if (modelPack is not null)
             {
-                throw new ArgumentException($"Plik źródłowy nie jest projektem .vlp: {fullSource}");
+                var entryName = string.IsNullOrWhiteSpace(modelPack.ZipEntryName) ? VisiLogicContainer.ProjectEntryName : modelPack.ZipEntryName;
+                var built = JetDatabaseBuilder.Build(modelPack, Path.Combine(work, "model_build.udb"), context.Database);
+
+                // [INTENCJA I POWÓD DZIAŁANIA]
+                // Paczka ma pustą nazwę projektu (ProjectTable 24); wpisujemy ścieżkę pliku wynikowego, tak jak robi to VisiLogic przy zapisie.
+                ModelPackProjectName.Write(context.Database, built.DatabasePath, fullOutput);
+                OleDbConnection.ReleaseObjectPool();
+                extracted = new ExtractedDatabase(built.DatabasePath, VisiLogicFileKind.Project, entryName);
+                result.Summary["model"] = modelPack.Id;
+                result.Summary["modelDatabaseVersion"] = modelPack.DatabaseVersion;
+                result.Summary["builderWarnings"] = built.Warnings.ToArray();
+            }
+            else
+            {
+                extracted = VisiLogicContainer.Extract(fullSource, work);
+                if (extracted.Kind != VisiLogicFileKind.Project)
+                {
+                    throw new ArgumentException($"Plik źródłowy nie jest projektem .vlp: {fullSource}");
+                }
+            }
+
+            if (manifest is null)
+            {
+                // Tryb --new bez manifestu: sam pusty projekt z paczki, bez planowania.
+                return FinishEmptyProject(context, result, extracted, fullOutput, modelPack!);
             }
 
             var snapshot = ProjectSnapshotReader.Read(context.Database, extracted.DatabasePath);
@@ -87,14 +175,30 @@ internal static class ProjectCommand
 
             var trendBagPath = Path.Combine(templates, TrendBagFileName);
             var trendBag = File.Exists(trendBagPath) ? File.ReadAllBytes(trendBagPath) : null;
-            var plan = ProjectPlanner.Plan(manifest, snapshot, new ProjectPlanOptions(useCom, isTemplateMode, trendBag));
+
+            // [INTENCJA I POWÓD DZIAŁANIA]
+            // Model panelu: w trybie --new z paczki (jednostka, a bez niej nazwa modelu), w pozostałych z HW_Elements kopii projektu.
+            string? panelModel;
+            if (modelPack is not null)
+            {
+                panelModel = string.IsNullOrWhiteSpace(modelPack.Cpu) ? modelPack.PlcModel : modelPack.Cpu;
+            }
+            else
+            {
+                panelModel = PanelModelReader.Read(context.Database, extracted.DatabasePath);
+                OleDbConnection.ReleaseObjectPool();
+            }
+
+            var plan = ProjectPlanner.Plan(manifest, snapshot, new ProjectPlanOptions(useCom, isTemplateMode, trendBag, panelModel));
+            result.Summary["panelModel"] = panelModel;
+            result.Summary["panelScreen"] = HmiScreen.ForModel(panelModel)?.ToString();
 
             foreach (var issue in plan.Issues)
             {
                 result.Issues.Add(issue);
             }
 
-            FillSummary(result, plan, isTemplateMode, signed: false, useCom);
+            FillSummary(result, plan, isTemplateMode, isNewMode, signed: false, useCom);
 
             if (plan.HasErrors)
             {
@@ -141,10 +245,18 @@ internal static class ProjectCommand
                 result.Summary["signVscrlPos"] = sign.VscrlPos;
             }
 
-            ProjectArchive.Repack(fullSource, extracted.DatabasePath, fullOutput);
+            if (modelPack is not null)
+            {
+                ProjectArchive.Create(extracted.DatabasePath, fullOutput, extracted.EntryName ?? VisiLogicContainer.ProjectEntryName);
+            }
+            else
+            {
+                ProjectArchive.Repack(fullSource, extracted.DatabasePath, fullOutput);
+            }
+
             result.Outputs.Add(new ToolOutput(fullOutput, "vlp"));
 
-            FillSummary(result, plan, isTemplateMode, signed, useCom);
+            FillSummary(result, plan, isTemplateMode, isNewMode, signed, useCom);
 
             for (var i = 0; i < plan.SubroutineExports.Count; i++)
             {
@@ -217,10 +329,30 @@ internal static class ProjectCommand
         return cleaned.Length == 0 ? "podprogram" : cleaned;
     }
 
-    private static void FillSummary(ToolResult result, ProjectPlan plan, bool isTemplateMode, bool signed, bool useCom)
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Pusty projekt z paczki modelu (bez manifestu) nie ma planu: zapis, weryfikacja i podsumowanie idą tą samą ścieżką co reszta trybów.
+    private static ToolResult FinishEmptyProject(CommandContext context, ToolResult result, ExtractedDatabase extracted, string fullOutput, ModelPack modelPack)
+    {
+        result.Summary["mode"] = "new";
+        ProjectArchive.Create(extracted.DatabasePath, fullOutput, extracted.EntryName ?? VisiLogicContainer.ProjectEntryName);
+        result.Outputs.Add(new ToolOutput(fullOutput, "vlp"));
+        result.Messages.Add($"Zapisano pusty projekt z modelu '{modelPack.Id}': {fullOutput}");
+
+        var report = ProjectVerifier.VerifyFile(context.Database, fullOutput, crc: ComFunctionTableCrc.IsAvailable ? new ComFunctionTableCrc() : null);
+        report = ProjectSchemaRequirements.AdaptEmptyProjectReport(report, ProjectSchemaRequirements.FindMissing(modelPack.Schema), modelPack.Id);
+        result.AddVerification(report);
+        if (!report.IsValid)
+        {
+            result.Messages.Add($"Wynik zawiera błędy weryfikacji: nie otwierać w VisiLogic ({fullOutput}).");
+        }
+
+        return result;
+    }
+
+    private static void FillSummary(ToolResult result, ProjectPlan plan, bool isTemplateMode, bool isNewMode, bool signed, bool useCom)
     {
         var stats = plan.Stats;
-        result.Summary["mode"] = isTemplateMode ? "template" : "base";
+        result.Summary["mode"] = isNewMode ? "new" : isTemplateMode ? "template" : "base";
         result.Summary["signed"] = signed;
         result.Summary["signMethod"] = useCom ? "com" : "none";
         result.Summary["operandsAdded"] = stats.OperandsAdded;
@@ -234,6 +366,8 @@ internal static class ProjectCommand
         result.Summary["rungsReplaced"] = stats.RungsReplaced;
         result.Summary["elementsEdited"] = stats.ElementsEdited;
         result.Summary["displaysAdded"] = stats.DisplaysAdded;
+        result.Summary["startupReplaced"] = plan.StartupReplaced;
+        result.Summary["emptyRungsRemoved"] = plan.EmptyRungsRemoved;
         result.Summary["hmiElementsAdded"] = stats.HmiElementsAdded;
         result.Summary["trendsAdded"] = stats.TrendsAdded;
         result.Summary["dataTables"] = stats.DataTables;
@@ -244,6 +378,6 @@ internal static class ProjectCommand
     {
         var s = plan.Stats;
         return $"operandy +{s.OperandsAdded}/~{s.OperandsUpdated}, podprogramy {s.SubroutinesCreated} (wyeksportowane .vlx: {s.SubroutinesExported}), " +
-               $"szczeble +{s.RungsAppended}, drabinka (usunięte {s.RungsDeleted}, przeniesione {s.RungsMoved}, wstawione {s.RungsInserted}, zastąpione {s.RungsReplaced}, elementy {s.ElementsEdited}), ekrany {s.DisplaysAdded}, elementy HMI {s.HmiElementsAdded}, trendy {s.TrendsAdded}, Data Tables {s.DataTables}";
+               $"szczeble +{s.RungsAppended}, drabinka (usunięte {s.RungsDeleted}, przeniesione {s.RungsMoved}, wstawione {s.RungsInserted}, zastąpione {s.RungsReplaced}, elementy {s.ElementsEdited}), ekrany {s.DisplaysAdded}{(plan.StartupReplaced ? " (w tym przejęty ekran startowy)" : string.Empty)}, usunięte puste szczeble szablonu {plan.EmptyRungsRemoved}, elementy HMI {s.HmiElementsAdded}, trendy {s.TrendsAdded}, Data Tables {s.DataTables}";
     }
 }

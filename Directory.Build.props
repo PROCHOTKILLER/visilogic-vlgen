@@ -2,7 +2,7 @@
 
   <!-- Wspólne ustawienia wszystkich projektów rozwiązania. Wersję podnosimy tylko tutaj. -->
   <PropertyGroup>
-    <Version>2.0.0-beta.10</Version>
+    <Version>2.0.0-beta.11</Version>
     <Product>VisiLogic Element Generators</Product>
     <Company>wiking.tech</Company>
     <LangVersion>latest</LangVersion>
@@ -11,6 +11,11 @@
     <!-- Core i Tests są AnyCPU. Cli jest wyłącznie win-x86 (provider baz Jet 4.0, VisiLogicDatabaseOptions). -->
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Ostrzeżenia kompilatora i analizy kodu są błędami; świadome wyłączenia reguł z powodem: .editorconfig.
+         Audyt podatności pakietów NuGet (NU1901-NU1904) zostaje ostrzeżeniem, żeby nowy wpis w bazie podatności
+         nie blokował builda bez zmiany kodu; każde takie ostrzeżenie wymaga reakcji (aktualizacja pakietu). -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 
 </Project>

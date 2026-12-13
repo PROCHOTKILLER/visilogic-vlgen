@@ -11,6 +11,10 @@ public static class OperandsCsvFormat
     public const char CommaReplacement = '|';
     public const string LineEnding = "\r\n";
 
+    // [OPTYMALIZACJA WYDAJNOŚCI (PERFORMANCE)]
+    // Separatory wierszy w opisie operandu: jedna tablica zamiast alokacji przy każdym wywołaniu.
+    private static readonly char[] LineBreakChars = ['\r', '\n'];
+
     /// <summary>Kolumny w stałej kolejności; pierwsza to numer adresu.</summary>
     public static IReadOnlyList<string> Columns { get; } =
     [
@@ -46,7 +50,7 @@ public static class OperandsCsvFormat
 
         // [INTENCJA I POWÓD DZIAŁANIA]
         // Parser VisiLogic nie obsługuje cudzysłowów: każdy przecinek przesuwa opisy do sąsiedniej kolumny.
-        var clean = string.Join(' ', raw.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)).Trim()
+        var clean = string.Join(' ', raw.Split(LineBreakChars, StringSplitOptions.RemoveEmptyEntries)).Trim()
             .Replace(Delimiter, CommaReplacement);
 
         if (!isSystemColumn && clean.Length > MaxDescriptionLength)

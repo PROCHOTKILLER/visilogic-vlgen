@@ -79,7 +79,7 @@ public static class DefinitionSchemas
         return root;
     }
 
-    private static JsonNode TransformNode(JsonSchemaExporterContext context, JsonNode node)
+    private static JsonObject TransformNode(JsonSchemaExporterContext context, JsonNode node)
     {
         // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
         // Schemat logiczny `true` (JsonElement, własne konwertery) zamieniamy na pusty obiekt, by dało się dopisać opis i typy.

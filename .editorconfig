@@ -1,0 +1,16 @@
+root = true
+
+# Reguły analizy kodu (AnalysisLevel latest-recommended w Directory.Build.props).
+# Każde wyłączenie ma podany powód; pozostałe ostrzeżenia poprawia się w kodzie,
+# bo build traktuje ostrzeżenia jak błędy (TreatWarningsAsErrors).
+
+[*.cs]
+# CA1720: identyfikatory odwzorowują nazwy typów i kolumn VisiLogic (DataTableType.Integer, .String, kolumna GUID)
+# oraz pola kontraktu JSON (--json, vlgen schema). Zmiana nazwy złamałaby zgodność wejścia i wyjścia.
+dotnet_diagnostic.CA1720.severity = none
+
+[tests/**.cs]
+# CA1707: nazwy testów xUnit w konwencji Metoda_Warunek_Wynik.
+dotnet_diagnostic.CA1707.severity = none
+# CA1861: stałe tablice w asercjach i danych testowych; reguła dotyczy wydajności gorących ścieżek, nie testów.
+dotnet_diagnostic.CA1861.severity = none
