@@ -1,4 +1,5 @@
 using System.Globalization;
+using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.Reporting;
 using VisiLogicGenerators.Core.Subroutines;
 
@@ -105,13 +106,109 @@ public static class InspectionBuilder
 
         var model = snapshot.HwElements.FirstOrDefault(e => e.GeneralType == 2 && !string.IsNullOrWhiteSpace(e.Model))?.Model
             ?? snapshot.HwElements.FirstOrDefault(e => e.GeneralType == 1 && !string.IsNullOrWhiteSpace(e.Model))?.Model;
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Operandy bez ElementId (odczyt podstawowy) nie budują list elementu, ale wchodzą do IoAssignments.
+        var operandsByElement = snapshot.HwOperands
+            .Where(o => o.ElementId.HasValue)
+            .ToLookup(o => o.ElementId!.Value);
         var elements = snapshot.HwElements
             .OrderBy(e => e.GeneralType)
             .ThenBy(e => e.RailIndex)
             .ThenBy(e => e.ElementPosition)
-            .Select(e => new HardwareElementInfo(e.GeneralType, e.Model, e.RailIndex, e.ElementPosition))
+            .Select(e => BuildHardwareElement(e, operandsByElement))
             .ToList();
         return new HardwareInfo(model?.Trim(), elements, snapshot.HwOperands.Count);
+    }
+
+    private static HardwareElementInfo BuildHardwareElement(HwElementRow row, ILookup<int, HwOperandRow> operandsByElement)
+    {
+        var info = new HardwareElementInfo(row.GeneralType, row.Model, row.RailIndex, row.ElementPosition)
+        {
+            ElementId = row.ElementId,
+            InputsPnp = CleanText(row.InputsPnp),
+            OutputsPnp = CleanText(row.OutputsPnp),
+        };
+        if (row.ElementId is not { } id)
+        {
+            return info;
+        }
+
+        var rows = operandsByElement[id].ToList();
+        var inputs = BuildRanges(rows.Where(o => o.IoId == -1 && o.TypeCode == OperandTypeCodes.Input).Select(o => o.Address));
+        var outputs = BuildRanges(rows.Where(o => o.IoId == -1 && o.TypeCode == OperandTypeCodes.Output).Select(o => o.Address));
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // IOID funkcji Memory Linked bywa liczony od 0 (REF_HW: TA24 na szynie, V1210 z E3B); tylko -1 oznacza proste I/O.
+        var linked = rows
+            .Where(o => o.IoId >= 0 && o.IoGeneralType > 0)
+            .GroupBy(o => o.IoId!.Value)
+            .OrderBy(g => g.Key)
+            .Select(BuildMemoryLinked)
+            .ToList();
+        return info with
+        {
+            Inputs = inputs.Count == 0 ? null : inputs,
+            Outputs = outputs.Count == 0 ? null : outputs,
+            MemoryLinked = linked.Count == 0 ? null : linked,
+        };
+    }
+
+    // Zakresy z posortowanych unikalnych adresów: kolejne liczby łączą się w jeden zakres (From..To włącznie).
+    private static List<HardwareAddressRange> BuildRanges(IEnumerable<int> addresses)
+    {
+        var sorted = addresses.Distinct().Order().ToList();
+        var result = new List<HardwareAddressRange>();
+        var i = 0;
+        while (i < sorted.Count)
+        {
+            var start = sorted[i];
+            var end = start;
+            while (i + 1 < sorted.Count && sorted[i + 1] == end + 1)
+            {
+                end = sorted[++i];
+            }
+
+            result.Add(new HardwareAddressRange(start, end));
+            i++;
+        }
+
+        return result;
+    }
+
+    private static HardwareMemoryLinkedInfo BuildMemoryLinked(IGrouping<int, HwOperandRow> group)
+    {
+        var first = group.First();
+        var generalType = first.IoGeneralType ?? 0;
+        var ioType = first.IoType ?? 0;
+        var bindings = group
+            .OrderBy(o => o.OperandIndex ?? 0)
+            .Select(o => new HardwareOperandBinding(
+                o.OperandIndex ?? 0,
+                OperandTypeCodes.NameOf(o.TypeCode) ?? string.Create(CultureInfo.InvariantCulture, $"#{o.TypeCode}"),
+                o.Address)
+            {
+                NetworkId = o.NetworkId is { } net and not 0 ? net : null,
+            })
+            .ToList();
+        var info = new HardwareMemoryLinkedInfo(
+            group.Key,
+            generalType,
+            HardwareIniReader.IoKindOf(generalType).ToString(),
+            ioType,
+            HardwareOptionCodes.ModeName(generalType, ioType),
+            first.IoGeneralIndex ?? 0,
+            bindings);
+        if (generalType != 3)
+        {
+            return info;
+        }
+
+        // Dla wejść analogowych Units = 1 oznacza tryb Fast (wbrew nazwie kolumny).
+        return info with
+        {
+            FilterType = first.FilterType,
+            Filter = first.FilterType is { } filter ? HardwareOptionCodes.FilterName(filter) : null,
+            Fast = first.Units is { } units ? units == 1 : null,
+        };
     }
 
     private static List<SubroutineInfo> BuildSubroutines(InspectionSnapshot snapshot, List<ToolIssue> issues)

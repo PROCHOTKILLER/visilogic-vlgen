@@ -4,12 +4,15 @@ namespace VisiLogicGenerators.Tests;
 
 public sealed class ProjectSignerTests
 {
-    // Fikcyjne znaczniki czasu i CRC (nie pochodzą z żadnego projektu); wzór: DD | MM*1e8+YY*1e6+HMS+CRC | DD-1 | MM+84 | 16 | HMS+282606.
+    // Fikcyjne znaczniki czasu i CRC (nie pochodzą z żadnego projektu);
+    // wzór: DD | MM*1e8+YY*1e6+HMS+CRC (10 cyfr, zera wiodące) | DD-1 | MM+84 | 16 | HMS+282606.
     private const string TwoDigitDay = "17_12_26_09_30_15";
     private const string SingleDigitDay = "07_12_26_09_30_15";
     private const long Crc = 123456;
+    private const long NegativeCrc = -935757848;
     private const string TwoDigitDaySignature = "171226216471169616375621";
     private const string SingleDigitDaySignature = "7122621647169616375621";
+    private const string NegativeCrcSignature = "170290335167169616375621";
 
     [Fact]
     public void TryBuild_TwoDigitDay_Gives24Chars()
@@ -28,10 +31,38 @@ public sealed class ProjectSignerTests
     }
 
     [Fact]
-    public void TryBuild_SingleDigitMonth_ShortensMiddle()
+    public void TryBuild_SingleDigitMonth_PadsMiddleTo10Digits()
     {
         Assert.True(ProjectSignature.TryBuild("07_05_26_09_30_15", Crc, out var signature));
-        Assert.Equal("752621647168916375621", signature);
+        Assert.Equal("7052621647168916375621", signature);
+    }
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // COM VisiLogic zwraca CRC 32-bitowe ze znakiem; przy ujemnym CRC część środkowa ma 9 cyfr i VisiLogic dopełnia ją zerem
+    // (stan potwierdzony na projektach rodziny V zapisanych przez VisiLogic), więc podpis ma tę samą długość co przy CRC dodatnim.
+    [Fact]
+    public void TryBuild_NegativeCrc_PadsMiddleWithLeadingZero()
+    {
+        Assert.True(ProjectSignature.TryBuild(TwoDigitDay, NegativeCrc, out var signature));
+        Assert.Equal(NegativeCrcSignature, signature);
+        Assert.Equal(24, signature.Length);
+    }
+
+    [Theory]
+    [InlineData(-1_226_093_016L)]
+    [InlineData(9_000_000_000L)]
+    public void TryBuild_MiddleOutside10Digits_ReturnsFalse(long crc)
+    {
+        Assert.False(ProjectSignature.TryBuild(TwoDigitDay, crc, out _));
+    }
+
+    [Fact]
+    public void TryExtractCrc_LeadingZeroMiddle_GivesNegativeCrc()
+    {
+        Assert.True(ProjectSignature.TryExtractCrc(TwoDigitDay, NegativeCrcSignature, out var crc));
+        Assert.Equal(NegativeCrc, crc);
+        Assert.Equal(ProjectSignatureState.Verified, ProjectSignature.Check(TwoDigitDay, NegativeCrcSignature, NegativeCrc));
+        Assert.Equal(ProjectSignatureState.Consistent, ProjectSignature.Check(TwoDigitDay, NegativeCrcSignature, null));
     }
 
     [Theory]
@@ -71,6 +102,7 @@ public sealed class ProjectSignerTests
     [InlineData("7122621647169616375620", ProjectSignatureState.Malformed)]
     [InlineData("8122621647169616375621", ProjectSignatureState.Malformed)]
     [InlineData("70122621647169616375621", ProjectSignatureState.Malformed)]
+    [InlineData("712262164769616375621", ProjectSignatureState.Malformed)]
     public void Check_BadSignature_IsDetected(string? pt58, ProjectSignatureState expected)
     {
         Assert.Equal(expected, ProjectSignature.Check(SingleDigitDay, pt58, Crc));
@@ -112,13 +144,20 @@ public sealed class ProjectSignerTests
     }
 
     [Theory]
-    [InlineData(0L)]
-    [InlineData(-5L)]
+    [InlineData(-1_226_093_016L)]
     [InlineData(9_000_000_000L)]
-    public void TryComputeSignature_NonPositiveOrLengthChangingCrc_ReturnsFalse(long crcNew)
+    public void TryComputeSignature_MiddleOutside10Digits_ReturnsFalse(long crcNew)
     {
         Assert.True(ProjectSigner.ReferenceMatches(TwoDigitDay, TwoDigitDaySignature, Crc));
         Assert.False(ProjectSigner.TryComputeSignature(TwoDigitDay, TwoDigitDaySignature, Crc, crcNew, out _));
+    }
+
+    [Fact]
+    public void TryComputeSignature_NegativeCrc_KeepsLengthAndSigns()
+    {
+        Assert.True(ProjectSigner.TryComputeSignature(TwoDigitDay, TwoDigitDaySignature, Crc, NegativeCrc, out var signature));
+        Assert.Equal(NegativeCrcSignature, signature);
+        Assert.True(ProjectSigner.ReferenceMatches(TwoDigitDay, NegativeCrcSignature, NegativeCrc));
     }
 
     [Fact]

@@ -126,13 +126,16 @@ public static partial class ProjectPlanner
         public ProjectPlan Build()
         {
             PlanOperands();
+            PlanHardware();
             PrepareLadder();
             PlanNewSubroutines();
             PlanAppends();
             PlanLadder();
             PlanDisplays();
             PlanTrends();
+            FinalizeHardware();
             CheckIdRanges();
+            CheckSchemaFeatures();
 
             var operands = _operandOrder
                 .Where(s => s.IsNew || s.Dirty)
@@ -155,10 +158,15 @@ public static partial class ProjectPlanner
                 _ladderStats.Inserted,
                 _ladderStats.Replaced,
                 _ladderStats.ElementsEdited,
-                _skipped);
+                _skipped,
+                _hwIoConfigurationChanged,
+                _hwModulesAdded,
+                _hwModulesRemoved,
+                _hwAssignmentsSet,
+                _hwAssignmentsRemoved);
 
             return new ProjectPlan(
-                operands, _functions, _displays, _elements, _hmiOperands, _jumps, _trends, _manifest.DataTables, _exports, _ladderEdits, _issues, stats);
+                operands, _functions, _displays, _elements, _hmiOperands, _jumps, _trends, _manifest.DataTables, _exports, _ladderEdits, _issues, stats, _hwPlan);
         }
 
         private void Error(string code, string message, string? location = null) =>
@@ -901,9 +909,31 @@ public static partial class ProjectPlanner
                     Touch(HmiCodes.OperandMi, curve.OperandAddress, null, null);
                 }
 
-                Touch(HmiCodes.OperandMb, trend.RunAddress, null, null);
+                Touch(HmiCodes.OperandMb, trend.EraseHistoryAddress, null, null);
+                var descriptionType = 0;
+                var descriptionAddress = 0;
+                if (trend.DescriptionAddress is { } description)
+                {
+                    Touch(HmiCodes.OperandMi, description, null, null);
+                    descriptionType = HmiCodes.OperandMi;
+                    descriptionAddress = description;
+                }
+
+                if (trend.UsesLegacyRunKey)
+                {
+                    Warning(ProjectIssueCodes.TrendLegacyRunKey, "Pole 'run' trendu jest przestarzałe; użyj 'eraseHistory' (bit MB kasowania historii).", place);
+                }
+
                 total += (long)trend.HistoryPoints * trend.Curves.Count;
-                _trends.Add(new PlannedTrend(trendId, trend.Name, trend.SamplingInterval, trend.HistoryPoints, trend.RunAddress, curves));
+                _trends.Add(new PlannedTrend(
+                    trendId,
+                    trend.Name,
+                    trend.SamplingInterval,
+                    trend.HistoryPoints,
+                    trend.EraseHistoryAddress,
+                    curves,
+                    descriptionType,
+                    descriptionAddress));
             }
 
             if (total > _manifest.TrendHistoryLimit)

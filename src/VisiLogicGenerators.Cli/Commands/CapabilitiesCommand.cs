@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json.Nodes;
 using VisiLogicGenerators.Core.Common;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Projects;
 using VisiLogicGenerators.Core.Projects.Scaffold;
@@ -62,8 +63,8 @@ internal static class CapabilitiesCommand
             "display"),
         new(
             "project",
-            "project [--manifest <m.json>] (--base <projekt.vlp> | --template <pusty.vlp> | --new <model>) --output <nowy.vlp> [--sign auto|com|none] [--templates <katalog>] [--force]",
-            "Dopisanie operandów, podprogramów, szczebli, ekranów HMI, trendów i Data Tables oraz edycja istniejącej drabinki (sekcja ladder: usuwanie, przenoszenie, wstawianie, zastępowanie szczebli, zmiana pojedynczych elementów, add-parallel: gałąź równoległa OR do styków) w kopii projektu .vlp; po zapisie weryfikacja PRJ1xx. Opcja --new <model> tworzy projekt od zera z paczki modelu (Id, Cpu lub Io z sekcji models); --manifest jest wtedy opcjonalny (bez niego powstaje sam pusty projekt), a niepełny schemat modelu daje błąd PRJ036; --dry-run z --new nie buduje bazy.",
+            "project [--manifest <m.json>] (--base <projekt.vlp> | --template <pusty.vlp> | --new <model> [--io <model konfiguracji I/O>]) --output <nowy.vlp> [--sign auto|com|none] [--templates <katalog>] [--force]",
+            "Dopisanie operandów, podprogramów, szczebli, ekranów HMI, trendów i Data Tables oraz edycja istniejącej drabinki (sekcja ladder: usuwanie, przenoszenie, wstawianie, zastępowanie szczebli, zmiana pojedynczych elementów, add-parallel: gałąź równoległa OR do styków) oraz sprzęt (sekcja hardware: konfiguracja I/O, moduły rozszerzeń EX-A2X i przypisania Memory Linked IO według katalogu templates\\hwcfg) w kopii projektu .vlp; po zapisie weryfikacja PRJ1xx. Opcja --new <model> tworzy projekt od zera z paczki modelu (Id, Cpu lub Io z sekcji models); --manifest jest wtedy opcjonalny (bez niego powstaje sam pusty projekt), a niepełny schemat modelu daje błąd PRJ036; Opcja --io <model> (tylko z --new) ustawia konfigurację I/O (GeneralType 2) jak hardware.ioConfiguration w manifeście: bez --manifest powstaje manifest z samą sekcją hardware, z manifestem sekcja jest uzupełniana, a inna wartość niż w manifeście to błąd użycia. --dry-run z --new bez manifestu i bez --io nie buduje bazy; z manifestem lub --io buduje bazę w katalogu roboczym i wykonuje plan oraz kontrole sprzętu bez zapisu pliku wynikowego. Podsumowanie wyniku po zapisie (summary.warnings i summary.errors) liczy wszystkie ustalenia planu i weryfikacji, a summary.verifyWarnings tylko ostrzeżenia weryfikacji.",
             true,
             "project"),
         new(
@@ -76,6 +77,18 @@ internal static class CapabilitiesCommand
             "model list",
             "model list",
             "Lista paczek modeli dostępnych dla project --new (Id, Cpu, Io, wersja bazy, obsługa manifestu).",
+            false,
+            null),
+        new(
+            "hardware list",
+            "hardware list [--type all|unit|io|module|other] [--compatible-with <model>] [--catalog <katalog>]",
+            "Lista elementów sprzętowych VisiLogic z katalogu templates\\hwcfg (jednostki, konfiguracje I/O, moduły rozszerzeń); --compatible-with ogranicza listę do elementów zgodnych z modelem (heurystyka po PanelFamily i ExpansionsPort).",
+            false,
+            null),
+        new(
+            "hardware show",
+            "hardware show <model> [--catalog <katalog>]",
+            "Szczegóły elementu sprzętowego: porty, wejścia/wyjścia powiązane z pamięcią (rodzaj, opcje, operandy) i zgodne elementy.",
             false,
             null),
         new(
@@ -196,6 +209,21 @@ internal static class CapabilitiesCommand
                 $"Nie udało się odczytać katalogu modeli {context.ModelsDirectory}: {ex.Message}"));
         }
 
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Load nie rzuca wyjątków dla brakującego ani nieczytelnego katalogu; problemy trafiają do licznika i ostrzeżeń,
+        // a available = false oznacza brak katalogu (HWC001). Informacje (usterki plików naprawione przez parser) liczą się
+        // tylko w polu problems, bez ustaleń, żeby nie zaśmiecać każdego wywołania capabilities.
+        var hardware = HardwareCatalog.Load(context.HardwareCatalogDirectory);
+        var hardwareAvailable = hardware.Problems.All(p => p.Code != HardwareIssueCodes.CatalogMissing);
+        foreach (var problem in hardware.Problems.Where(p => p.Severity != ToolIssueSeverity.Info))
+        {
+            result.Issues.Add(new ToolIssue(
+                problem.Severity == ToolIssueSeverity.Error ? ToolIssueSeverity.Warning : problem.Severity,
+                problem.Code,
+                problem.Message,
+                problem.File));
+        }
+
         result.Data = new JsonObject
         {
             ["architecture"] = architecture,
@@ -211,6 +239,16 @@ internal static class CapabilitiesCommand
             ["templates"] = templateNodes,
             ["modelsDirectory"] = context.ModelsDirectory,
             ["models"] = modelNodes,
+            ["hardwareCatalog"] = new JsonObject
+            {
+                ["directory"] = hardware.DirectoryPath,
+                ["available"] = hardwareAvailable,
+                ["elements"] = hardware.Elements.Count,
+                ["units"] = hardware.Elements.Count(e => e.Kind is HardwareElementKind.Unit or HardwareElementKind.IntegratedUnit),
+                ["ioConfigurations"] = hardware.Elements.Count(e => e.Kind == HardwareElementKind.IoConfiguration),
+                ["modules"] = hardware.Elements.Count(e => e.Kind == HardwareElementKind.ExpansionModule),
+                ["problems"] = hardware.Problems.Count,
+            },
             ["commands"] = commandNodes,
             ["schemas"] = schemaNodes,
             ["hmiScreens"] = screenNodes,
@@ -223,8 +261,8 @@ internal static class CapabilitiesCommand
             ["issueCodes"] = new JsonObject
             {
                 ["general"] = generalCodes,
-                ["verifierPrefixes"] = new JsonArray("VLX", "VLD", "DT", "OP", "INS", "PRJ", "MOD"),
-                ["note"] = "Weryfikatory używają kodów z prefiksami VLXnnn (vlx), VLDnnn (display), DTnnn (datatable) i OPnnn (operands); polecenie inspect używa INS001-INS004; polecenie project i verify project używają PRJ010-PRJ040 (w trybie --template: PRJ033 więcej niż jeden ekran startowy, PRJ034 ekran startowy szablonu nie jest pusty, PRJ035 informacja o usuniętych pustych szczeblach szablonu; pole startup przejmuje pusty ekran startowy szablonu) oraz PRJ050-PRJ058 (planowanie i zapis; PRJ050-PRJ058 dotyczą edycji drabinki: niezgodny komentarz lub numer szczebla, konflikt operacji, chroniony Return Strip, szczebel z etykietą, brak elementu, nieobsługiwana edycja elementu, w tym add-parallel, gdy gałąź nie mieści się w zakresie, zakres zawiera niedozwolone elementy lub gałąź zderza się z innymi elementami, niezgodna klasa operandu, rebind bez trafień, funkcja nieedytowalna) oraz PRJ100-PRJ124 (weryfikacja; PRJ114 ekran bez wiersza DLU albo z elementami HMI i DLU o TopicType innym niż 3, pusty ekran z DLU nieskompilowanym jest dozwolony; PRJ122 podpis niezgodny ze wzorem lub CRC, PRJ123 podpis sprawdzony bez CRC, bo brak COM, PRJ124 dwa elementy w tym samym polu siatki szczebla, PRJ125 ostrzeżenie: pionowa linia złączenia (101) nie styka się z elementem ani linią sąsiedniego rzędu). Kod VLX037 (ostrzeżenie weryfikatora vlx) oznacza to samo dla podprogramu: linia pionowa 101 bez styku; VLX034 dopuszcza rzędy poniżej szyny w szczeblach z liniami 101 (grupy OR 'parallel' i wiele wyjść 'outputs'). Kod PRJ036 (project --new z manifestem): schemat paczki modelu nie zawiera tabel lub kolumn potrzebnych do zapisu manifestu, nic nie zapisano. Kod PRJ037 (ostrzeżenie, project --new bez manifestu): weryfikacja PRJ1xx nie obsługuje schematu modelu (rodzina legacy), pusty projekt odpowiada paczce sprawdzonej przy imporcie; potwierdzenie przez Build All w VisiLogic. Kod PRJ038 (błąd, project): ekrany przygotowane dla większej rozdzielczości (pole screen) niż panel modelu sterownika. Kod PRJ039 (ostrzeżenie, project): rozdzielczość ekranów mniejsza niż panel albo model sterownika bez znanej rozdzielczości, więc ekrany nie zostały w pełni porównane z panelem. Polecenie model używa MOD001 (paczka już istnieje, użyj --force), MOD010 (różnica z samosprawdzenia importu), MOD011 (ostrzeżenie budowy bazy), MOD020 (model bez obsługi manifestu) i MOD030 (nieczytelny plik paczki w katalogu modeli).",
+                ["verifierPrefixes"] = new JsonArray("VLX", "VLD", "DT", "OP", "INS", "PRJ", "MOD", "HWC"),
+                ["note"] = "Weryfikatory używają kodów z prefiksami VLXnnn (vlx), VLDnnn (display), DTnnn (datatable) i OPnnn (operands); polecenie inspect używa INS001-INS004; polecenie project i verify project używają PRJ010-PRJ042 (PRJ041 ostrzeżenie: trend używa przestarzałego pola run zamiast eraseHistory; w trybie --template: PRJ033 więcej niż jeden ekran startowy, PRJ034 ekran startowy szablonu nie jest pusty, PRJ035 informacja o usuniętych pustych szczeblach szablonu; pole startup przejmuje pusty ekran startowy szablonu) oraz PRJ050-PRJ058 (planowanie i zapis; PRJ050-PRJ058 dotyczą edycji drabinki: niezgodny komentarz lub numer szczebla, konflikt operacji, chroniony Return Strip, szczebel z etykietą, brak elementu, nieobsługiwana edycja elementu, w tym add-parallel, gdy gałąź nie mieści się w zakresie, zakres zawiera niedozwolone elementy lub gałąź zderza się z innymi elementami, niezgodna klasa operandu, rebind bez trafień, funkcja nieedytowalna) oraz PRJ060-PRJ070 (sekcja hardware: nieznany model albo zła klasa, niezgodność z jednostką, niepoprawna pozycja modułu, nieznany kanał Memory Linked, tryb spoza opcji kanału, niepoprawne operandy, filtr lub jednostki, ostrzeżenie o skasowanych przypisaniach, błąd użycia usuwanych wejść i wyjść w LAD albo HMI, informacja o konfiguracji bez zmian i zachowanych opisanych wierszach I/O, brak jednostki w projekcie, a projekt bez konfiguracji I/O (snap-in) dostaje ją z ioConfiguration; PRJ070 dwa przypisania na jednym fizycznym szybkim wejściu lub wyjściu, np. HSC i HSC z przeładowaniem albo PWM i sterowanie krokowe, lub kanał przypisany dwa razy, czyli duplicate definition przy Build All: błąd, gdy konflikt tworzy manifest, ostrzeżenie, gdy jest już w pliku bazowym) oraz PRJ100-PRJ132 (weryfikacja; PRJ114 ekran bez wiersza DLU albo z elementami HMI i DLU o TopicType innym niż 3, pusty ekran z DLU nieskompilowanym jest dozwolony; PRJ122 podpis niezgodny ze wzorem lub CRC, PRJ123 podpis sprawdzony bez CRC, bo brak COM, PRJ124 dwa elementy w tym samym polu siatki szczebla, PRJ125 ostrzeżenie: pionowa linia złączenia (101) nie styka się z elementem ani linią sąsiedniego rzędu; PRJ126 informacja: schemat bazy bez rejestru DownloadDLUs lub kolumn GUID, np. rodzina legacy DatabaseVersion 28, więc kontrole PRJ114, PRJ116-PRJ119 pominięto, a pozostałe wykonano; sprzęt w gotowym pliku, gdy baza ma tabele HW_Elements i HW_Elements_Operands: PRJ127 błąd, dwa przypisania Memory Linked na jednym fizycznym szybkim wejściu lub wyjściu albo kanał przypisany dwa razy (wymaga katalogu sprzętu); PRJ128 ostrzeżenie, operand wejścia I lub wyjścia O użyty w LAD albo HMI (także jako zmienna elementu HMI) bez wiersza prostego I/O w HW_Elements_Operands; PRJ129 ostrzeżenie, ten sam operand w kilku przypisaniach Memory Linked; PRJ130 błąd, przypisanie sprzeczne z plikiem ini (nieznany kanał, tryb spoza opcji, zła liczba lub typ operandów; wymaga katalogu); PRJ131 układ sprzętu (błąd: liczba jednostek i konfiguracji I/O, pozycje modułów poza 1..8 lub zdublowane, osierocone wiersze operandów, moduł z wbudowanym adapterem obok innych modułów; ostrzeżenie: element niezgodny z jednostką według katalogu); PRJ132 informacja, pominięto kontrole sprzętu wymagające katalogu (brak katalogu, katalog z błędem HWC001 albo modele spoza katalogu)). Kod VLX037 (ostrzeżenie weryfikatora vlx) oznacza to samo dla podprogramu: linia pionowa 101 bez styku; VLX034 dopuszcza rzędy poniżej szyny w szczeblach z liniami 101 (grupy OR 'parallel' i wiele wyjść 'outputs'). Kod PRJ036 (project z manifestem: --new, --base, --template): schemat paczki modelu lub projektu źródłowego nie zawiera tabel lub kolumn potrzebnych do zapisu manifestu, nic nie zapisano. Kod PRJ037 (ostrzeżenie, project --new bez manifestu): weryfikacja PRJ1xx nie obsługuje schematu modelu (rodzina legacy), pusty projekt odpowiada paczce sprawdzonej przy imporcie; potwierdzenie przez Build All w VisiLogic. Kod PRJ038 (błąd, project): ekrany przygotowane dla większej rozdzielczości (pole screen) niż panel modelu sterownika. Kod PRJ039 (ostrzeżenie, project): rozdzielczość ekranów mniejsza niż panel albo model sterownika bez znanej rozdzielczości, więc ekrany nie zostały w pełni porównane z panelem. Kod PRJ042 (błąd, project): manifest używa funkcji, której nie obsługuje schemat bazy projektu: ekrany HMI i trendy w rodzinach Compact i Legacy (DatabaseVersion 313 i 28; w tych rodzinach obsługiwane są operandy, podprogramy, CALL i sekcja ladder) albo styki zboczowe (rise/fall) w schemacie bez tabeli RiseFallTbl; komunikat podaje podprogram i numer szczebla, nic nie zapisano. Polecenie model używa MOD001 (paczka już istnieje, użyj --force), MOD010 (różnica z samosprawdzenia importu), MOD011 (ostrzeżenie budowy bazy), MOD020 (model bez obsługi manifestu) i MOD030 (nieczytelny plik paczki w katalogu modeli). Polecenie hardware używa HWC001 (katalog sprzętu nie istnieje), HWC002 (ostrzeżenie: plik ini nieczytelny lub z błędem parsowania; informacja: usterka pliku naprawiona przez parser, np. nagłówek sekcji bez ']'), HWC003 (ostrzeżenie: zduplikowany ElementModel), HWC004 (ostrzeżenie: MemoryLinkedIOsCount różni się od liczby sekcji), HWC010 (model nie znaleziony) i HWC011 (nieprawidłowa wartość --type); capabilities zgłasza problemy katalogu jako ostrzeżenia.",
             },
             ["comSigning"] = new JsonObject
             {

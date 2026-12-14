@@ -12,11 +12,8 @@ public enum ProjectSignatureState
     /// <summary>ProjectTable 121 nie ma postaci DD_MM_YY_HH_NN_SS.</summary>
     BadTimestamp,
 
-    /// <summary>Podpis nie daje się rozłożyć według wzoru (prefiks dnia, część środkowa, stały ogon).</summary>
+    /// <summary>Podpis nie daje się rozłożyć według wzoru (prefiks dnia, 10-cyfrowa część środkowa, stały ogon).</summary>
     Malformed,
-
-    /// <summary>Struktura zgodna, ale CRC wynikające z podpisu jest niedodatnie (przypadek niepotwierdzony na projektach VisiLogic).</summary>
-    UnsupportedCrc,
 
     /// <summary>Struktura zgodna ze wzorem; CRC tabeli funkcji nie zostało policzone (brak COM).</summary>
     Consistent,
@@ -36,13 +33,17 @@ public static partial class ProjectSignature
     private const int MonthOffset = 84;
     private const string Separator = "16";
     private const long TimeOffset = 282_606L;
+    private const int MiddleDigits = 10;
+    private const long MiddleLimit = 10_000_000_000L;
 
     // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // PT121 = DD_MM_YY_HH_NN_SS; HMS to liczba z HHNNSS. Podpis (liczby dziesiętnie, bez zer wiodących):
-    //   DD | MM*1e8 + YY*1e6 + HMS + CRC | DD-1 | MM+84 | "16" | HMS+282606
-    // Długość nie jest stała: zależy od liczby cyfr dnia i miesiąca (np. 22 znaki dla dni 1-9 w grudniu, 24 dla dni 10-31),
-    // więc podpisu nigdy nie wolno ciąć po stałych pozycjach. Wzór potwierdzono na 47 projektach; niepotwierdzone są
-    // dzień 1 (DD-1 = 0) oraz część środkowa dłuższa niż 10 cyfr.
+    // PT121 = DD_MM_YY_HH_NN_SS; HMS to liczba z HHNNSS. Podpis (liczby dziesiętnie):
+    //   DD | MM*1e8 + YY*1e6 + HMS + CRC (zawsze 10 cyfr, z zerami wiodącymi) | DD-1 | MM+84 | "16" | HMS+282606
+    // CRC z COM jest liczbą 32-bitową ze znakiem: w projektach rodziny V (V120, V230, V260, V280, V290, V530) VisiLogic
+    // zapisał CRC -935757848 i środek "0290415654" (13.12.2026, 6 projektów); bez dopełnienia do 10 cyfr wzór je odrzucał.
+    // Długość podpisu zależy tylko od liczby cyfr dnia (22 znaki dla dni 1-9, 24 dla dni 10-31), więc podpisu nie wolno
+    // ciąć po stałych pozycjach. Wzór potwierdzono na 65 projektach; niepotwierdzone są dzień 1 (DD-1 = 0) i suma środka
+    // poza zakresem 0..9 999 999 999 (TryBuild odmawia, podpisujący dobiera sól).
     private readonly record struct Timestamp(int Day, int Month, int Year, long Hms)
     {
         public long Base => (Month * MonthWeight) + (Year * YearWeight) + Hms;
@@ -55,7 +56,7 @@ public static partial class ProjectSignature
     [GeneratedRegex("^[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}$", RegexOptions.CultureInvariant)]
     private static partial Regex TimestampPattern();
 
-    /// <summary>Buduje podpis ze znacznika czasu i CRC; <c>false</c>, gdy znacznik ma złą postać.</summary>
+    /// <summary>Buduje podpis ze znacznika czasu i CRC; <c>false</c>, gdy znacznik ma złą postać albo suma nie mieści się w 10 cyfrach.</summary>
     public static bool TryBuild(string? pt121, long crc, out string signature)
     {
         signature = string.Empty;
@@ -64,7 +65,13 @@ public static partial class ProjectSignature
             return false;
         }
 
-        signature = string.Concat(timestamp.Prefix, (timestamp.Base + crc).ToString(CultureInfo.InvariantCulture), timestamp.Suffix);
+        var middle = timestamp.Base + crc;
+        if (middle is < 0 or >= MiddleLimit)
+        {
+            return false;
+        }
+
+        signature = string.Concat(timestamp.Prefix, middle.ToString("D10", CultureInfo.InvariantCulture), timestamp.Suffix);
         return true;
     }
 
@@ -79,15 +86,15 @@ public static partial class ProjectSignature
 
         var prefix = timestamp.Prefix;
         var suffix = timestamp.Suffix;
-        if (pt58.Length <= prefix.Length + suffix.Length
+        if (pt58.Length != prefix.Length + MiddleDigits + suffix.Length
             || !pt58.StartsWith(prefix, StringComparison.Ordinal)
             || !pt58.EndsWith(suffix, StringComparison.Ordinal))
         {
             return false;
         }
 
-        var middle = pt58.AsSpan(prefix.Length, pt58.Length - prefix.Length - suffix.Length);
-        if (middle[0] == '0' || !long.TryParse(middle, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
+        var middle = pt58.AsSpan(prefix.Length, MiddleDigits);
+        if (!long.TryParse(middle, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
         {
             return false;
         }
@@ -119,7 +126,7 @@ public static partial class ProjectSignature
             return embedded == crc ? ProjectSignatureState.Verified : ProjectSignatureState.CrcMismatch;
         }
 
-        return embedded > 0 ? ProjectSignatureState.Consistent : ProjectSignatureState.UnsupportedCrc;
+        return ProjectSignatureState.Consistent;
     }
 
     private static bool TryParseTimestamp(string? pt121, out Timestamp timestamp)

@@ -13,19 +13,22 @@ public static partial class ProjectWriter
     private const int WireFlowBoth = 3;
     private const int RiseFallIndexBase = 10000;
 
-    private static void WriteLadderEdits(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan)
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Profil schematu decyduje o zapisach do RiseFallTbl i kolumny RiseFallElementInfo: gdy schemat ich nie ma (legacy),
+    // odpowiednie instrukcje są pomijane (planner zgłasza PRJ042 przy próbie dodania styku zboczowego).
+    private static void WriteLadderEdits(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, ProjectSchemaProfile profile)
     {
         foreach (var edit in plan.LadderEdits)
         {
             foreach (var stripId in edit.DeletedStrips)
             {
-                DeleteStripWithContents(connection, transaction, stripId);
+                DeleteStripWithContents(connection, transaction, stripId, profile);
             }
 
             foreach (var strip in edit.ReplacedStrips)
             {
-                DeleteElementsOfStrip(connection, transaction, strip.StripId);
-                InsertStripContents(connection, transaction, strip);
+                DeleteElementsOfStrip(connection, transaction, strip.StripId, profile);
+                InsertStripContents(connection, transaction, strip, profile);
                 using var update = new OleDbCommand("UPDATE LdrStrips SET Comment = ?, Height = ? WHERE StripID = ?", connection, transaction);
                 Add(update, Text(strip.Comment), Int(strip.Height), Int(strip.StripId));
                 update.ExecuteNonQuery();
@@ -33,13 +36,13 @@ public static partial class ProjectWriter
 
             foreach (var strip in edit.NewStrips)
             {
-                InsertStrip(connection, transaction, strip, [], []);
-                InsertStripContents(connection, transaction, strip);
+                InsertStrip(connection, transaction, strip, [], [], profile);
+                InsertStripContents(connection, transaction, strip, profile);
             }
 
             foreach (var elementId in edit.DeletedElements)
             {
-                DeleteElement(connection, transaction, elementId);
+                DeleteElement(connection, transaction, elementId, profile);
             }
 
             foreach (var change in edit.ElementChanges)
@@ -48,7 +51,7 @@ public static partial class ProjectWriter
                 Add(update, Int(change.Type), Int(change.Xs), Int(change.Ys), Int(change.Dx), Int(change.Dy), Int(change.ElementId));
                 update.ExecuteNonQuery();
 
-                if (!VlxElementNames.IsEdgeContact(change.Type))
+                if (profile.HasRiseFall && !VlxElementNames.IsEdgeContact(change.Type))
                 {
                     using var delete = new OleDbCommand("DELETE FROM RiseFallTbl WHERE ElementID = ?", connection, transaction);
                     Add(delete, Int(change.ElementId));
@@ -74,14 +77,17 @@ public static partial class ProjectWriter
             // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
             // Indeksy zboczy przenumerowywane w dwóch fazach (najpierw RiseFallIndexBase + n, potem n), a nowe wiersze
             // wstawiane pomiędzy fazami: ewentualny indeks unikalny (StripID, Index) nie zgłosi chwilowej kolizji.
-            UpdateRiseFallIndexes(connection, transaction, edit.RiseFallIndexes, RiseFallIndexBase);
-
-            foreach (var riseFall in edit.RiseFallsAdded)
+            if (profile.HasRiseFall)
             {
-                InsertRiseFall(connection, transaction, riseFall);
-            }
+                UpdateRiseFallIndexes(connection, transaction, edit.RiseFallIndexes, RiseFallIndexBase);
 
-            UpdateRiseFallIndexes(connection, transaction, edit.RiseFallIndexes, 0);
+                foreach (var riseFall in edit.RiseFallsAdded)
+                {
+                    InsertRiseFall(connection, transaction, riseFall);
+                }
+
+                UpdateRiseFallIndexes(connection, transaction, edit.RiseFallIndexes, 0);
+            }
 
             foreach (var comment in edit.Comments)
             {
@@ -92,7 +98,7 @@ public static partial class ProjectWriter
 
             foreach (var dirty in edit.DirtyStrips)
             {
-                MarkStripDirty(connection, transaction, dirty);
+                MarkStripDirty(connection, transaction, dirty, profile);
             }
 
             ApplyOrder(connection, transaction, edit.FuncId, edit.FinalOrder);
@@ -109,11 +115,16 @@ public static partial class ProjectWriter
         }
     }
 
-    private static void InsertStripContents(OleDbConnection connection, OleDbTransaction transaction, PlannedProjectStrip strip)
+    private static void InsertStripContents(OleDbConnection connection, OleDbTransaction transaction, PlannedProjectStrip strip, ProjectSchemaProfile profile)
     {
         foreach (var element in strip.Elements)
         {
             InsertLdrElement(connection, transaction, element);
+        }
+
+        if (!profile.HasRiseFall)
+        {
+            return;
         }
 
         foreach (var riseFall in strip.RiseFalls)
@@ -138,15 +149,15 @@ public static partial class ProjectWriter
         command.ExecuteNonQuery();
     }
 
-    private static void DeleteStripWithContents(OleDbConnection connection, OleDbTransaction transaction, int stripId)
+    private static void DeleteStripWithContents(OleDbConnection connection, OleDbTransaction transaction, int stripId, ProjectSchemaProfile profile)
     {
-        DeleteElementsOfStrip(connection, transaction, stripId);
+        DeleteElementsOfStrip(connection, transaction, stripId, profile);
         using var strip = new OleDbCommand("DELETE FROM LdrStrips WHERE StripID = ?", connection, transaction);
         Add(strip, Int(stripId));
         strip.ExecuteNonQuery();
     }
 
-    private static void DeleteElementsOfStrip(OleDbConnection connection, OleDbTransaction transaction, int stripId)
+    private static void DeleteElementsOfStrip(OleDbConnection connection, OleDbTransaction transaction, int stripId, ProjectSchemaProfile profile)
     {
         var elementIds = new List<int>();
         using (var select = new OleDbCommand("SELECT ElmntID FROM LdrElements WHERE StripID = ?", connection, transaction))
@@ -159,8 +170,9 @@ public static partial class ProjectWriter
             }
         }
 
-        using (var riseFalls = new OleDbCommand("DELETE FROM RiseFallTbl WHERE StripID = ?", connection, transaction))
+        if (profile.HasRiseFall)
         {
+            using var riseFalls = new OleDbCommand("DELETE FROM RiseFallTbl WHERE StripID = ?", connection, transaction);
             Add(riseFalls, Int(stripId));
             riseFalls.ExecuteNonQuery();
         }
@@ -177,10 +189,11 @@ public static partial class ProjectWriter
         elements.ExecuteNonQuery();
     }
 
-    private static void DeleteElement(OleDbConnection connection, OleDbTransaction transaction, int elementId)
+    private static void DeleteElement(OleDbConnection connection, OleDbTransaction transaction, int elementId, ProjectSchemaProfile profile)
     {
-        using (var riseFalls = new OleDbCommand("DELETE FROM RiseFallTbl WHERE ElementID = ?", connection, transaction))
+        if (profile.HasRiseFall)
         {
+            using var riseFalls = new OleDbCommand("DELETE FROM RiseFallTbl WHERE ElementID = ?", connection, transaction);
             Add(riseFalls, Int(elementId));
             riseFalls.ExecuteNonQuery();
         }
@@ -200,7 +213,7 @@ public static partial class ProjectWriter
     // Szczebel zmieniony wymusza ponowną kompilację (CompileDirtyBit = -1). Gdy zmieniła się geometria lub typ elementów,
     // czyszczone są też bloby podręczne szczebla (te same puste wartości co przy wstawianiu zwykłego szczebla), żeby VisiLogic
     // przebudował je przy otwarciu projektu zamiast używać nieaktualnych.
-    private static void MarkStripDirty(OleDbConnection connection, OleDbTransaction transaction, PlannedDirtyStrip dirty)
+    private static void MarkStripDirty(OleDbConnection connection, OleDbTransaction transaction, PlannedDirtyStrip dirty, ProjectSchemaProfile profile)
     {
         if (dirty.Height is int height)
         {
@@ -219,11 +232,19 @@ public static partial class ProjectWriter
             return;
         }
 
-        using var command = new OleDbCommand(
+        // [OSTRZEŻENIA I KONSEKWENCJE]
+        // Oba warianty SQL to stałe; kolumna RiseFallElementInfo (i jej parametr) występuje tylko, gdy jest w profilu schematu.
+        var withRiseFallElementInfo = profile.HasColumn("LdrStrips", "RiseFallElementInfo");
+        const string setHead =
             "UPDATE LdrStrips SET CompileDirtyBit = ?, TokensInfo = ?, StlViewInfo = ?, ProblemsInfo = ?, ProblemsType = ?, " +
-            "JunctionsInfo = ?, JumpsInfo = ?, RiseFallInfo = ?, TokensAmount = ?, LdrBitsCount = ?, RiseFallElementInfo = ? WHERE StripID = ?",
-            connection,
-            transaction);
+            "JunctionsInfo = ?, JumpsInfo = ?, RiseFallInfo = ?, TokensAmount = ?, LdrBitsCount = ?";
+        var sql = withRiseFallElementInfo
+            ? setHead + ", RiseFallElementInfo = ? WHERE StripID = ?"
+            : setHead + " WHERE StripID = ?";
+
+#pragma warning disable CA2100
+        using var command = new OleDbCommand(sql, connection, transaction);
+#pragma warning restore CA2100
         Add(
             command,
             Int(-1),
@@ -235,9 +256,13 @@ public static partial class ProjectWriter
             Binary(FourBytesZero),
             Binary(FourBytesZero),
             Int(0),
-            Int(0),
-            Binary(FourBytesZero),
-            Int(dirty.StripId));
+            Int(0));
+        if (withRiseFallElementInfo)
+        {
+            command.Parameters.Add(Binary(FourBytesZero));
+        }
+
+        command.Parameters.Add(Int(dirty.StripId));
         command.ExecuteNonQuery();
     }
 

@@ -1,0 +1,35 @@
+{
+  "operands": [
+    { "address": "MB 50", "description": "Start cyklu" },
+    { "address": "MB 51", "description": "Blokada cyklu" },
+    { "address": "MB 52", "description": "Cykl pracuje" },
+    { "address": "MI 50", "description": "Licznik cykli", "powerUp": "0" }
+  ],
+  "subroutines": [
+    { "file": "subroutine.json" }
+  ],
+  "append": [
+    {
+      "subroutine": "! Main Routine",
+      "rungs": [
+        {
+          "comment": "Cykl: praca po starcie, gdy brak blokady",
+          "elements": [
+            { "type": "contact", "kind": "no", "operand": "MB 50" },
+            { "type": "contact", "kind": "nc", "operand": "MB 51" }
+          ],
+          "output": { "type": "coil", "kind": "direct", "operand": "MB 52" }
+        },
+        {
+          "comment": "Sterowanie pompy 1 w kazdym cyklu",
+          "elements": [
+            { "type": "contact", "kind": "no", "operand": "SB 1" }
+          ],
+          "outputs": [
+            { "type": "call", "name": "Pompa1Sterowanie" }
+          ]
+        }
+      ]
+    }
+  ]
+}

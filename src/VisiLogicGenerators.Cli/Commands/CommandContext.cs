@@ -8,6 +8,9 @@ internal sealed record CommandContext(VisiLogicDatabaseOptions Database, string 
     /// <summary>Katalog paczek modeli: <c>templates\models</c>.</summary>
     public string ModelsDirectory => Path.Combine(TemplatesDirectory, "models");
 
+    /// <summary>Katalog katalogu sprzętu (pliki <c>HW Cfg\*.ini</c> z VisiLogic): <c>templates\hwcfg</c>.</summary>
+    public string HardwareCatalogDirectory => Path.Combine(TemplatesDirectory, "hwcfg");
+
     public static CommandContext Create(VisiLogicDatabaseOptions database, bool dryRun = false) =>
         new(database, Path.Combine(AppContext.BaseDirectory, "templates"), dryRun);
 

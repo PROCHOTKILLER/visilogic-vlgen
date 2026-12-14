@@ -121,7 +121,7 @@ public sealed class ProjectPlannerTests
     public void Plan_Trend_GetsSequentialIdsAndCurves()
     {
         const string json = """
-            {"trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"run":"MB 120","curves":[{"name":"A","operand":"MI 1"},{"name":"B","operand":"MI 2"}]}]}
+            {"trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"eraseHistory":"MB 120","curves":[{"name":"A","operand":"MI 1"},{"name":"B","operand":"MI 2"}]}]}
             """;
 
         var plan = ProjectPlanner.Plan(Manifest(json), Snapshot());
@@ -130,7 +130,39 @@ public sealed class ProjectPlannerTests
         var trend = Assert.Single(plan.Trends);
         Assert.Equal(3, trend.TrendId);
         Assert.Equal(2, trend.Curves.Count);
-        Assert.Equal(120, trend.RunAddress);
+        Assert.Equal(120, trend.EraseHistoryAddress);
+        Assert.Equal(0, trend.DescriptionOperandType);
+        Assert.Equal(0, trend.DescriptionOperandAddress);
+        Assert.False(Has(plan, ProjectIssueCodes.TrendLegacyRunKey));
+    }
+
+    [Fact]
+    public void Plan_TrendWithLegacyRunKey_ReportsWarning()
+    {
+        const string json = """
+            {"trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"run":"MB 120","curves":[{"name":"A","operand":"MI 1"}]}]}
+            """;
+
+        var plan = ProjectPlanner.Plan(Manifest(json), Snapshot());
+
+        Assert.False(plan.HasErrors);
+        Assert.True(Has(plan, ProjectIssueCodes.TrendLegacyRunKey));
+        Assert.Equal(120, Assert.Single(plan.Trends).EraseHistoryAddress);
+    }
+
+    [Fact]
+    public void Plan_TrendWithDescriptionOperand_PlansMiTypeAndAddress()
+    {
+        const string json = """
+            {"trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"eraseHistory":"MB 120","descriptionOperand":"MI 112","curves":[{"name":"A","operand":"MI 1"}]}]}
+            """;
+
+        var plan = ProjectPlanner.Plan(Manifest(json), Snapshot());
+
+        Assert.False(plan.HasErrors);
+        var trend = Assert.Single(plan.Trends);
+        Assert.Equal(3, trend.DescriptionOperandType);
+        Assert.Equal(112, trend.DescriptionOperandAddress);
     }
 
     [Fact]
@@ -138,7 +170,7 @@ public sealed class ProjectPlannerTests
     {
         const string json = """
             {"trendHistoryLimit":100,
-             "trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"run":"MB 120","curves":[{"name":"A","operand":"MI 1"},{"name":"B","operand":"MI 2"}]}]}
+             "trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"eraseHistory":"MB 120","curves":[{"name":"A","operand":"MI 1"},{"name":"B","operand":"MI 2"}]}]}
             """;
 
         var plan = ProjectPlanner.Plan(Manifest(json), Snapshot());
@@ -161,7 +193,7 @@ public sealed class ProjectPlannerTests
     }
 
     private const string TrendDisplay = """
-        {"trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"run":"MB 120","curves":[CURVES]}],
+        {"trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"eraseHistory":"MB 120","curves":[CURVES]}],
          "displays":{"definition":{"displays":[{"name":"E1","elements":[
            {"type":"trend","x":0,"y":0,"width":240,"height":160,"operand":1,"trend":"T1"}]}]}}}
         """;

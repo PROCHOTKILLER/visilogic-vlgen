@@ -1,4 +1,5 @@
 using VisiLogicGenerators.Core.DataTables;
+using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Reporting;
 using VisiLogicGenerators.Core.Subroutines;
@@ -46,14 +47,19 @@ public sealed record PlannedFunction(
 /// <summary>Krzywa trendu (<c>Curves</c>).</summary>
 public sealed record PlannedCurve(int CurveId, int LinkAddress, int Min, int Max, string Name, int Color);
 
-/// <summary>Trend (<c>Trends</c>) z krzywymi; <see cref="RunAddress"/> to bit MB kasowania historii.</summary>
+/// <summary>
+/// Trend (<c>Trends</c>) z krzywymi; <see cref="EraseHistoryAddress"/> to bit MB kasowania historii (kolumna <c>EraseHistoryOpAddress</c>),
+/// a <see cref="DescriptionOperandType"/>/<see cref="DescriptionOperandAddress"/> to operand MI opisu (3 i adres) albo 0/0.
+/// </summary>
 public sealed record PlannedTrend(
     int TrendId,
     string Name,
     int SamplingInterval,
     int HistoryPoints,
-    int RunAddress,
-    IReadOnlyList<PlannedCurve> Curves);
+    int EraseHistoryAddress,
+    IReadOnlyList<PlannedCurve> Curves,
+    int DescriptionOperandType,
+    int DescriptionOperandAddress);
 
 /// <summary>Nowy komentarz istniejącego szczebla.</summary>
 public sealed record PlannedStripComment(int StripId, string Comment);
@@ -92,6 +98,47 @@ public sealed record PlannedLadderEdit(
     IReadOnlyList<PlannedDirtyStrip> DirtyStrips,
     IReadOnlyList<int> FinalOrder);
 
+/// <summary>Nowy wiersz <c>HW_Elements</c>; teksty PNP pochodzą z pliku ini elementu (po przycięciu).</summary>
+public sealed record PlannedHwElement(int ElementId, int GeneralType, string Model, int RailIndex, int Position, string InputsPnp, string OutputsPnp);
+
+/// <summary>Nowy wiersz <c>HW_Elements_Operands</c> (proste I/O: IOID -1; slot kanału Memory Linked: IOID kanału).</summary>
+public sealed record PlannedHwOperandRow(
+    int ElementId,
+    int IoId,
+    int IoGeneralType,
+    int IoType,
+    int IoGeneralIndex,
+    int OperandIndex,
+    int OperandType,
+    int Address,
+    int NetworkId,
+    int FilterType,
+    int Units);
+
+/// <summary>Usunięcie wierszy <c>HW_Elements_Operands</c>: wszystkich wierszy elementu (<see cref="IoId"/> null) albo jednego kanału (<c>IOID</c>).</summary>
+public sealed record PlannedHwOperandRemoval(int ElementId, int? IoId);
+
+/// <summary>
+/// Zmiany sprzętu: kolejność zapisu to usunięcie wierszy operandów, usunięcie elementów, wstawienie elementów, wstawienie
+/// wierszy operandów i usunięcie wierszy <c>LdrOperands</c> typów 9/10 spoza nowego zbioru fizycznych wejść i wyjść.
+/// </summary>
+/// <param name="RemovedOperandRows">Wiersze <c>HW_Elements_Operands</c> do usunięcia.</param>
+/// <param name="RemovedElementIds">Elementy <c>HW_Elements</c> do usunięcia (ich wiersze operandów są w <paramref name="RemovedOperandRows"/>).</param>
+/// <param name="InsertedElements">Nowe elementy w kolejności numeracji.</param>
+/// <param name="InsertedOperandRows">Nowe wiersze operandów.</param>
+/// <param name="RemovedLdrOperands">Operandy (typ 9 albo 10, adres) do usunięcia z <c>LdrOperands</c>.</param>
+public sealed record PlannedHardware(
+    IReadOnlyList<PlannedHwOperandRemoval> RemovedOperandRows,
+    IReadOnlyList<int> RemovedElementIds,
+    IReadOnlyList<PlannedHwElement> InsertedElements,
+    IReadOnlyList<PlannedHwOperandRow> InsertedOperandRows,
+    IReadOnlyList<(int Type, int Address)> RemovedLdrOperands)
+{
+    /// <summary>Czy plan nie zmienia żadnej tabeli sprzętu.</summary>
+    public bool IsEmpty =>
+        RemovedOperandRows.Count == 0 && RemovedElementIds.Count == 0 && InsertedElements.Count == 0 && InsertedOperandRows.Count == 0 && RemovedLdrOperands.Count == 0;
+}
+
 /// <summary>Statystyki planu wypisywane w podsumowaniu polecenia.</summary>
 public sealed record ProjectPlanStats(
     int OperandsAdded,
@@ -108,7 +155,12 @@ public sealed record ProjectPlanStats(
     int RungsInserted,
     int RungsReplaced,
     int ElementsEdited,
-    IReadOnlyList<string> SkippedRungs);
+    IReadOnlyList<string> SkippedRungs,
+    bool HardwareIoConfigurationChanged = false,
+    int HardwareModulesAdded = 0,
+    int HardwareModulesRemoved = 0,
+    int HardwareAssignmentsSet = 0,
+    int HardwareAssignmentsRemoved = 0);
 
 /// <summary>Kompletny, czysty (bez bazy danych) plan zmian projektu .vlp.</summary>
 public sealed record ProjectPlan(
@@ -123,7 +175,8 @@ public sealed record ProjectPlan(
     IReadOnlyList<VlxPlan> SubroutineExports,
     IReadOnlyList<PlannedLadderEdit> LadderEdits,
     IReadOnlyList<ToolIssue> Issues,
-    ProjectPlanStats Stats)
+    ProjectPlanStats Stats,
+    PlannedHardware? Hardware = null)
 {
     public bool HasErrors => Issues.Any(i => i.Severity == ToolIssueSeverity.Error);
 
@@ -142,4 +195,10 @@ public sealed record ProjectPlan(
 /// <param name="IsTemplateMode">Tryb <c>--template</c>: ekran ze startup przejmuje pustą stronę startową szablonu, a puste szczeble szablonu w funkcjach z append są usuwane.</param>
 /// <param name="TrendBagTemplate">Szablon property bag trendu do walidacji kluczy w planie (null = bez walidacji).</param>
 /// <param name="PanelModel">Model jednostki sterownika (HW_Elements); na jego podstawie planer porównuje rozdzielczość ekranów z panelem (null = nieznany).</param>
-public sealed record ProjectPlanOptions(bool CanCreateFunctions, bool IsTemplateMode, byte[]? TrendBagTemplate = null, string? PanelModel = null);
+/// <param name="Hardware">Katalog sprzętu (<c>templates\hwcfg</c>) potrzebny sekcji <c>hardware</c> manifestu; null = brak katalogu (sekcja hardware kończy się błędem PRJ060).</param>
+public sealed record ProjectPlanOptions(
+    bool CanCreateFunctions,
+    bool IsTemplateMode,
+    byte[]? TrendBagTemplate = null,
+    string? PanelModel = null,
+    HardwareCatalog? Hardware = null);

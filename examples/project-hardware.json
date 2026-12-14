@@ -1,0 +1,13 @@
+{
+  "hardware": {
+    "ioConfiguration": "V350-35-RA22",
+    "modules": [
+      { "position": 1, "model": "IO-AI4-AO2" },
+      { "position": 2, "model": "IO-DI8-TO8" }
+    ],
+    "memoryLinked": [
+      { "position": 0, "ioGeneralIndex": 5, "mode": "0-10V", "operands": [ "MI 40" ], "filter": "medium", "units": 0 },
+      { "position": 1, "ioGeneralIndex": 1, "mode": "4-20mA", "operands": [ "MI 41" ] }
+    ]
+  }
+}

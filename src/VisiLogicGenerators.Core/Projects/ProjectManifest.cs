@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using VisiLogicGenerators.Core.Common;
 using VisiLogicGenerators.Core.DataTables;
+using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Operands;
 using VisiLogicGenerators.Core.Subroutines;
@@ -92,7 +93,7 @@ public sealed class ProjectCurveDefinition
 }
 
 /// <summary>Trend (rejestrator wartości) z 1..8 krzywymi.</summary>
-[Description("Trend: nazwa, okres próbkowania, liczba punktów historii, bit startu MB i krzywe.")]
+[Description("Trend: nazwa, okres próbkowania, liczba punktów historii, bit kasowania historii MB i krzywe.")]
 public sealed class ProjectTrendDefinition
 {
     [Description("Nazwa trendu (unikalna, maks. 50 znaków); odwołuje się do niej pole 'trend' elementu ekranu.")]
@@ -104,18 +105,113 @@ public sealed class ProjectTrendDefinition
     [Description("Liczba punktów historii na krzywą, minimum 50.")]
     public int? HistoryPoints { get; set; }
 
-    [Description("Bit MB startu zapisu (zbocze 0->1 startuje zapis i czyści historię), np. 'MB 120'.")]
+    [Description("Bit MB kasowania historii trendu (kolumna VisiLogic Trends.EraseHistoryOpAddress), np. 'MB 120'. Zastępuje przestarzałe pole 'run'.")]
+    public string? EraseHistory { get; set; }
+
+    [Description("Przestarzały alias pola eraseHistory (bit MB kasowania historii); używaj eraseHistory.")]
     public string? Run { get; set; }
+
+    [Description("Opcjonalny operand MI opisu trendu (Trends.DescriptionOperandType/Address), np. 'MI 112'; pominięty = 0/0 jak dotąd.")]
+    public string? DescriptionOperand { get; set; }
 
     [Description("Od 1 do 8 krzywych.")]
     public List<ProjectCurveDefinition>? Curves { get; set; }
 }
 
+/// <summary>Moduł rozszerzeń na szynie EX-A2X: dodanie albo zamiana (<c>model</c>) lub usunięcie (<c>remove</c>).</summary>
+[Description("Moduł rozszerzeń w pozycji szyny 1..8: dokładnie jedno z pól model (dodaje albo zamienia moduł) albo remove (usuwa moduł).")]
+public sealed class ProjectHardwareModuleDefinition
+{
+    [Description("Pozycja modułu na szynie rozszerzeń, 1..8; w manifeście unikalna.")]
+    public int? Position { get; set; }
+
+    [Description("Model modułu z katalogu sprzętu (vlgen hardware list --type module), np. 'IO-DI8-TO8'; zgodny z jednostką projektu.")]
+    public string? Model { get; set; }
+
+    [Description("true usuwa moduł z pozycji (razem z jego przypisaniami Memory Linked); wyklucza pole model.")]
+    public bool? Remove { get; set; }
+}
+
+/// <summary>Przypisanie operandów do kanału Memory Linked IO (np. wejście analogowe, licznik HSC).</summary>
+[Description("Przypisanie Memory Linked IO: kanał (pozycja i IOGeneralIndex z ini elementu), tryb, operandy, filtr i jednostki; albo remove usuwające przypisanie kanału.")]
+public sealed class ProjectHardwareMemoryLinkedDefinition
+{
+    [Description("Element: 0 = konfiguracja I/O (HW_Elements typ 2), 1..8 = moduł rozszerzeń w pozycji szyny (stan po zmianach z sekcji modules).")]
+    public int? Position { get; set; }
+
+    [Description("Numer kanału IOGeneralIndex z pliku ini elementu (vlgen hardware show <model>).")]
+    public int? IoGeneralIndex { get; set; }
+
+    [JsonConverter(typeof(FlexibleTextConverter))]
+    [Description("Tryb kanału: kod liczbowy (IOType) albo nazwa znana vlgen, np. '4-20mA'; musi należeć do opcji kanału. Wymagany bez remove.")]
+    public string? Mode { get; set; }
+
+    [Description("Adresy operandów, np. ['MI 10']; liczba równa liczbie operandów kanału, typ zgodny ze slotem. Wymagane bez remove.")]
+    public List<string>? Operands { get; set; }
+
+    [JsonConverter(typeof(FlexibleTextConverter))]
+    [Description("Filtr wejścia analogowego: 0..3 albo 'medium'; tylko dla kanałów analogowych wymagających filtra.")]
+    public string? Filter { get; set; }
+
+    [Description("Jednostki (liczba całkowita >= 0); tylko dla kanałów wymagających jednostek.")]
+    public int? Units { get; set; }
+
+    [Description("true usuwa przypisanie kanału; wyklucza pola mode, operands, filter i units.")]
+    public bool? Remove { get; set; }
+}
+
+/// <summary>Sekcja sprzętu manifestu: konfiguracja I/O, moduły rozszerzeń i przypisania Memory Linked IO.</summary>
+[Description("Sprzęt projektu: konfiguracja I/O jednostki (ioConfiguration), moduły rozszerzeń (modules) i przypisania Memory Linked IO (memoryLinked). Kolejność zmian: konfiguracja I/O, moduły, przypisania.")]
+public sealed class ProjectHardwareDefinition
+{
+    [Description("Model konfiguracji I/O z katalogu sprzętu (vlgen hardware list --type io), np. 'V350-35-RA22'; zgodny z jednostką projektu. Projekt bez snap-in (np. V-570 z '--new V-570 --io V200-18-E3B') dostaje konfigurację dodaną; błąd PRJ069 dotyczy tylko braku jednostki.")]
+    public string? IoConfiguration { get; set; }
+
+    [Description("Moduły rozszerzeń: dodawanie, zamiana i usuwanie w pozycjach 1..8.")]
+    public List<ProjectHardwareModuleDefinition>? Modules { get; set; }
+
+    [Description("Przypisania operandów do kanałów Memory Linked IO konfiguracji I/O (position 0) i modułów (position 1..8).")]
+    public List<ProjectHardwareMemoryLinkedDefinition>? MemoryLinked { get; set; }
+}
+
+/// <summary>Zwalidowany moduł: <see cref="Model"/> null oznacza usunięcie.</summary>
+public sealed record ResolvedHardwareModule(int Position, string? Model);
+
+/// <summary>Zwalidowany operand przypisania Memory Linked IO.</summary>
+public sealed record ResolvedHardwareOperand(int TypeCode, string TypeName, int Address);
+
+/// <summary>
+/// Zwalidowane przypisanie Memory Linked IO; <see cref="Remove"/> true to usunięcie przypisania (pozostałe pola puste).
+/// <see cref="Mode"/> to tekst z manifestu (kod liczbowy albo nazwa) rozstrzygany przez planer względem kanału.
+/// </summary>
+public sealed record ResolvedHardwareMemoryLinked(
+    int Position,
+    int IoGeneralIndex,
+    bool Remove,
+    string? Mode,
+    IReadOnlyList<ResolvedHardwareOperand> Operands,
+    int? Filter,
+    int? Units);
+
+/// <summary>Zwalidowana sekcja sprzętu; pozycje i zgodność z katalogiem sprawdza planer.</summary>
+public sealed record ResolvedHardware(
+    string? IoConfiguration,
+    IReadOnlyList<ResolvedHardwareModule> Modules,
+    IReadOnlyList<ResolvedHardwareMemoryLinked> MemoryLinked);
+
 /// <summary>Zwalidowana krzywa trendu.</summary>
 public sealed record ResolvedCurve(string Name, int OperandAddress, int Min, int Max, int Color);
 
 /// <summary>Zwalidowany trend.</summary>
-public sealed record ResolvedTrend(string Name, int SamplingInterval, int HistoryPoints, int RunAddress, IReadOnlyList<ResolvedCurve> Curves);
+/// <remarks><see cref="UsesLegacyRunKey"/> true, gdy bit kasowania podano przestarzałym polem 'run'; <see cref="DescriptionAddress"/> to opcjonalny MI opisu.</remarks>
+public sealed record ResolvedTrend(
+    string Name,
+    int SamplingInterval,
+    int HistoryPoints,
+    int EraseHistoryAddress,
+    IReadOnlyList<ResolvedCurve> Curves,
+    int? DescriptionAddress = null,
+    bool UsesLegacyRunKey = false);
 
 /// <summary>Zwalidowany operand manifestu (<see cref="PowerUp"/> null = bez zmiany power-up).</summary>
 public sealed record ResolvedOperand(int TypeCode, int Address, string TypeName, string Description, decimal? PowerUp);
@@ -135,10 +231,46 @@ public sealed record ResolvedProjectManifest(
     IReadOnlyList<ResolvedTrend> Trends,
     IReadOnlyList<DataTableSpec> DataTables,
     int TrendHistoryLimit,
-    IReadOnlyList<ResolvedLadderEntry> Ladder);
+    IReadOnlyList<ResolvedLadderEntry> Ladder,
+    ResolvedHardware? Hardware = null)
+{
+    /// <summary>Manifest bez żadnych zmian; punkt wyjścia dla manifestu składanego z opcji wiersza poleceń (np. <c>--io</c>).</summary>
+    public static ResolvedProjectManifest Empty { get; } = new([], [], [], null, [], [], ProjectManifest.DefaultTrendHistoryLimit, []);
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Opcja --io dopisuje konfigurację I/O do manifestu tak, jakby stała w sekcji hardware.ioConfiguration: bez sekcji powstaje
+    // sekcja z samą konfiguracją, sekcja bez ioConfiguration jest uzupełniana, a ta sama wartość (bez rozróżniania wielkości liter)
+    // niczego nie zmienia.
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Inna wartość niż w manifeście to sprzeczność, której nie wolno rozstrzygać po cichu: rzuca InvalidOperationException,
+    // a polecenie zamienia go na błąd użycia.
+    /// <summary>Zwraca manifest z konfiguracją I/O <paramref name="ioConfiguration"/> w sekcji hardware.</summary>
+    public ResolvedProjectManifest WithIoConfiguration(string ioConfiguration)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(ioConfiguration);
+        var model = ioConfiguration.Trim();
+        if (Hardware is null)
+        {
+            return this with { Hardware = new ResolvedHardware(model, [], []) };
+        }
+
+        if (Hardware.IoConfiguration is null)
+        {
+            return this with { Hardware = Hardware with { IoConfiguration = model } };
+        }
+
+        if (string.Equals(Hardware.IoConfiguration, model, StringComparison.OrdinalIgnoreCase))
+        {
+            return this;
+        }
+
+        throw new InvalidOperationException(
+            $"Opcja --io '{model}' jest sprzeczna z hardware.ioConfiguration '{Hardware.IoConfiguration}' w manifeście.");
+    }
+}
 
 /// <summary>Plik wejściowy polecenia <c>vlgen project</c>: zmiany dopisywane do projektu .vlp.</summary>
-[Description("Manifest polecenia vlgen project: operandy, nowe podprogramy, szczeble dopisywane, edycja drabinki istniejących podprogramów, ekrany HMI, trendy i Data Tables. Wszystkie sekcje są opcjonalne, ale manifest nie może być pusty. Ścieżki 'file' są względne do katalogu manifestu.")]
+[Description("Manifest polecenia vlgen project: operandy, nowe podprogramy, szczeble dopisywane, edycja drabinki istniejących podprogramów, ekrany HMI, trendy, Data Tables i sprzęt (hardware: konfiguracja I/O, moduły rozszerzeń, Memory Linked IO). Wszystkie sekcje są opcjonalne, ale manifest nie może być pusty. Ścieżki 'file' są względne do katalogu manifestu.")]
 public sealed class ProjectManifest
 {
     public const int DefaultTrendHistoryLimit = 11520;
@@ -168,6 +300,9 @@ public sealed class ProjectManifest
     [Description("Data Tables zapisywane do osobnego pliku XML.")]
     public ProjectDataTablesEntry? DataTables { get; set; }
 
+    [Description("Sprzęt: zmiana konfiguracji I/O, modułów rozszerzeń EX-A2X i przypisań Memory Linked IO (tabele HW_Elements, HW_Elements_Operands). Wymaga katalogu sprzętu (templates\\hwcfg).")]
+    public ProjectHardwareDefinition? Hardware { get; set; }
+
     [Description("Limit sumy 'punkty historii x liczba krzywych' wszystkich trendów projektu; domyślnie 11520 (V350).")]
     public int? TrendHistoryLimit { get; set; }
 
@@ -188,6 +323,7 @@ public sealed class ProjectManifest
         var displays = ResolveDisplays(baseDirectory, errors);
         var trends = ResolveTrends(errors);
         var dataTables = ResolveDataTables(baseDirectory, errors);
+        var hardware = ResolveHardware(errors);
 
         var limit = TrendHistoryLimit ?? DefaultTrendHistoryLimit;
         if (limit < 1)
@@ -195,13 +331,13 @@ public sealed class ProjectManifest
             errors.Add("trendHistoryLimit", "limit musi być dodatni");
         }
 
-        if (operands.Count == 0 && subroutines.Count == 0 && append.Count == 0 && ladder.Count == 0 && displays is null && trends.Count == 0 && dataTables.Count == 0)
+        if (operands.Count == 0 && subroutines.Count == 0 && append.Count == 0 && ladder.Count == 0 && displays is null && trends.Count == 0 && dataTables.Count == 0 && hardware is null)
         {
-            errors.Add("manifest", "pusty manifest (oczekiwano co najmniej jednej sekcji: operands, subroutines, append, ladder, displays, trends, dataTables)");
+            errors.Add("manifest", "pusty manifest (oczekiwano co najmniej jednej sekcji: operands, subroutines, append, ladder, displays, trends, dataTables, hardware)");
         }
 
         errors.ThrowIfAny(source);
-        return new ResolvedProjectManifest(operands, subroutines, append, displays, trends, dataTables, limit, ladder);
+        return new ResolvedProjectManifest(operands, subroutines, append, displays, trends, dataTables, limit, ladder, hardware);
     }
 
     private static string FullPath(string baseDirectory, string file) => Path.GetFullPath(Path.Combine(baseDirectory, file));
@@ -432,18 +568,51 @@ public sealed class ProjectManifest
             errors.Add(location, $"'historyPoints' musi wynosić co najmniej {MinHistoryPoints}");
         }
 
-        var run = 0;
-        if (!OperandAddress.TryParse(entry.Run, out var runAddress, out var runError))
+        // [INTENCJA I POWÓD DZIAŁANIA] Dokładnie jedno z pól: 'eraseHistory' albo jego przestarzały alias 'run'.
+        var erase = 0;
+        var hasErase = entry.EraseHistory is not null;
+        var hasRun = entry.Run is not null;
+        var usesLegacy = !hasErase && hasRun;
+        if (hasErase && hasRun)
         {
-            errors.Add(location, $"pole 'run': {runError}");
+            errors.Add(location, "podaj tylko 'eraseHistory' (pole 'run' to jego przestarzały alias)");
         }
-        else if (runAddress.Type != "MB" || runAddress.Index > HmiCodes.MaxOperandAddress)
+        else if (!hasErase && !hasRun)
         {
-            errors.Add(location, "'run' musi być bitem MB 0..8191");
+            errors.Add(location, "'eraseHistory' jest wymagane");
         }
         else
         {
-            run = runAddress.Index;
+            var fieldName = hasErase ? "eraseHistory" : "run";
+            if (!OperandAddress.TryParse(hasErase ? entry.EraseHistory : entry.Run, out var eraseAddress, out var eraseError))
+            {
+                errors.Add(location, $"pole '{fieldName}': {eraseError}");
+            }
+            else if (eraseAddress.Type != "MB" || eraseAddress.Index > HmiCodes.MaxOperandAddress)
+            {
+                errors.Add(location, $"'{fieldName}' musi być bitem MB 0..8191");
+            }
+            else
+            {
+                erase = eraseAddress.Index;
+            }
+        }
+
+        int? descriptionAddress = null;
+        if (entry.DescriptionOperand is not null)
+        {
+            if (!OperandAddress.TryParse(entry.DescriptionOperand, out var descAddress, out var descError))
+            {
+                errors.Add(location, $"pole 'descriptionOperand': {descError}");
+            }
+            else if (descAddress.Type != "MI" || descAddress.Index > HmiCodes.MaxOperandAddress)
+            {
+                errors.Add(location, $"'descriptionOperand' musi być operandem MI 0..{HmiCodes.MaxOperandAddress}");
+            }
+            else
+            {
+                descriptionAddress = descAddress.Index;
+            }
         }
 
         var curves = new List<ResolvedCurve>();
@@ -465,7 +634,7 @@ public sealed class ProjectManifest
 
         return errors.Count > before
             ? null
-            : new ResolvedTrend(name, entry.SamplingInterval!.Value, entry.HistoryPoints!.Value, run, curves);
+            : new ResolvedTrend(name, entry.SamplingInterval!.Value, entry.HistoryPoints!.Value, erase, curves, descriptionAddress, usesLegacy);
     }
 
     private static ResolvedCurve? ResolveCurve(ProjectCurveDefinition? curve, int index, string location, DefinitionErrors errors)
@@ -536,5 +705,172 @@ public sealed class ProjectManifest
             Merge(errors, location, ex);
             return [];
         }
+    }
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Resolve sprawdza wyłącznie składnię sekcji hardware (wymagane pola, adresy, kody filtra, wykluczanie model/remove).
+    // Zakres pozycji, duplikaty pozycji modułów i zgodność z katalogiem sprzętu oraz stanem projektu ocenia planer (PRJ060-PRJ065, PRJ070),
+    // bo wymagają katalogu i snapshotu.
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Sekcja bez żadnego pola (null we wszystkich trzech) jest traktowana jak nieobecna, więc manifest zawierający tylko ją jest pusty.
+    private ResolvedHardware? ResolveHardware(DefinitionErrors errors)
+    {
+        var section = Hardware;
+        if (section is null || (section.IoConfiguration is null && section.Modules is null && section.MemoryLinked is null))
+        {
+            return null;
+        }
+
+        string? ioConfiguration = null;
+        if (section.IoConfiguration is not null)
+        {
+            ioConfiguration = section.IoConfiguration.Trim();
+            if (ioConfiguration.Length == 0)
+            {
+                errors.Add("hardware", "pole 'ioConfiguration' jest puste");
+                ioConfiguration = null;
+            }
+        }
+
+        var modules = new List<ResolvedHardwareModule>();
+        for (var i = 0; i < (section.Modules?.Count ?? 0); i++)
+        {
+            var location = $"hardware.modules, pozycja {i + 1}";
+            var entry = section.Modules![i];
+            if (entry is null)
+            {
+                errors.Add(location, "pusta pozycja");
+                continue;
+            }
+
+            var before = errors.Count;
+            if (entry.Position is null)
+            {
+                errors.Add(location, "brak pola 'position'");
+            }
+
+            var hasModel = !string.IsNullOrWhiteSpace(entry.Model);
+            var remove = entry.Remove == true;
+            if (hasModel == remove)
+            {
+                errors.Add(location, "podaj dokładnie jedno z pól 'model' albo 'remove'");
+            }
+
+            if (errors.Count == before)
+            {
+                modules.Add(new ResolvedHardwareModule(entry.Position!.Value, hasModel ? entry.Model!.Trim() : null));
+            }
+        }
+
+        var linked = new List<ResolvedHardwareMemoryLinked>();
+        var channels = new HashSet<(int, int)>();
+        for (var i = 0; i < (section.MemoryLinked?.Count ?? 0); i++)
+        {
+            var location = $"hardware.memoryLinked, pozycja {i + 1}";
+            var entry = section.MemoryLinked![i];
+            if (entry is null)
+            {
+                errors.Add(location, "pusta pozycja");
+                continue;
+            }
+
+            var resolved = ResolveMemoryLinked(entry, location, errors);
+            if (resolved is not null && !channels.Add((resolved.Position, resolved.IoGeneralIndex)))
+            {
+                errors.Add(location, $"kanał (position {resolved.Position}, ioGeneralIndex {resolved.IoGeneralIndex}) powtarza się w manifeście");
+            }
+            else if (resolved is not null)
+            {
+                linked.Add(resolved);
+            }
+        }
+
+        return new ResolvedHardware(ioConfiguration, modules, linked);
+    }
+
+    private static ResolvedHardwareMemoryLinked? ResolveMemoryLinked(ProjectHardwareMemoryLinkedDefinition entry, string location, DefinitionErrors errors)
+    {
+        var before = errors.Count;
+        if (entry.Position is null)
+        {
+            errors.Add(location, "brak pola 'position'");
+        }
+
+        if (entry.IoGeneralIndex is null)
+        {
+            errors.Add(location, "brak pola 'ioGeneralIndex'");
+        }
+
+        if (entry.Remove == true)
+        {
+            if (!string.IsNullOrWhiteSpace(entry.Mode) || entry.Operands is not null || !string.IsNullOrWhiteSpace(entry.Filter) || entry.Units is not null)
+            {
+                errors.Add(location, "'remove' wyklucza pola 'mode', 'operands', 'filter' i 'units'");
+            }
+
+            return errors.Count > before
+                ? null
+                : new ResolvedHardwareMemoryLinked(entry.Position!.Value, entry.IoGeneralIndex!.Value, true, null, [], null, null);
+        }
+
+        if (string.IsNullOrWhiteSpace(entry.Mode))
+        {
+            errors.Add(location, "brak pola 'mode' (kod liczbowy albo nazwa trybu)");
+        }
+
+        var operands = new List<ResolvedHardwareOperand>();
+        if (entry.Operands is null || entry.Operands.Count == 0)
+        {
+            errors.Add(location, "brak niepustej listy 'operands'");
+        }
+        else
+        {
+            for (var n = 0; n < entry.Operands.Count; n++)
+            {
+                if (!OperandAddress.TryParse(entry.Operands[n], out var address, out var error))
+                {
+                    errors.Add(location, $"operands[{n + 1}]: {error}");
+                }
+                else if (!VlxOperandTypes.TryGetCode(address.Type, out var code))
+                {
+                    errors.Add(location, $"operands[{n + 1}]: nieznany typ operandu '{address.Type}' (dozwolone: {string.Join(", ", VlxOperandTypes.KnownTypes)})");
+                }
+                else if (address.Index > HmiCodes.MaxOperandAddress)
+                {
+                    errors.Add(location, $"operands[{n + 1}]: numer operandu poza zakresem 0..{HmiCodes.MaxOperandAddress}");
+                }
+                else
+                {
+                    operands.Add(new ResolvedHardwareOperand(code, address.Type, address.Index));
+                }
+            }
+        }
+
+        int? filter = null;
+        if (!string.IsNullOrWhiteSpace(entry.Filter))
+        {
+            var text = entry.Filter.Trim();
+            if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number is >= 0 and <= 3)
+            {
+                filter = number;
+            }
+            else if (HardwareOptionCodes.TryParseFilter(text, out var named))
+            {
+                filter = named;
+            }
+            else
+            {
+                errors.Add(location, $"niepoprawny 'filter': '{entry.Filter}' (oczekiwano 0..3 albo 'medium')");
+            }
+        }
+
+        if (entry.Units is < 0)
+        {
+            errors.Add(location, "'units' musi być liczbą całkowitą >= 0");
+        }
+
+        return errors.Count > before
+            ? null
+            : new ResolvedHardwareMemoryLinked(entry.Position!.Value, entry.IoGeneralIndex!.Value, false, entry.Mode!.Trim(), operands, filter, entry.Units);
     }
 }

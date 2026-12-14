@@ -31,6 +31,23 @@ public sealed record SnapshotBinding(int ElementId, int Type, int Address, int I
 /// <summary>Wiersz tabeli zboczy (<c>RiseFallTbl</c>) styku 202 albo 203.</summary>
 public sealed record SnapshotRiseFall(int RiseFallId, int ElementId, int StripId, int Index);
 
+/// <summary>Element sprzętowy projektu (<c>HW_Elements</c>): jednostka (GT1), konfiguracja I/O (GT2) albo moduł (GT3, szyna 1, pozycja 1..8).</summary>
+public sealed record SnapshotHwElement(int ElementId, int GeneralType, string Model, int RailIndex, int Position);
+
+/// <summary>Wiersz <c>HW_Elements_Operands</c>: proste wejście/wyjście (IOID -1) albo slot operandu kanału Memory Linked.</summary>
+public sealed record SnapshotHwOperand(
+    int ElementId,
+    int IoId,
+    int IoGeneralType,
+    int IoType,
+    int IoGeneralIndex,
+    int OperandIndex,
+    int OperandType,
+    int Address,
+    int NetworkId,
+    int FilterType,
+    int Units);
+
 /// <summary>
 /// Odczytany z bazy projektu stan potrzebny plannerowi: maksima identyfikatorów, listy nazw i zapisywane operandy.
 /// </summary>
@@ -42,6 +59,12 @@ public sealed record SnapshotRiseFall(int RiseFallId, int ElementId, int StripId
 /// </remarks>
 public sealed class ProjectSnapshot
 {
+    /// <summary>
+    /// Profil schematu bazy projektu (rodzina i obecne tabele/kolumny); null = pełny schemat bieżącej rodziny
+    /// (snapshot zbudowany ręcznie, np. w testach), więc planer nie stosuje ograniczeń rodzin C i D.
+    /// </summary>
+    public ProjectSchemaProfile? Schema { get; init; }
+
     public int MaxStripId { get; init; }
 
     public int MaxElementId { get; init; }
@@ -86,6 +109,18 @@ public sealed class ProjectSnapshot
 
     /// <summary>Operandy (typ, adres) zapisywane już przez istniejące szczeble (<c>OprndOutIdx &gt; 0</c>).</summary>
     public IReadOnlySet<(int Type, int Address)> WrittenOperands { get; init; } = new HashSet<(int Type, int Address)>();
+
+    /// <summary>Elementy sprzętowe projektu (<c>HW_Elements</c>); puste, gdy tabeli brak.</summary>
+    public IReadOnlyList<SnapshotHwElement> HwElements { get; init; } = [];
+
+    /// <summary>Wiersze <c>HW_Elements_Operands</c> (proste I/O i sloty Memory Linked); puste, gdy tabeli brak.</summary>
+    public IReadOnlyList<SnapshotHwOperand> HwOperands { get; init; } = [];
+
+    /// <summary>Wejścia (typ 9) i wyjścia (typ 10) użyte w drabince (<c>LdrElmsOprs</c>).</summary>
+    public IReadOnlySet<(int Type, int Address)> IoUsedInLadder { get; init; } = new HashSet<(int Type, int Address)>();
+
+    /// <summary>Wejścia (typ 9) i wyjścia (typ 10) użyte w HMI (<c>HMI_Operands</c>, zmienna elementu <c>HMI_Elements</c>).</summary>
+    public IReadOnlySet<(int Type, int Address)> IoUsedInHmi { get; init; } = new HashSet<(int Type, int Address)>();
 
     /// <summary>Długość wartości ProjectTable 58 (0 = brak); zależy od daty podpisu, poprawność ocenia <see cref="ProjectSignature"/>.</summary>
     public int Pt58Length { get; init; }

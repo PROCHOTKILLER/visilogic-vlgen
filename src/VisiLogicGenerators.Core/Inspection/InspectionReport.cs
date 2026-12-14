@@ -28,7 +28,55 @@ public sealed record LadderOperandInfo(string Pin, string Operand);
 
 public sealed record HardwareInfo(string? PlcModel, IReadOnlyList<HardwareElementInfo> Elements, int IoAssignments);
 
-public sealed record HardwareElementInfo(int GeneralType, string Model, int Rail, int Position);
+/// <summary>
+/// Element sprzętu. Pola dodatkowe są pomijane w JSON, gdy brak danych (odczyt podstawowy starszych schematów).
+/// <see cref="InputsPnp"/> i <see cref="OutputsPnp"/> to surowy tekst <c>liczbaXtyp</c>, grupy po przecinku.
+/// </summary>
+public sealed record HardwareElementInfo(int GeneralType, string Model, int Rail, int Position)
+{
+    public int? ElementId { get; init; }
+
+    public string? InputsPnp { get; init; }
+
+    public string? OutputsPnp { get; init; }
+
+    /// <summary>Adresy wejść prostych (typ I) zwinięte w zakresy.</summary>
+    public IReadOnlyList<HardwareAddressRange>? Inputs { get; init; }
+
+    /// <summary>Adresy wyjść prostych (typ O) zwinięte w zakresy.</summary>
+    public IReadOnlyList<HardwareAddressRange>? Outputs { get; init; }
+
+    /// <summary>Wejścia i wyjścia powiązane z pamięcią (AI, AO, HSC, reload, PWM itd.).</summary>
+    public IReadOnlyList<HardwareMemoryLinkedInfo>? MemoryLinked { get; init; }
+}
+
+/// <summary>Zakres kolejnych adresów I/O, obustronnie włącznie.</summary>
+public sealed record HardwareAddressRange(int From, int To);
+
+/// <summary>
+/// Pojedyncze Memory Linked IO elementu. <see cref="Fast"/> i <see cref="Filter"/> dotyczą tylko wejść analogowych (IOGeneralType 3).
+/// </summary>
+public sealed record HardwareMemoryLinkedInfo(
+    int IoId,
+    int IoGeneralType,
+    string Kind,
+    int IoType,
+    string? Mode,
+    int IoGeneralIndex,
+    IReadOnlyList<HardwareOperandBinding> Operands)
+{
+    public int? FilterType { get; init; }
+
+    public string? Filter { get; init; }
+
+    public bool? Fast { get; init; }
+}
+
+/// <summary>Operand przypisany do Memory Linked IO; <see cref="NetworkId"/> tylko gdy różny od 0.</summary>
+public sealed record HardwareOperandBinding(int OperandIndex, string Type, int Address)
+{
+    public int? NetworkId { get; init; }
+}
 
 public sealed record SubroutineInfo(int Id, string Name, int Rungs, int Elements, bool HasReturnStrip);
 

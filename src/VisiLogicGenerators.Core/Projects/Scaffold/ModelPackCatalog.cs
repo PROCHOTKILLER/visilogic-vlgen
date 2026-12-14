@@ -69,7 +69,7 @@ public sealed class ModelPackCatalog
     public static ModelPackInfo Describe(ModelPack pack, string path)
     {
         ArgumentNullException.ThrowIfNull(pack);
-        var missing = ProjectSchemaRequirements.FindMissing(pack.Schema);
+        var missing = ProjectSchemaRequirements.FindMissing(pack.Schema, pack.DatabaseVersion);
         long bytes = 0;
         try
         {

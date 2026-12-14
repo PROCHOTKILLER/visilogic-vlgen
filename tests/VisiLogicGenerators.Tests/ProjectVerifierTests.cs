@@ -374,12 +374,103 @@ public sealed class ProjectVerifierTests
         Assert.False(report.Has(ProjectIssueCodes.VerifySignature));
     }
 
-    [Fact]
-    public void Verify_UnsupportedCrc_IsWarningOnly()
+    private static readonly ProjectVerifyScope LegacyScope = new(
+        DluRegistry: false,
+        FunctionGuids: false,
+        PageGuids: false,
+        HmiElementGuids: false,
+        SchemaDescription: "legacy (DatabaseVersion 28)");
+
+    // Układ pustego projektu legacy (V530): _Start z 5 szczeblami bez Return Strip, Main z Return Strip na końcu, jeden ekran,
+    // bez DownloadDLUs i bez kolumn GUID (wartość -1 jak w czytniku).
+    private static ProjectVerifySnapshot Legacy() => new()
     {
-        var report = ProjectVerifier.Verify(new ProjectVerifySnapshot { Signature = ProjectSignatureState.UnsupportedCrc });
+        Functions = [new VerifyFunctionRow(1, -1, -1, VerifyFunctionRow.ModuleStartType), new VerifyFunctionRow(2, -1, -1, 2)],
+        Strips =
+        [
+            new VerifyStripRow(1, 1, 1, false),
+            new VerifyStripRow(2, 1, 2, false),
+            new VerifyStripRow(21, 2, 1, false),
+            new VerifyStripRow(22, 2, 2, true),
+        ],
+        Elements = [new VerifyLdrElementRow(1, 22, 602, 0, 5)],
+        Operands = new HashSet<(int, int)>(),
+        Pages = [new VerifyPageRow(1, -1)],
+        HmiElements = [new VerifyHmiElementRow(1, 1, -1), new VerifyHmiElementRow(2, 1, -1)],
+        Signature = ProjectSignatureState.Verified,
+        Scope = LegacyScope,
+    };
+
+    [Fact]
+    public void Verify_LegacySchema_IsValidAndReportsPrj126()
+    {
+        var report = ProjectVerifier.Verify(Legacy());
 
         Assert.True(report.IsValid);
-        Assert.True(report.Has(ProjectIssueCodes.VerifySignature));
+        Assert.True(report.Has(ProjectIssueCodes.VerifySchemaLimited));
+        Assert.True(report.Has(ProjectIssueCodes.VerifySummary));
+        Assert.False(report.Has(ProjectIssueCodes.VerifyPageDlu));
+        Assert.False(report.Has(ProjectIssueCodes.VerifyElementDlu));
+        Assert.False(report.Has(ProjectIssueCodes.VerifyDluCount));
+        Assert.False(report.Has(ProjectIssueCodes.VerifyGuidDuplicate));
+        Assert.False(report.Has(ProjectIssueCodes.VerifyFunctionDlu));
+    }
+
+    [Fact]
+    public void Verify_LegacySchema_StillChecksReturnStrip()
+    {
+        var snapshot = Legacy();
+        snapshot = new ProjectVerifySnapshot
+        {
+            Functions = snapshot.Functions,
+            Strips = [new VerifyStripRow(21, 2, 1, true), new VerifyStripRow(22, 2, 2, false)],
+            Operands = snapshot.Operands,
+            Signature = ProjectSignatureState.Verified,
+            Scope = LegacyScope,
+        };
+
+        var report = ProjectVerifier.Verify(snapshot);
+
+        Assert.True(report.Has(ProjectIssueCodes.VerifyReturnStrip));
+        Assert.True(report.Has(ProjectIssueCodes.VerifySchemaLimited));
+    }
+
+    [Fact]
+    public void Verify_LegacySchema_StillChecksElementPage()
+    {
+        var snapshot = new ProjectVerifySnapshot
+        {
+            Pages = [new VerifyPageRow(1, -1)],
+            HmiElements = [new VerifyHmiElementRow(1, 7, -1)],
+            Signature = ProjectSignatureState.Verified,
+            Scope = LegacyScope,
+        };
+
+        Assert.True(ProjectVerifier.Verify(snapshot).Has(ProjectIssueCodes.VerifyElementPage));
+    }
+
+    [Fact]
+    public void Verify_DluRegistryWithoutFunctionGuids_SkipsOnlyPrj119()
+    {
+        var snapshot = new ProjectVerifySnapshot
+        {
+            Functions = [new VerifyFunctionRow(1, -1, -1)],
+            Pages = [new VerifyPageRow(1, 9)],
+            Dlus = [(0, 0)],
+            Signature = ProjectSignatureState.Verified,
+            Scope = new ProjectVerifyScope(FunctionGuids: false),
+        };
+
+        var report = ProjectVerifier.Verify(snapshot);
+
+        Assert.False(report.Has(ProjectIssueCodes.VerifyFunctionDlu));
+        Assert.True(report.Has(ProjectIssueCodes.VerifyPageDlu));
+        Assert.True(report.Has(ProjectIssueCodes.VerifySchemaLimited));
+    }
+
+    [Fact]
+    public void Verify_FullScope_HasNoPrj126()
+    {
+        Assert.False(ProjectVerifier.Verify(Good()).Has(ProjectIssueCodes.VerifySchemaLimited));
     }
 }

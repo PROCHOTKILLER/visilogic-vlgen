@@ -8,6 +8,7 @@
     { "address": "MB 41", "description": "Stop (HMI)" },
     { "address": "MB 42", "description": "Uklad pracuje" },
     { "address": "MB 43", "description": "Blokada awaryjna aktywna" },
+    { "address": "MB 48", "description": "Kasowanie historii trendu" },
     { "address": "MI 40", "description": "Poziom zbiornika [%]", "powerUp": "50" },
     { "address": "MI 41", "description": "Poziom minimalny [%]", "powerUp": "20" },
     { "address": "MI 42", "description": "Poziom maksymalny [%]", "powerUp": "80" },
@@ -53,7 +54,7 @@
       "name": "TrendPoziom",
       "samplingInterval": 10,
       "historyPoints": 500,
-      "run": "MB 42",
+      "eraseHistory": "MB 48",
       "curves": [
         { "name": "Poziom", "operand": "MI 40", "min": 0, "max": 100 },
         { "name": "Minimum", "operand": "MI 41", "min": 0, "max": 100 },

@@ -13,7 +13,7 @@
       "name": "TrendPoziom",
       "samplingInterval": 10,
       "historyPoints": 500,
-      "run": "MB 120",
+      "eraseHistory": "MB 120",
       "curves": [
         { "name": "Poziom zbiornika", "operand": "MI 10", "min": 0, "max": 100 },
         { "name": "Poziom minimalny", "operand": "MI 11", "min": 0, "max": 100 }

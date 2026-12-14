@@ -74,13 +74,19 @@ public static partial class ProjectWriter
         try
         {
             using var connection = database.OpenConnection(databasePath, readOnly: false, usePassword: true);
+
+            // [ARCHITEKTURA I ADR]
+            // Profil schematu czytany przed transakcją i przekazywany parametrem do zapisu funkcji, drabinki i trendów: rodziny
+            // V130 i legacy nie mają rejestru DLU, kolumn GUID funkcji, RiseFallTbl ani RiseFallElementInfo (writer jest bezstanowy).
+            var profile = ProjectSchemaProfile.Read(connection);
             using var transaction = connection.BeginTransaction();
 
             WriteOperands(connection, transaction, plan);
-            WriteFunctions(connection, transaction, plan);
-            WriteLadderEdits(connection, transaction, plan);
+            WriteFunctions(connection, transaction, plan, profile);
+            WriteLadderEdits(connection, transaction, plan, profile);
             WriteHmi(connection, transaction, plan, bags);
-            WriteTrends(connection, transaction, plan);
+            WriteTrends(connection, transaction, plan, profile);
+            WriteHardware(connection, transaction, plan);
 
             transaction.Commit();
         }
@@ -161,7 +167,7 @@ public static partial class ProjectWriter
 
     // ---------------------------------------------------------------- funkcje i szczeble
 
-    private static void WriteFunctions(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan)
+    private static void WriteFunctions(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, ProjectSchemaProfile profile)
     {
         if (plan.Functions.Count == 0)
         {
@@ -175,7 +181,7 @@ public static partial class ProjectWriter
         {
             if (function.IsNew)
             {
-                InsertFunction(connection, transaction, function, moduleId, treeId);
+                InsertFunction(connection, transaction, function, moduleId, treeId, profile);
             }
 
             var removedStrips = function.RemovedStripIds ?? Array.Empty<int>();
@@ -183,26 +189,20 @@ public static partial class ProjectWriter
 
             foreach (var strip in function.Strips)
             {
-                InsertStrip(connection, transaction, strip, returnTokens, returnStl);
+                InsertStrip(connection, transaction, strip, returnTokens, returnStl, profile);
                 foreach (var element in strip.Elements)
                 {
                     InsertLdrElement(connection, transaction, element);
                 }
 
-                foreach (var riseFall in strip.RiseFalls)
+                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+                // Schemat bez RiseFallTbl nie przechowuje zboczy; planner zgłasza wtedy PRJ042, więc lista jest pusta.
+                if (profile.HasRiseFall)
                 {
-                    using var command = new OleDbCommand(
-                        "INSERT INTO RiseFallTbl (RiseFallID, ElementID, StripID, [Check], [Index]) VALUES (?, ?, ?, ?, ?)",
-                        connection,
-                        transaction);
-                    Add(
-                        command,
-                        Int(riseFall.RiseFallId),
-                        Int(riseFall.ElementId),
-                        Int(riseFall.StripId),
-                        new OleDbParameter { OleDbType = OleDbType.Boolean, Value = true },
-                        Int(riseFall.Index));
-                    command.ExecuteNonQuery();
+                    foreach (var riseFall in strip.RiseFalls)
+                    {
+                        InsertRiseFall(connection, transaction, riseFall);
+                    }
                 }
             }
 
@@ -237,34 +237,51 @@ public static partial class ProjectWriter
         }
     }
 
-    private static void InsertFunction(OleDbConnection connection, OleDbTransaction transaction, PlannedFunction function, int moduleId, int treeId)
+    private static void InsertFunction(OleDbConnection connection, OleDbTransaction transaction, PlannedFunction function, int moduleId, int treeId, ProjectSchemaProfile profile)
     {
         // [INTENCJA I POWÓD DZIAŁANIA]
         // DLU kodu to kopia wiersza istniejącej funkcji (zawsze jest nią _Start) z nowym Guid; DLU danych to wolny slot.
-        var codeRow = ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM DownloadDLUs WHERE TopicType = 1 AND DLU_Type = 0")
-            ?? throw new InvalidDataException("Projekt nie zawiera wzorcowego DLU kodu (TopicType 1, DLU_Type 0).");
-        InsertRowCopy(
-            connection,
-            transaction,
-            "DownloadDLUs",
-            codeRow,
-            new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["Guid"] = function.Guid,
-                ["InUse"] = true,
-                ["IsCompiled"] = 0,
-                ["NeedToDownload"] = true,
-            });
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Rodziny bez rejestru DownloadDLUs (legacy) nie mają ani DLU, ani kolumn Guid/DataGuid funkcji.
+        if (profile.HasDluRegistry)
+        {
+            var codeRow = ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM DownloadDLUs WHERE TopicType = 1 AND DLU_Type = 0")
+                ?? throw new InvalidDataException("Projekt nie zawiera wzorcowego DLU kodu (TopicType 1, DLU_Type 0).");
+            InsertRowCopy(
+                connection,
+                transaction,
+                "DownloadDLUs",
+                codeRow,
+                new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["Guid"] = function.Guid,
+                    ["InUse"] = true,
+                    ["IsCompiled"] = 0,
+                    ["NeedToDownload"] = true,
+                });
 
-        InsertDlu(connection, transaction, function.DataGuid, topicType: -1, dluType: 1, inUse: false, needToDownload: false);
+            InsertDlu(connection, transaction, function.DataGuid, topicType: -1, dluType: 1, inUse: false, needToDownload: false);
+        }
 
-        using var command = new OleDbCommand(
-            "INSERT INTO LdrFunctions (FuncID, MdlID, TreeID, FuncName, VscrlPos, FunctionType, [Protected], [Guid], DataGuid) " +
-            "VALUES (?, ?, ?, ?, 0, 3, 0, ?, ?)",
-            connection,
-            transaction);
-        Add(command, Int(function.FuncId), Int(moduleId), Int(treeId), Text(function.Name), Int(function.Guid), Int(function.DataGuid));
-        command.ExecuteNonQuery();
+        if (profile.HasFunctionGuids)
+        {
+            using var command = new OleDbCommand(
+                "INSERT INTO LdrFunctions (FuncID, MdlID, TreeID, FuncName, VscrlPos, FunctionType, [Protected], [Guid], DataGuid) " +
+                "VALUES (?, ?, ?, ?, 0, 3, 0, ?, ?)",
+                connection,
+                transaction);
+            Add(command, Int(function.FuncId), Int(moduleId), Int(treeId), Text(function.Name), Int(function.Guid), Int(function.DataGuid));
+            command.ExecuteNonQuery();
+        }
+        else
+        {
+            using var command = new OleDbCommand(
+                "INSERT INTO LdrFunctions (FuncID, MdlID, TreeID, FuncName, VscrlPos, FunctionType, [Protected]) VALUES (?, ?, ?, ?, 0, 3, 0)",
+                connection,
+                transaction);
+            Add(command, Int(function.FuncId), Int(moduleId), Int(treeId), Text(function.Name));
+            command.ExecuteNonQuery();
+        }
     }
 
     private static (int ModuleId, int TreeId) ReadModuleAndTree(OleDbConnection connection, OleDbTransaction transaction)
@@ -299,15 +316,27 @@ public static partial class ProjectWriter
         return (DefaultReturnTokensInfo, DefaultReturnStlViewInfo);
     }
 
-    private static void InsertStrip(OleDbConnection connection, OleDbTransaction transaction, PlannedProjectStrip strip, byte[] returnTokens, byte[] returnStl)
+    private static void InsertStrip(OleDbConnection connection, OleDbTransaction transaction, PlannedProjectStrip strip, byte[] returnTokens, byte[] returnStl, ProjectSchemaProfile profile)
     {
-        const string sql =
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Kolumna RiseFallElementInfo istnieje tylko w schemacie bieżącej rodziny i V130; w legacy jej brak. Kolumny i parametry
+        // budowane są z tego samego warunku, więc liczba znaczników '?' zawsze zgadza się z liczbą parametrów.
+        var withRiseFallElementInfo = profile.HasColumn("LdrStrips", "RiseFallElementInfo");
+
+        // [OSTRZEŻENIA I KONSEKWENCJE]
+        // Oba fragmenty SQL to stałe; warunek wybiera między nimi, żadna wartość wejściowa nie trafia do tekstu polecenia.
+        const string columnsHead =
             "INSERT INTO LdrStrips (StripID, FuncID, SeqNum, StrpType, ShowNum, Height, IsLoaded, IsSelected, IsCompilable, " +
             "IsReturnStrip, CompileDirtyBit, ShowPowerFlow, LblName, LbComment, StrpNote, Comment, TokensInfo, StlViewInfo, ProblemsInfo, " +
-            "ProblemsType, JunctionsInfo, JumpsInfo, RiseFallInfo, TokensAmount, LdrBitsCount, IsCollapsed, OrgHeight, RiseFallElementInfo, " +
-            "ColorStrip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            "ProblemsType, JunctionsInfo, JumpsInfo, RiseFallInfo, TokensAmount, LdrBitsCount, IsCollapsed, OrgHeight, ";
+        const string placeholdersHead = "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ";
+        var sql = withRiseFallElementInfo
+            ? columnsHead + "RiseFallElementInfo, ColorStrip) " + placeholdersHead + "?, ?)"
+            : columnsHead + "ColorStrip) " + placeholdersHead + "?)";
 
+#pragma warning disable CA2100
         using var command = new OleDbCommand(sql, connection, transaction);
+#pragma warning restore CA2100
         Add(
             command,
             Int(strip.StripId),
@@ -336,9 +365,13 @@ public static partial class ProjectWriter
             Int(strip.IsReturn ? ReturnTokensAmount : 0),
             Int(0),
             Int(0),
-            Int(0),
-            Binary(FourBytesZero),
             Int(0));
+        if (withRiseFallElementInfo)
+        {
+            command.Parameters.Add(Binary(FourBytesZero));
+        }
+
+        command.Parameters.Add(Int(0));
         command.ExecuteNonQuery();
     }
 
@@ -652,7 +685,7 @@ public static partial class ProjectWriter
 
     // ---------------------------------------------------------------- trendy
 
-    private static void WriteTrends(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan)
+    private static void WriteTrends(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, ProjectSchemaProfile profile)
     {
         if (plan.Trends.Count == 0)
         {
@@ -667,7 +700,7 @@ public static partial class ProjectWriter
                 connection,
                 transaction))
             {
-                Add(command, Int(trend.TrendId), Int(trend.SamplingInterval), Int(trend.HistoryPoints), Int(trend.RunAddress), Text(trend.Name), Int(0), Int(0));
+                Add(command, Int(trend.TrendId), Int(trend.SamplingInterval), Int(trend.HistoryPoints), Int(trend.EraseHistoryAddress), Text(trend.Name), Int(trend.DescriptionOperandType), Int(trend.DescriptionOperandAddress));
                 command.ExecuteNonQuery();
             }
 
@@ -697,6 +730,13 @@ public static partial class ProjectWriter
                     Int(37));
                 command.ExecuteNonQuery();
             }
+        }
+
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Bez rejestru DownloadDLUs nie ma czego oznaczać do pobrania (trendy w takich rodzinach blokuje planner, PRJ042).
+        if (!profile.HasDluRegistry)
+        {
+            return;
         }
 
         using var dirty = new OleDbCommand(

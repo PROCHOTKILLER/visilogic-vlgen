@@ -1,0 +1,10 @@
+{
+  "hardware": {
+    "modules": [
+      { "position": 1, "model": "IO-DI8-TO8" }
+    ],
+    "memoryLinked": [
+      { "position": 0, "ioGeneralIndex": 5, "mode": "4-20mA", "operands": [ "MI 40" ] }
+    ]
+  }
+}
