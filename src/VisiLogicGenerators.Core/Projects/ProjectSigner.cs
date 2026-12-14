@@ -158,12 +158,12 @@ public sealed class ProjectSigner(VisiLogicDatabaseOptions database, IFunctionTa
     // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
     // Nowy podpis to cały wzór ProjectSignature dla niezmienionego PT121 i nowego CRC. Warunki:
     // 1) wzór z CRC odniesienia odtwarza bieżący podpis znak w znak (inaczej źródło jest niepodpisane lub wzór nie pasuje);
-    // 2) nowe CRC jest dodatnie; 3) długość podpisu się nie zmienia (dłuższa część środkowa jest niepotwierdzona).
-    // Warunki 2 i 3 można spełnić solą w VscrlPos, warunku 1 nie.
+    // 2) suma części środkowej mieści się w 10 cyfrach (CRC ujemne jest dozwolone, VisiLogic sam je zapisuje);
+    // 3) długość podpisu się nie zmienia. Warunek 2 można spełnić solą w VscrlPos, warunku 1 nie.
     public static bool TryComputeSignature(string? pt121, string? pt58Reference, long crcReference, long crcNew, out string? signature)
     {
         signature = null;
-        if (!ReferenceMatches(pt121, pt58Reference, crcReference) || crcNew <= 0)
+        if (!ReferenceMatches(pt121, pt58Reference, crcReference))
         {
             return false;
         }
@@ -187,7 +187,7 @@ public sealed class ProjectSigner(VisiLogicDatabaseOptions database, IFunctionTa
 
     // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
     // Gdy podpis kopii źródłowej nie odpowiada wzorowi, przerywamy bez zapisu: nadpisanie go dałoby plik, którego VisiLogic
-    // nie otworzy (Error 20101025). Gdy nowe CRC jest niedodatnie albo zmienia długość podpisu, zmieniamy VscrlPos nowej
+    // nie otworzy (Error 20101025). Gdy suma części środkowej z nowym CRC wychodzi poza 10 cyfr, zmieniamy VscrlPos nowej
     // funkcji (0..200; pole kosmetyczne pozycji przewijania) i liczymy CRC ponownie. Po zapisie podpis jest odczytywany
     // i sprawdzany jeszcze raz.
     /// <summary>Podpisuje projekt po zapisie nowych funkcji; <paramref name="crcReference"/> to CRC niezmienionej kopii.</summary>
@@ -222,7 +222,7 @@ public sealed class ProjectSigner(VisiLogicDatabaseOptions database, IFunctionTa
             }
         }
 
-        throw new InvalidDataException("Nie udało się dobrać poprawnego podpisu projektu (CRC niedodatnie lub zmiana długości podpisu dla VscrlPos 0..200).");
+        throw new InvalidDataException("Nie udało się dobrać poprawnego podpisu projektu (część środkowa poza 10 cyframi dla VscrlPos 0..200).");
     }
 
     private void WritePt58(string databasePath, string value)

@@ -81,6 +81,12 @@ public static class ProjectIssueCodes
     /// <summary>Informacja: Data Tables zapisane do osobnego pliku XML.</summary>
     public const string DataTablesExported = "PRJ040";
 
+    /// <summary>Ostrzeżenie: trend używa przestarzałego pola 'run' zamiast 'eraseHistory' (bit MB kasowania historii).</summary>
+    public const string TrendLegacyRunKey = "PRJ041";
+
+    /// <summary>Błąd: manifest wymaga funkcji, której schemat bazy projektu nie obsługuje (ekrany HMI i trendy w rodzinach V130 i legacy, styki zboczowe bez tabeli <c>RiseFallTbl</c>).</summary>
+    public const string SchemaFeatureUnsupported = "PRJ042";
+
     /// <summary>Błąd: numer szczebla spoza zakresu albo komentarz-strażnik niezgodny z komentarzem szczebla w projekcie.</summary>
     public const string RungGuardMismatch = "PRJ050";
 
@@ -108,6 +114,44 @@ public static class ProjectIssueCodes
     /// <summary>Błąd: podprogram nie istnieje albo nie jest edytowalny (<c>_Start</c> i nowe podprogramy z manifestu).</summary>
     public const string FunctionNotEditable = "PRJ058";
 
+    // Sekcja hardware manifestu (konfiguracja I/O, moduły rozszerzeń, Memory Linked IO).
+
+    /// <summary>Błąd: model sprzętu nieznany w katalogu albo zła klasa (konfiguracja I/O musi być typu 2, moduł typu 3).</summary>
+    public const string HardwareModelUnknown = "PRJ060";
+
+    /// <summary>Błąd: model niezgodny z jednostką projektu (<c>CompatibleWith</c>).</summary>
+    public const string HardwareIncompatible = "PRJ061";
+
+    /// <summary>Błąd: pozycja modułu poza zakresem 1..8, powtórzona, usunięcie pustej pozycji albo moduł z adapterem wewnętrznym obok innych.</summary>
+    public const string HardwarePositionInvalid = "PRJ062";
+
+    /// <summary>Błąd: kanał Memory Linked nieznany (brak elementu w pozycji albo brak kanału o danym IOGeneralIndex).</summary>
+    public const string HardwareChannelUnknown = "PRJ063";
+
+    /// <summary>Błąd: tryb kanału spoza opcji kanału albo nieznana nazwa trybu.</summary>
+    public const string HardwareModeInvalid = "PRJ064";
+
+    /// <summary>Błąd: operandy, filtr albo jednostki przypisania niezgodne z kanałem.</summary>
+    public const string HardwareOperandsInvalid = "PRJ065";
+
+    /// <summary>Ostrzeżenie: zmiana albo usunięcie elementu skasowała jego przypisania Memory Linked.</summary>
+    public const string HardwareAssignmentsRemoved = "PRJ066";
+
+    /// <summary>Błąd: wejścia lub wyjścia usuwanego elementu są używane w LAD albo HMI.</summary>
+    public const string HardwareIoInUse = "PRJ067";
+
+    /// <summary>Informacja: konfiguracja bez zmian albo zachowano opisane wiersze I/O poza nowym zakresem.</summary>
+    public const string HardwareInfo = "PRJ068";
+
+    /// <summary>Błąd: projekt nie ma jednostki (GT1) albo wiersza konfiguracji I/O (GT2) w <c>HW_Elements</c>.</summary>
+    public const string HardwareBaseMissing = "PRJ069";
+
+    /// <summary>
+    /// Błąd (ostrzeżenie, gdy konflikt jest już w pliku bazowym i manifest go nie dotyka): dwa przypisania Memory Linked
+    /// na tym samym fizycznym szybkim wejściu lub wyjściu (<c>DestOperand</c>) albo ten sam kanał przypisany dwa razy.
+    /// </summary>
+    public const string HardwareIoConflict = "PRJ070";
+
     // Weryfikator projektu.
     public const string VerifySummary = "PRJ100";
     public const string VerifyNotZip = "PRJ101";
@@ -134,4 +178,25 @@ public static class ProjectIssueCodes
 
     /// <summary>Ostrzeżenie: odcinek linii pionowej (101) nie dotyka końca linii 100 ani krawędzi elementu albo linia 100 przechodzi przez punkt styku bez podziału.</summary>
     public const string VerifyJunctionGap = "PRJ125";
+
+    /// <summary>Informacja: schemat bazy (np. legacy, DatabaseVersion 28) nie ma rejestru DLU lub kolumn GUID, więc zależne od nich kontrole pominięto.</summary>
+    public const string VerifySchemaLimited = "PRJ126";
+
+    /// <summary>Błąd: ten sam kanał Memory Linked ma kilka przypisań albo kilka kanałów dzieli fizyczne szybkie wejście lub wyjście (VisiLogic zgłosi duplicate definition).</summary>
+    public const string VerifyHardwareIoConflict = "PRJ127";
+
+    /// <summary>Ostrzeżenie: operand wejścia (I) lub wyjścia (O) użyty w LAD albo HMI nie ma wiersza prostego I/O (IOID -1) w <c>HW_Elements_Operands</c>.</summary>
+    public const string VerifyIoWithoutHardware = "PRJ128";
+
+    /// <summary>Ostrzeżenie: ten sam operand jest przypisany do dwóch różnych przypisań Memory Linked.</summary>
+    public const string VerifyHardwareOperandShared = "PRJ129";
+
+    /// <summary>Błąd: przypisanie Memory Linked jest sprzeczne z plikiem ini elementu (nieznany kanał, tryb poza opcjami, zła liczba lub typ operandów).</summary>
+    public const string VerifyHardwareChannelInvalid = "PRJ130";
+
+    /// <summary>Błąd lub ostrzeżenie: niepoprawny układ sprzętu (liczba jednostek i konfiguracji I/O, pozycje modułów, osierocone operandy, moduł niezgodny z jednostką).</summary>
+    public const string VerifyHardwareLayout = "PRJ131";
+
+    /// <summary>Informacja: kontrole sprzętu wymagające katalogu pominięto (brak katalogu, katalog z błędem albo modele spoza katalogu).</summary>
+    public const string VerifyHardwareUnchecked = "PRJ132";
 }

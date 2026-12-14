@@ -1,6 +1,7 @@
 using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
 using VisiLogicGenerators.Core.Projects;
@@ -8,8 +9,11 @@ using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Verification;
 
-/// <summary>Ustawienia weryfikatora projektu; limit historii trendów domyślnie wynika z modelu V350.</summary>
-public sealed record ProjectVerifyOptions(int TrendHistoryLimit = ProjectManifest.DefaultTrendHistoryLimit);
+/// <summary>
+/// Ustawienia weryfikatora projektu; limit historii trendów domyślnie wynika z modelu V350, a katalog sprzętu (opcjonalny)
+/// włącza kontrole PRJ127 i PRJ130 oraz zgodność modułów w PRJ131; bez niego weryfikator zgłasza PRJ132.
+/// </summary>
+public sealed record ProjectVerifyOptions(int TrendHistoryLimit = ProjectManifest.DefaultTrendHistoryLimit, HardwareCatalog? Hardware = null);
 
 /// <summary>
 /// Funkcja projektu; <see cref="FunctionType"/> wg <c>LdrFunctions</c>: 1 = start modułu (<c>_Start</c>, bez Return Strip),
@@ -36,6 +40,34 @@ public sealed record VerifyHmiElementRow(int Id, int DisplayId, int Guid);
 public sealed record VerifyHmiOperandRow(int ElementId, int Type, int Address);
 
 public sealed record VerifyTrendRow(int TrendId, int HistoryPoints, int CurveCount);
+
+/// <summary>
+/// Zakres kontroli wynikający ze schematu bazy: rejestr <c>DownloadDLUs</c>, GUID-y funkcji, ekranów i elementów HMI.
+/// Domyślnie pełny; w rodzinie legacy (DatabaseVersion 28) tych tabel i kolumn nie ma, więc zależne od nich kontrole są pomijane.
+/// </summary>
+public sealed record ProjectVerifyScope(
+    bool DluRegistry = true,
+    bool FunctionGuids = true,
+    bool PageGuids = true,
+    bool HmiElementGuids = true,
+    string? SchemaDescription = null)
+{
+    public static ProjectVerifyScope Full { get; } = new();
+
+    public bool IsLimited => !(DluRegistry && FunctionGuids && PageGuids && HmiElementGuids);
+
+    /// <summary>Zakres dla schematu konkretnego projektu.</summary>
+    public static ProjectVerifyScope FromProfile(ProjectSchemaProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return new ProjectVerifyScope(
+            profile.HasDluRegistry,
+            profile.HasFunctionGuids,
+            profile.HasPageGuids,
+            profile.HasHmiElementGuids,
+            profile.Describe());
+    }
+}
 
 /// <summary>Zawartość bazy projektu potrzebna do weryfikacji (czyste dane, bez typów OleDb).</summary>
 public sealed class ProjectVerifySnapshot
@@ -64,16 +96,32 @@ public sealed class ProjectVerifySnapshot
 
     public IReadOnlyList<VerifyTrendRow> Trends { get; init; } = [];
 
+    /// <summary>Prawda, gdy baza ma tabele sprzętu (<c>HW_Elements</c>, <c>HW_Elements_Operands</c>); bez nich kontrole PRJ127-PRJ132 są pomijane.</summary>
+    public bool HasHardware { get; init; }
+
+    public IReadOnlyList<VerifyHwElementRow> HwElements { get; init; } = [];
+
+    public IReadOnlyList<VerifyHwOperandRow> HwOperands { get; init; } = [];
+
+    /// <summary>Zmienne elementów HMI (<c>HMI_Elements.VarOprndType/VarOprndAddr</c>); <c>ElementId</c> to identyfikator elementu HMI.</summary>
+    public IReadOnlyList<VerifyHmiOperandRow> HmiElementVariables { get; init; } = [];
+
     /// <summary>Stan podpisu ProjectTable 58 względem wzoru; same wartości podpisu nie są przechowywane.</summary>
     public ProjectSignatureState Signature { get; init; }
+
+    /// <summary>Kontrole możliwe dla schematu bazy; domyślnie pełny zakres.</summary>
+    public ProjectVerifyScope Scope { get; init; } = ProjectVerifyScope.Full;
 }
 
 /// <summary>Weryfikacja projektu .vlp: spójność funkcji, szczebli, operandów, HMI, DLU, trendów i podpisu (kody PRJ1xx).</summary>
-public static class ProjectVerifier
+public static partial class ProjectVerifier
 {
     private const int TopicTypePage = 3;
     private const int CallOpcode = (int)VlxOpcode.CallSub;
     private const int MaxListedIds = 5;
+
+    /// <summary>GUID w schemacie bez kolumny GUID; kontrole GUID są wtedy wyłączone przez <see cref="ProjectVerifyScope"/>.</summary>
+    private const int NoGuid = -1;
 
     private static ReadOnlySpan<byte> ZipSignature => new byte[] { 0x50, 0x4B, 0x03, 0x04 };
 
@@ -179,8 +227,10 @@ public static class ProjectVerifier
         CheckElementOverlap(snapshot, report);
         CheckJunctions(snapshot, report);
         CheckTrends(snapshot, settings, report);
+        CheckHardware(snapshot, settings, report);
 
         CheckSignature(snapshot.Signature, report);
+        ReportScope(snapshot.Scope, report);
 
         if (report.IsValid)
         {
@@ -207,9 +257,6 @@ public static class ProjectVerifier
             case ProjectSignatureState.Consistent:
                 report.Info(ProjectIssueCodes.VerifySignatureUnchecked, "Podpis zgodny ze wzorem; CRC tabeli funkcji nie sprawdzono (wymaga vlgen x86 i COM VisiLogic).");
                 break;
-            case ProjectSignatureState.UnsupportedCrc:
-                report.Warning(ProjectIssueCodes.VerifySignature, "Podpis zgodny ze wzorem, ale z niedodatnim CRC (przypadek niepotwierdzony); sprawdź otwarcie w VisiLogic.");
-                break;
             case ProjectSignatureState.Missing:
                 report.Error(ProjectIssueCodes.VerifySignature, $"Podpis projektu (ProjectTable 58) jest pusty albo go brak. {Rejected}");
                 break;
@@ -225,6 +272,48 @@ public static class ProjectVerifier
             default:
                 throw new ArgumentOutOfRangeException(nameof(state), state, "Nieznany stan podpisu.");
         }
+    }
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Pominięta kontrola musi być widoczna w raporcie: wynik „bez błędów” na schemacie legacy nie oznacza sprawdzenia DLU ani GUID-ów.
+    private static void ReportScope(ProjectVerifyScope scope, VerificationReport report)
+    {
+        if (!scope.IsLimited)
+        {
+            return;
+        }
+
+        var skipped = new SortedSet<string>(StringComparer.Ordinal);
+        if (!scope.DluRegistry)
+        {
+            skipped.Add(ProjectIssueCodes.VerifyDluCount);
+        }
+
+        if (!(scope.DluRegistry && scope.PageGuids))
+        {
+            skipped.Add(ProjectIssueCodes.VerifyPageDlu);
+        }
+
+        if (!(scope.DluRegistry && scope.HmiElementGuids))
+        {
+            skipped.Add(ProjectIssueCodes.VerifyElementDlu);
+        }
+
+        if (!(scope.DluRegistry && scope.FunctionGuids))
+        {
+            skipped.Add(ProjectIssueCodes.VerifyFunctionDlu);
+        }
+
+        if (!(scope.PageGuids && scope.HmiElementGuids))
+        {
+            skipped.Add(ProjectIssueCodes.VerifyGuidDuplicate);
+        }
+
+        var codes = string.Join(", ", skipped);
+        var schema = scope.SchemaDescription ?? "niepełny";
+        report.Info(
+            ProjectIssueCodes.VerifySchemaLimited,
+            $"Schemat bazy: {schema}; brak rejestru DownloadDLUs lub kolumn GUID, więc pominięto kontrole {codes}.");
     }
 
     private static void CheckOrphans(ProjectVerifySnapshot snapshot, VerificationReport report)
@@ -317,8 +406,35 @@ public static class ProjectVerifier
 
     private static void CheckHmi(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
-        var dluGuids = snapshot.Dlus.Select(d => d.Guid).ToHashSet();
+        var scope = snapshot.Scope;
+        if (scope.DluRegistry && scope.PageGuids)
+        {
+            CheckPageDlus(snapshot, report);
+        }
+
         var pageIds = snapshot.Pages.Select(p => p.Id).ToHashSet();
+        Report(report, ProjectIssueCodes.VerifyElementPage, "Elementy HMI na nieistniejących ekranach", snapshot.HmiElements.Where(e => !pageIds.Contains(e.DisplayId)).Select(e => e.Id).ToList());
+
+        if (scope.DluRegistry && scope.HmiElementGuids)
+        {
+            var dluGuids = snapshot.Dlus.Select(d => d.Guid).ToHashSet();
+            Report(report, ProjectIssueCodes.VerifyElementDlu, "Elementy HMI bez DLU", snapshot.HmiElements.Where(e => !dluGuids.Contains(e.Guid)).Select(e => e.Id).ToList());
+        }
+
+        if (scope.PageGuids && scope.HmiElementGuids)
+        {
+            var duplicates = snapshot.Pages.Select(p => p.Guid)
+                .Concat(snapshot.HmiElements.Select(e => e.Guid))
+                .GroupBy(g => g)
+                .Where(g => g.Count() > 1)
+                .Select(g => g.Key)
+                .ToList();
+            Report(report, ProjectIssueCodes.VerifyGuidDuplicate, "Zduplikowane GUID ekranów i elementów HMI", duplicates);
+        }
+    }
+
+    private static void CheckPageDlus(ProjectVerifySnapshot snapshot, VerificationReport report)
+    {
         var elementsPerPage = snapshot.HmiElements.GroupBy(e => e.DisplayId).ToDictionary(g => g.Key, g => g.Count());
         var topicsByGuid = snapshot.Dlus.ToLookup(d => d.Guid, d => d.TopicType);
 
@@ -349,21 +465,15 @@ public static class ProjectVerifier
                 ProjectIssueCodes.VerifyPageDlu,
                 $"Ekrany z elementami HMI i DLU o TopicType innym niż 3: {wrongTopic.Count} (ID: {sample}{suffix}).");
         }
-
-        Report(report, ProjectIssueCodes.VerifyElementPage, "Elementy HMI na nieistniejących ekranach", snapshot.HmiElements.Where(e => !pageIds.Contains(e.DisplayId)).Select(e => e.Id).ToList());
-        Report(report, ProjectIssueCodes.VerifyElementDlu, "Elementy HMI bez DLU", snapshot.HmiElements.Where(e => !dluGuids.Contains(e.Guid)).Select(e => e.Id).ToList());
-
-        var duplicates = snapshot.Pages.Select(p => p.Guid)
-            .Concat(snapshot.HmiElements.Select(e => e.Guid))
-            .GroupBy(g => g)
-            .Where(g => g.Count() > 1)
-            .Select(g => g.Key)
-            .ToList();
-        Report(report, ProjectIssueCodes.VerifyGuidDuplicate, "Zduplikowane GUID ekranów i elementów HMI", duplicates);
     }
 
     private static void CheckDlus(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
+        if (!snapshot.Scope.DluRegistry)
+        {
+            return;
+        }
+
         if (snapshot.Dlus.Count > 0)
         {
             var maxGuid = snapshot.Dlus.Max(d => d.Guid);
@@ -373,6 +483,11 @@ public static class ProjectVerifier
                     ProjectIssueCodes.VerifyDluCount,
                     $"Liczba wierszy DownloadDLUs ({snapshot.Dlus.Count}) różni się od MAX(Guid)+1 ({maxGuid + 1}).");
             }
+        }
+
+        if (!snapshot.Scope.FunctionGuids)
+        {
+            return;
         }
 
         var dluGuids = snapshot.Dlus.Select(d => d.Guid).ToHashSet();
@@ -477,7 +592,12 @@ public static class ProjectVerifier
     {
         using var connection = ProjectDb.OpenReadOnly(database, udbPath);
 
-        var curveCounts = ProjectDb.Query(connection, "SELECT CurveID FROM Curves", r => ProjectDb.ToInt(r[0]), optional: true)
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Zapytania wynikają ze schematu bazy: tabela lub kolumna nieobecna w danej rodzinie (np. legacy bez DownloadDLUs i GUID-ów)
+        // nie jest czytana, a obecna jest czytana bez trybu optional, więc rzeczywisty błąd odczytu kończy się PRJ102, a nie pustą listą.
+        var profile = ProjectSchemaProfile.Read(connection);
+
+        var curveCounts = (profile.HasTrends ? ProjectDb.Query(connection, "SELECT CurveID FROM Curves", r => ProjectDb.ToInt(r[0])) : [])
             .GroupBy(id => ((id - 1) / 8) + 1)
             .ToDictionary(g => g.Key, g => g.Count());
 
@@ -485,10 +605,15 @@ public static class ProjectVerifier
         // Wartości ProjectTable 58 i 121 nie są przechowywane ani wypisywane: do snapshotu trafia wyłącznie stan podpisu.
         return new ProjectVerifySnapshot
         {
-            Functions = ProjectDb.Query(
-                connection,
-                "SELECT FuncID, [Guid], DataGuid, FunctionType FROM LdrFunctions",
-                r => new VerifyFunctionRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToInt(r[2]), ProjectDb.ToInt(r[3]))),
+            Functions = profile.HasFunctionGuids
+                ? ProjectDb.Query(
+                    connection,
+                    "SELECT FuncID, [Guid], DataGuid, FunctionType FROM LdrFunctions",
+                    r => new VerifyFunctionRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToInt(r[2]), ProjectDb.ToInt(r[3])))
+                : ProjectDb.Query(
+                    connection,
+                    "SELECT FuncID, FunctionType FROM LdrFunctions",
+                    r => new VerifyFunctionRow(ProjectDb.ToInt(r[0]), NoGuid, NoGuid, ProjectDb.ToInt(r[1]))),
             Strips = ProjectDb.Query(
                 connection,
                 "SELECT StripID, FuncID, SeqNum, IsReturnStrip FROM LdrStrips",
@@ -508,35 +633,61 @@ public static class ProjectVerifier
                 connection,
                 "SELECT ElmntID, Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs FROM LdrElmsOprs",
                 r => new VerifyBindingRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToInt(r[2]))),
-            RiseFallStripIds = ProjectDb.Query(connection, "SELECT StripID FROM RiseFallTbl", r => ProjectDb.ToInt(r[0]), optional: true),
+            RiseFallStripIds = profile.HasRiseFall
+                ? ProjectDb.Query(connection, "SELECT StripID FROM RiseFallTbl", r => ProjectDb.ToInt(r[0]))
+                : [],
             Operands = new HashSet<(int Type, int Address)>(
                 ProjectDb.Query(connection, "SELECT OprndType, OprndAddress FROM LdrOperands", r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1])))),
-            Pages = ProjectDb.Query(
-                connection,
-                "SELECT Id, [GUID] FROM Pages",
-                r => new VerifyPageRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1])),
-                optional: true),
-            HmiElements = ProjectDb.Query(
-                connection,
-                "SELECT ID, DisplayID, [GUID] FROM HMI_Elements",
-                r => new VerifyHmiElementRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToInt(r[2])),
-                optional: true),
-            HmiOperands = ProjectDb.Query(
-                connection,
-                "SELECT ElementID, OprndType, OprndAddr FROM HMI_Operands",
-                r => new VerifyHmiOperandRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToInt(r[2])),
-                optional: true),
-            Dlus = ProjectDb.Query(
-                connection,
-                "SELECT [Guid], TopicType FROM DownloadDLUs",
-                r => (Guid: ProjectDb.ToInt(r[0]), TopicType: ProjectDb.ToInt(r[1])),
-                optional: true),
-            Trends = ProjectDb.Query(
-                connection,
-                "SELECT TrendID, HistoryPoints FROM Trends",
-                r => new VerifyTrendRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), curveCounts.GetValueOrDefault(ProjectDb.ToInt(r[0])) ),
-                optional: true),
+            Pages = ReadPages(connection, profile),
+            HmiElements = ReadHmiElements(connection, profile),
+            HmiOperands = profile.HasColumn("HMI_Operands", "ElementID")
+                ? ProjectDb.Query(
+                    connection,
+                    "SELECT ElementID, OprndType, OprndAddr FROM HMI_Operands",
+                    r => new VerifyHmiOperandRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToInt(r[2])))
+                : [],
+            Dlus = profile.HasDluRegistry
+                ? ProjectDb.Query(
+                    connection,
+                    "SELECT [Guid], TopicType FROM DownloadDLUs",
+                    r => (Guid: ProjectDb.ToInt(r[0]), TopicType: ProjectDb.ToInt(r[1])))
+                : [],
+            Trends = profile.HasTrends
+                ? ProjectDb.Query(
+                    connection,
+                    "SELECT TrendID, HistoryPoints FROM Trends",
+                    r => new VerifyTrendRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), curveCounts.GetValueOrDefault(ProjectDb.ToInt(r[0]))))
+                : [],
+            HasHardware = profile.HasHardware,
+            HwElements = profile.HasHardware ? ReadHwElements(connection) : [],
+            HwOperands = profile.HasHardware ? ReadHwOperands(connection) : [],
+            HmiElementVariables = ReadHmiElementVariables(connection, profile),
             Signature = signature,
+            Scope = ProjectVerifyScope.FromProfile(profile),
         };
+    }
+
+    private static List<VerifyPageRow> ReadPages(OleDbConnection connection, ProjectSchemaProfile profile)
+    {
+        if (!profile.HasColumn("Pages", "Id"))
+        {
+            return [];
+        }
+
+        return profile.HasPageGuids
+            ? ProjectDb.Query(connection, "SELECT Id, [GUID] FROM Pages", r => new VerifyPageRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1])))
+            : ProjectDb.Query(connection, "SELECT Id FROM Pages", r => new VerifyPageRow(ProjectDb.ToInt(r[0]), NoGuid));
+    }
+
+    private static List<VerifyHmiElementRow> ReadHmiElements(OleDbConnection connection, ProjectSchemaProfile profile)
+    {
+        if (!profile.HasColumn("HMI_Elements", "DisplayID"))
+        {
+            return [];
+        }
+
+        return profile.HasHmiElementGuids
+            ? ProjectDb.Query(connection, "SELECT ID, DisplayID, [GUID] FROM HMI_Elements", r => new VerifyHmiElementRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToInt(r[2])))
+            : ProjectDb.Query(connection, "SELECT ID, DisplayID FROM HMI_Elements", r => new VerifyHmiElementRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), NoGuid));
     }
 }

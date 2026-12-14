@@ -90,6 +90,11 @@ public static class ProjectSnapshotReader
 
         using var connection = ProjectDb.OpenReadOnly(database, udbPath);
 
+        // [ARCHITEKTURA I ADR]
+        // Profil schematu czytany jako pierwszy: od niego zależą zapytania o GUID (rodziny V130 i legacy nie mają części kolumn)
+        // oraz ograniczenia funkcji sprawdzane przez planer (PRJ042).
+        var profile = ProjectSchemaProfile.Read(connection);
+
         var functions = ProjectDb.Query(
             connection,
             "SELECT FuncID, FuncName, FunctionType FROM LdrFunctions ORDER BY FuncID",
@@ -109,10 +114,16 @@ public static class ProjectSnapshotReader
             optional: true)
             .ToDictionary(c => c.DisplayId, c => c.Count);
 
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Rodzina legacy nie ma kolumny Pages.GUID; wtedy GUID ekranu wynosi 0, a zapytanie nie wskazuje brakującej kolumny.
         var pages = ProjectDb.Query(
             connection,
-            "SELECT Id, Description, [GUID], ModuleID FROM Pages ORDER BY Id",
-            r => new SnapshotPage(ProjectDb.ToInt(r[0]), ProjectDb.ToText(r[1]), ProjectDb.ToInt(r[2]), ProjectDb.ToInt(r[3])),
+            profile.HasPageGuids
+                ? "SELECT Id, Description, [GUID], ModuleID FROM Pages ORDER BY Id"
+                : "SELECT Id, Description, ModuleID FROM Pages ORDER BY Id",
+            r => profile.HasPageGuids
+                ? new SnapshotPage(ProjectDb.ToInt(r[0]), ProjectDb.ToText(r[1]), ProjectDb.ToInt(r[2]), ProjectDb.ToInt(r[3]))
+                : new SnapshotPage(ProjectDb.ToInt(r[0]), ProjectDb.ToText(r[1]), 0, ProjectDb.ToInt(r[2])),
             optional: true)
             .Select(p => p with { ElementCount = elementCounts.GetValueOrDefault(p.Id) })
             .ToList();
@@ -134,6 +145,52 @@ public static class ProjectSnapshotReader
             "SELECT Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs FROM LdrElmsOprs WHERE OprndOutIdx > 0",
             r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1])));
 
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Dane sprzętu (sekcja hardware manifestu): elementy i operandy HW oraz użycie wejść/wyjść (typy 9 i 10) w LAD i HMI.
+        // Zapytania są opcjonalne, bo nie każdy schemat ma tabele HW_*; brak tabeli daje pustą listę, a planer zgłasza to dopiero
+        // wtedy, gdy manifest ma sekcję hardware.
+        var hwElements = ProjectDb.Query(
+            connection,
+            "SELECT ElementID, GeneralType, ElementModel, RailIndex, ElementPosition FROM HW_Elements ORDER BY ElementID",
+            r => new SnapshotHwElement(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToText(r[2]), ProjectDb.ToInt(r[3]), ProjectDb.ToInt(r[4])),
+            optional: true);
+
+        var hwOperands = ProjectDb.Query(
+            connection,
+            "SELECT ElementID, IOID, IOGeneralType, IOType, IOgeneralIndex, OperandIndex, HW_Elmnt_Oprnd_Type, HW_Elmnt_Oprnd_Adrs, " +
+            "HW_Elmnt_Oprnd_NetworkId, FilterType, Units FROM HW_Elements_Operands ORDER BY ElementID, IOID, OperandIndex",
+            r => new SnapshotHwOperand(
+                ProjectDb.ToInt(r[0]),
+                ProjectDb.ToInt(r[1]),
+                ProjectDb.ToInt(r[2]),
+                ProjectDb.ToInt(r[3]),
+                ProjectDb.ToInt(r[4]),
+                ProjectDb.ToInt(r[5]),
+                ProjectDb.ToInt(r[6]),
+                ProjectDb.ToInt(r[7]),
+                ProjectDb.ToInt(r[8]),
+                ProjectDb.ToInt(r[9]),
+                ProjectDb.ToInt(r[10])),
+            optional: true);
+
+        var ioInLadder = ProjectDb.Query(
+            connection,
+            "SELECT Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs FROM LdrElmsOprs WHERE Elmnt_Oprnd_Type IN (9, 10)",
+            r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1])),
+            optional: true);
+
+        var ioInHmi = ProjectDb.Query(
+                connection,
+                "SELECT OprndType, OprndAddr FROM HMI_Operands WHERE OprndType IN (9, 10)",
+                r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1])),
+                optional: true)
+            .Concat(ProjectDb.Query(
+                connection,
+                "SELECT VarOprndType, VarOprndAddr FROM HMI_Elements WHERE VarOprndType IN (9, 10)",
+                r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1])),
+                optional: true))
+            .ToList();
+
         // [OSTRZEŻENIA I KONSEKWENCJE]
         // Wartość ProjectTable 58 (podpis) nie jest przechowywana: do snapshotu trafia wyłącznie jej długość.
         var pt58Length = ProjectDb.Query(
@@ -146,13 +203,14 @@ public static class ProjectSnapshotReader
         // Rejestrem GUID obiektów jest DownloadDLUs (ciągłe 0..N-1 w projektach zapisanych przez VisiLogic). GUID palety HMI
         // (HMI_Palettes, 15 w pustych V350) to osobna przestrzeń: w K9 VisiLogic nadał GUID 15 kodowi podprogramu mimo palety 15.
         // Wliczanie palety do MAX dawało w pustym szablonie dziurę w DLU (GUID 15) i ostrzeżenie PRJ117.
+        // Zapytania o GUID wykonywane są tylko dla tabel i kolumn obecnych w profilu (rodziny V130 i legacy mają ich mniej).
         var maxGuid = new[]
         {
-            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM HMI_Elements", optional: true),
-            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM Pages", optional: true),
-            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM DownloadDLUs", optional: true),
-            ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM LdrFunctions", optional: true),
-            ProjectDb.Max(connection, "SELECT MAX(DataGuid) FROM LdrFunctions", optional: true),
+            profile.HasHmiElementGuids ? ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM HMI_Elements", optional: true) : 0,
+            profile.HasPageGuids ? ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM Pages", optional: true) : 0,
+            profile.HasDluRegistry ? ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM DownloadDLUs", optional: true) : 0,
+            profile.HasFunctionGuids ? ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM LdrFunctions", optional: true) : 0,
+            profile.HasFunctionGuids ? ProjectDb.Max(connection, "SELECT MAX(DataGuid) FROM LdrFunctions", optional: true) : 0,
         }.Max();
 
         var strips = includeLadder
@@ -210,6 +268,7 @@ public static class ProjectSnapshotReader
 
         return new ProjectSnapshot
         {
+            Schema = profile,
             MaxStripId = ProjectDb.Max(connection, "SELECT MAX(StripID) FROM LdrStrips"),
             MaxElementId = ProjectDb.Max(connection, "SELECT MAX(ElmntID) FROM LdrElements"),
             MaxRiseFallId = ProjectDb.Max(connection, "SELECT MAX(RiseFallID) FROM RiseFallTbl", optional: true),
@@ -228,6 +287,10 @@ public static class ProjectSnapshotReader
             Bindings = bindings,
             RiseFalls = riseFalls,
             WrittenOperands = new HashSet<(int Type, int Address)>(written.Select(w => (w.Type, w.Address))),
+            HwElements = hwElements,
+            HwOperands = hwOperands,
+            IoUsedInLadder = new HashSet<(int Type, int Address)>(ioInLadder),
+            IoUsedInHmi = new HashSet<(int Type, int Address)>(ioInHmi),
             Pt58Length = pt58Length,
         };
     }

@@ -29,10 +29,8 @@ public static class InspectionReader
         var p = names.Contains(ExportPrefix + FunctionsTable) ? ExportPrefix : string.Empty;
 
         var ctx = new Context(connection, names, missing, errors);
-        var hwElements = ctx.Section("HW_Elements", "SELECT GeneralType, ElementModel, RailIndex, ElementPosition FROM HW_Elements",
-            r => new HwElementRow(ToInt(r[0]), ToText(r[1]) ?? string.Empty, ToInt(r[2]), ToInt(r[3])));
-        var hwOperands = ctx.Section("HW_Elements_Operands", "SELECT HW_Elmnt_Oprnd_Type, HW_Elmnt_Oprnd_Adrs FROM HW_Elements_Operands",
-            r => new HwOperandRow(ToInt(r[0]), ToInt(r[1])));
+        var hwElements = ReadHwElements(ctx);
+        var hwOperands = ReadHwOperands(ctx);
         var functions = ctx.Section(p + "LdrFunctions", $"SELECT FuncID, FuncName FROM {p}LdrFunctions ORDER BY FuncID",
             r => new FunctionRow(ToInt(r[0]), ToText(r[1]) ?? string.Empty));
         var strips = ctx.Section(p + "LdrStrips", $"SELECT StripID, FuncID, IsReturnStrip FROM {p}LdrStrips",
@@ -192,6 +190,78 @@ public static class InspectionReader
             ctx.Errors.Add($"Tabela {table}: {ex.Message}");
             return [];
         }
+    }
+
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Starsze schematy (np. rodzina Legacy) mogą nie mieć kolumn PNP i ElementID: przy błędzie Jet czytamy wersję podstawową,
+    // a nowe pola snapshotu zostają null. Brak tabeli trafia do MissingTables tak jak dotąd.
+    private static List<HwElementRow> ReadHwElements(Context ctx)
+    {
+        const string table = "HW_Elements";
+        if (!ctx.Exists(table))
+        {
+            ctx.Missing.Add(table);
+            return [];
+        }
+
+        try
+        {
+            return ctx.Query(
+                "SELECT GeneralType, ElementModel, RailIndex, ElementPosition, ElementID, InputsPNPStatus, OutputsPNPstatus FROM HW_Elements ORDER BY ElementID",
+                r => new HwElementRow(ToInt(r[0]), ToText(r[1]) ?? string.Empty, ToInt(r[2]), ToInt(r[3]))
+                {
+                    ElementId = ToInt(r[4]),
+                    InputsPnp = ToText(r[5]),
+                    OutputsPnp = ToText(r[6]),
+                });
+        }
+        catch (Exception ex) when (IsReadFailure(ex))
+        {
+            // Brak kolumn rozszerzonych: wersja podstawowa poniżej.
+        }
+
+        return ctx.Section(
+            table,
+            "SELECT GeneralType, ElementModel, RailIndex, ElementPosition FROM HW_Elements",
+            r => new HwElementRow(ToInt(r[0]), ToText(r[1]) ?? string.Empty, ToInt(r[2]), ToInt(r[3])));
+    }
+
+    private static List<HwOperandRow> ReadHwOperands(Context ctx)
+    {
+        const string table = "HW_Elements_Operands";
+        if (!ctx.Exists(table))
+        {
+            ctx.Missing.Add(table);
+            return [];
+        }
+
+        try
+        {
+            return ctx.Query(
+                "SELECT HW_Elmnt_Oprnd_Type, HW_Elmnt_Oprnd_Adrs, ElementID, IOID, IOGeneralType, IOType, IOgeneralIndex, OperandIndex, HW_Elmnt_Oprnd_NetworkId, FilterType, Units " +
+                "FROM HW_Elements_Operands ORDER BY ElementID, IOID, OperandIndex, HW_Elmnt_Oprnd_Adrs",
+                r => new HwOperandRow(ToInt(r[0]), ToInt(r[1]))
+                {
+                    ElementId = ToInt(r[2]),
+                    IoId = ToInt(r[3]),
+                    IoGeneralType = ToInt(r[4]),
+                    IoType = ToInt(r[5]),
+                    IoGeneralIndex = ToInt(r[6]),
+                    OperandIndex = ToInt(r[7]),
+                    NetworkId = ToInt(r[8]),
+                    FilterType = ToInt(r[9]),
+                    Units = ToInt(r[10]),
+                });
+        }
+        catch (Exception ex) when (IsReadFailure(ex))
+        {
+            // Brak kolumn rozszerzonych: wersja podstawowa poniżej.
+        }
+
+        return ctx.Section(
+            table,
+            "SELECT HW_Elmnt_Oprnd_Type, HW_Elmnt_Oprnd_Adrs FROM HW_Elements_Operands",
+            r => new HwOperandRow(ToInt(r[0]), ToInt(r[1])));
     }
 
     // Kolumny power-up bywają nieobecne w starszych schematach: wtedy wersja z 3 kolumnami.

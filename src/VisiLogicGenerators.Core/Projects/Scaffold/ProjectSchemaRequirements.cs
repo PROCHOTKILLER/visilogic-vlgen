@@ -47,7 +47,73 @@ public static class ProjectSchemaRequirements
         Need("LdrModules", "MdlID"),
     ];
 
+    // [ARCHITEKTURA I ADR]
+    // Listy rodzin odpowiadają zapisowi sterowanemu profilem w ProjectWriter: rodzina Compact (V130) nie ma 9 kolumn HMI i stron
+    // (ColorBackTouch, ColorForeTouch, StorageText, StorageLibNum, StrStorageOprndType, StrStorageOprndAddr, StrStorageFont,
+    // ColorMarkingGradient, ColorMarkingText), a rodzina Legacy (wersja 28) nie ma rejestru DLU, GUID-ów, zboczy, trendów
+    // i większości kolumn ekranów; ekrany i trendy w obu rodzinach blokuje planer kodem PRJ042.
+    private static readonly HashSet<string> CompactMissingColumns = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "HMI_Elements.ColorBackTouch",
+        "HMI_Elements.ColorForeTouch",
+        "HMI_Elements.StorageText",
+        "HMI_Elements.StorageLibNum",
+        "HMI_Elements.StrStorageOprndType",
+        "HMI_Elements.StrStorageOprndAddr",
+        "HMI_Elements.StrStorageFont",
+        "Pages.ColorMarkingGradient",
+        "Pages.ColorMarkingText",
+    };
+
+    private static readonly Requirement[] RequiredCompact =
+        [.. Required.Select(r => new Requirement(r.Table, [.. r.Columns.Where(c => !CompactMissingColumns.Contains(r.Table + "." + c))]))];
+
+    private static readonly Requirement[] RequiredLegacy =
+    [
+        Need("LdrFunctions", "FuncID", "FuncName", "FunctionType", "MdlID", "TreeID", "VscrlPos", "Protected"),
+        SameAsCurrent("LdrOperands"),
+        SameAsCurrent("LdrElmsOprs"),
+        SameAsCurrent("ProjectTable"),
+        SameAsCurrent("LdrElements"),
+        SameAsCurrent("HMI_Operands"),
+        SameAsCurrent("HMIJumps"),
+        SameAsCurrent("LdrModules"),
+        new Requirement("LdrStrips", [.. SameAsCurrent("LdrStrips").Columns.Where(c => !string.Equals(c, "RiseFallElementInfo", StringComparison.OrdinalIgnoreCase))]),
+        Need("Pages", "Id", "Description", "FuncID", "ModuleID", "Lock"),
+        Need(
+            "HMI_Elements",
+            "ID", "DisplayID", "GroupID", "Type", "Xs", "Ys", "Dx", "Dy", "ColorBack", "ColorFore", "ColorHatch", "PenStyle", "PenWidth",
+            "HatchStyle", "FontNumber", "Text", "Binary", "TouchOprndAddr", "VarType", "VarKeyPadEntry", "VarOprndType", "VarOprndAddr",
+            "GlobalVarID", "DefaultDisplay"),
+    ];
+
+    private static Requirement SameAsCurrent(string table) => Required.First(r => string.Equals(r.Table, table, StringComparison.OrdinalIgnoreCase));
+
+    // [ARCHITEKTURA I ADR]
+    // Tabele sprzętu są wymagane tylko przez sekcję hardware manifestu (ProjectPlanner.Hardware, ProjectWriter.Hardware), więc
+    // mają osobną listę i bramkę (FindMissingHardware): dodanie ich do Required zablokowałoby PRJ036 każdy manifest bez sekcji hardware
+    // dla schematów, które tych tabel nie mają. Lista musi odpowiadać zapytaniom ProjectSnapshotReader i ProjectWriter.Hardware.
+    private static readonly Requirement[] RequiredHardware =
+    [
+        Need("HW_Elements", "ElementID", "GeneralType", "ElementModel", "RailIndex", "ElementPosition", "InputsPNPStatus", "OutputsPNPstatus", "BinaryData", "VAC_Value", "NumZeroCrossOutputs", "ZeroCrossElementType", "ExtenConfig"),
+        Need("HW_Elements_Operands", "ElementID", "IOID", "IOGeneralType", "IOType", "IOgeneralIndex", "OperandIndex", "HW_Elmnt_Oprnd_Type", "HW_Elmnt_Oprnd_Adrs", "HW_Elmnt_Oprnd_NetworkId", "FilterType", "Units"),
+    ];
+
     private static Requirement Need(string table, params string[] columns) => new(table, columns);
+
+    /// <summary>Jak <see cref="FindMissing(ProjectSchemaProfile)"/>, dla tabel sprzętu (<c>HW_Elements</c>, <c>HW_Elements_Operands</c>) potrzebnych sekcji hardware.</summary>
+    public static IReadOnlyList<string> FindMissingHardware(ProjectSchemaProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return FindMissing(profile, RequiredHardware);
+    }
+
+    /// <summary>Jak <see cref="FindMissingHardware(ProjectSchemaProfile)"/>, dla schematu paczki modelu.</summary>
+    public static IReadOnlyList<string> FindMissingHardware(ModelPackSchema schema)
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+        return FindMissing(ProjectSchemaProfile.FromModelPack(schema, databaseVersion: null), RequiredHardware);
+    }
 
     /// <summary>Wymagane pary „Tabela.Kolumna” (kolejność listy wymagań).</summary>
     public static IEnumerable<string> All() =>
@@ -60,21 +126,44 @@ public static class ProjectSchemaRequirements
     public static IReadOnlyList<string> FindMissing(ModelPackSchema schema)
     {
         ArgumentNullException.ThrowIfNull(schema);
-        var tables = schema.Tables.ToDictionary(
-            t => t.Name,
-            t => new HashSet<string>(t.Columns.Select(c => c.Name), StringComparer.OrdinalIgnoreCase),
-            StringComparer.OrdinalIgnoreCase);
+        return FindMissing(ProjectSchemaProfile.FromModelPack(schema, databaseVersion: null));
+    }
 
-        var missing = new List<string>();
-        foreach (var requirement in Required)
+    /// <summary>
+    /// Jak <see cref="FindMissing(ModelPackSchema)"/>, z listą wymagań rodziny schematu wynikającej z wersji bazy paczki
+    /// (<paramref name="databaseVersion"/> null albo nieznana = pełna lista).
+    /// </summary>
+    public static IReadOnlyList<string> FindMissing(ModelPackSchema schema, int? databaseVersion)
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+        return FindMissing(ProjectSchemaProfile.FromModelPack(schema, databaseVersion));
+    }
+
+    /// <summary>Jak <see cref="FindMissing(ModelPackSchema)"/>, dla schematu odczytanego z bazy projektu (<c>--base</c>, <c>--template</c>).</summary>
+    public static IReadOnlyList<string> FindMissing(ProjectSchemaProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var requirements = profile.Family switch
         {
-            if (!tables.TryGetValue(requirement.Table, out var present))
+            ProjectSchemaFamily.Compact => RequiredCompact,
+            ProjectSchemaFamily.Legacy => RequiredLegacy,
+            _ => Required,
+        };
+        return FindMissing(profile, requirements);
+    }
+
+    private static List<string> FindMissing(ProjectSchemaProfile profile, Requirement[] requirements)
+    {
+        var missing = new List<string>();
+        foreach (var requirement in requirements)
+        {
+            if (!profile.HasTable(requirement.Table))
             {
                 missing.Add(requirement.Table);
                 continue;
             }
 
-            missing.AddRange(requirement.Columns.Where(c => !present.Contains(c)).Select(c => requirement.Table + "." + c));
+            missing.AddRange(requirement.Columns.Where(c => !profile.HasColumn(requirement.Table, c)).Select(c => requirement.Table + "." + c));
         }
 
         return missing;

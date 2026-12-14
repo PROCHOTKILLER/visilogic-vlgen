@@ -8,7 +8,7 @@ public sealed class ProjectManifestTests
     private const string Valid = """
         {
           "operands":[{"address":"MB 100","description":"Start pompy","powerUp":"1"},{"address":"MI 5"}],
-          "trends":[{"name":"Poziom","samplingInterval":10,"historyPoints":200,"run":"MB 120",
+          "trends":[{"name":"Poziom","samplingInterval":10,"historyPoints":200,"eraseHistory":"MB 120",
                      "curves":[{"name":"Zbiornik","operand":"MI 10"},{"name":"Cisnienie","operand":"MI 11","min":0,"max":500}]}]
         }
         """;
@@ -27,11 +27,71 @@ public sealed class ProjectManifestTests
         Assert.Null(resolved.Operands[1].PowerUp);
 
         var trend = Assert.Single(resolved.Trends);
-        Assert.Equal(120, trend.RunAddress);
+        Assert.Equal(120, trend.EraseHistoryAddress);
+        Assert.False(trend.UsesLegacyRunKey);
+        Assert.Null(trend.DescriptionAddress);
         Assert.Equal(2, trend.Curves.Count);
         Assert.Equal(1000, trend.Curves[0].Max);
         Assert.Equal(1, trend.Curves[1].Color);
         Assert.Equal(ProjectManifest.DefaultTrendHistoryLimit, resolved.TrendHistoryLimit);
+    }
+
+    private static string TrendJson(string keys) =>
+        "{\"trends\":[{\"name\":\"T\",\"samplingInterval\":10,\"historyPoints\":100," + keys + ",\"curves\":[{\"name\":\"A\",\"operand\":\"MI 1\"}]}]}";
+
+    [Fact]
+    public void Resolve_TrendWithLegacyRunKey_MarksLegacyAndKeepsAddress()
+    {
+        var resolved = ProjectManifest.Parse(TrendJson("\"run\":\"MB 120\"")).Resolve(BaseDirectory);
+
+        var trend = Assert.Single(resolved.Trends);
+        Assert.Equal(120, trend.EraseHistoryAddress);
+        Assert.True(trend.UsesLegacyRunKey);
+    }
+
+    [Fact]
+    public void Resolve_TrendWithBothEraseHistoryAndRun_IsRejected()
+    {
+        var exception = Assert.Throws<DefinitionException>(
+            () => ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MB 120\",\"run\":\"MB 121\"")).Resolve(BaseDirectory));
+
+        Assert.Contains(exception.Issues, i => i.Message.Contains("podaj tylko 'eraseHistory'", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Resolve_TrendWithoutEraseHistory_IsRejected()
+    {
+        var exception = Assert.Throws<DefinitionException>(
+            () => ProjectManifest.Parse(TrendJson("\"descriptionOperand\":\"MI 5\"")).Resolve(BaseDirectory));
+
+        Assert.Contains(exception.Issues, i => i.Message.Contains("'eraseHistory' jest wymagane", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Resolve_TrendDescriptionOperandNotMi_IsRejected()
+    {
+        var exception = Assert.Throws<DefinitionException>(
+            () => ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MB 120\",\"descriptionOperand\":\"MB 3\"")).Resolve(BaseDirectory));
+
+        Assert.Contains(exception.Issues, i => i.Message.Contains("descriptionOperand", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Resolve_TrendDescriptionOperandMi_IsResolved()
+    {
+        var resolved = ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MB 120\",\"descriptionOperand\":\"MI 112\"")).Resolve(BaseDirectory);
+
+        var trend = Assert.Single(resolved.Trends);
+        Assert.Equal(112, trend.DescriptionAddress);
+    }
+
+    [Fact]
+    public void Resolve_TrendEraseHistoryNotMb_IsRejected()
+    {
+        var exception = Assert.Throws<DefinitionException>(
+            () => ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MI 4\"")).Resolve(BaseDirectory));
+
+        Assert.Contains(exception.Issues, i => i.Message.Contains("'eraseHistory' musi być bitem MB", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -235,5 +295,122 @@ public sealed class ProjectManifestTests
         Assert.NotNull(resolved.Displays);
         Assert.NotEmpty(resolved.Trends);
         Assert.NotEmpty(resolved.DataTables);
+    }
+
+    [Fact]
+    public void Resolve_HardwareExample_IsValid()
+    {
+        var path = ExampleFiles.Path("project-hardware.json");
+
+        var resolved = ProjectManifest.Load(path).Resolve(Path.GetDirectoryName(path)!);
+
+        var hardware = Assert.IsType<ResolvedHardware>(resolved.Hardware);
+        Assert.Equal("V350-35-RA22", hardware.IoConfiguration);
+        Assert.Equal(2, hardware.Modules.Count);
+        Assert.Equal(2, hardware.MemoryLinked.Count);
+        Assert.Equal(2, hardware.MemoryLinked[0].Filter);
+    }
+
+    [Fact]
+    public void Resolve_NewHardwareExample_IsValid()
+    {
+        var path = ExampleFiles.Path("project-new-hardware.json");
+
+        var resolved = ProjectManifest.Load(path).Resolve(Path.GetDirectoryName(path)!);
+
+        var hardware = Assert.IsType<ResolvedHardware>(resolved.Hardware);
+        Assert.Null(hardware.IoConfiguration);
+        var module = Assert.Single(hardware.Modules);
+        Assert.Equal(1, module.Position);
+        Assert.Equal("IO-DI8-TO8", module.Model);
+        Assert.Single(hardware.MemoryLinked);
+    }
+
+    [Fact]
+    public void WithIoConfiguration_NoHardwareSection_CreatesSection()
+    {
+        var merged = ResolvedProjectManifest.Empty.WithIoConfiguration("V350-35-RA22");
+
+        var hardware = Assert.IsType<ResolvedHardware>(merged.Hardware);
+        Assert.Equal("V350-35-RA22", hardware.IoConfiguration);
+        Assert.Empty(hardware.Modules);
+        Assert.Empty(hardware.MemoryLinked);
+    }
+
+    [Fact]
+    public void WithIoConfiguration_SectionWithoutConfiguration_FillsIt()
+    {
+        var manifest = ProjectManifest.Parse("""{"hardware":{"modules":[{"position":2,"model":"IO-DI8-TO8"}]}}""").Resolve(BaseDirectory);
+
+        var merged = manifest.WithIoConfiguration("V350-35-RA22");
+
+        var hardware = Assert.IsType<ResolvedHardware>(merged.Hardware);
+        Assert.Equal("V350-35-RA22", hardware.IoConfiguration);
+        Assert.Single(hardware.Modules);
+    }
+
+    [Fact]
+    public void WithIoConfiguration_SameValueDifferentCase_KeepsManifest()
+    {
+        var manifest = ProjectManifest.Parse("""{"hardware":{"ioConfiguration":"V350-35-RA22"}}""").Resolve(BaseDirectory);
+
+        var merged = manifest.WithIoConfiguration("v350-35-ra22");
+
+        Assert.Equal("V350-35-RA22", Assert.IsType<ResolvedHardware>(merged.Hardware).IoConfiguration);
+    }
+
+    [Fact]
+    public void WithIoConfiguration_DifferentValue_Throws()
+    {
+        var manifest = ProjectManifest.Parse("""{"hardware":{"ioConfiguration":"V350-35-RA22"}}""").Resolve(BaseDirectory);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => manifest.WithIoConfiguration("V350-35-TA24"));
+
+        Assert.Contains("--io", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Resolve_HardwareOnly_IsNotEmptyManifest()
+    {
+        var resolved = ProjectManifest.Parse("""{"hardware":{"modules":[{"position":2,"remove":true}]}}""").Resolve(BaseDirectory);
+
+        var module = Assert.Single(Assert.IsType<ResolvedHardware>(resolved.Hardware).Modules);
+        Assert.Equal(2, module.Position);
+        Assert.Null(module.Model);
+    }
+
+    [Fact]
+    public void Resolve_EmptyHardwareSection_CountsAsEmptyManifest()
+    {
+        var exception = Assert.Throws<DefinitionException>(() => ProjectManifest.Parse("""{"hardware":{}}""").Resolve(BaseDirectory));
+
+        Assert.Contains("pusty manifest", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{"hardware":{"modules":[{"model":"IO-AI4-AO2"}]}}""")]
+    [InlineData("""{"hardware":{"modules":[{"position":1}]}}""")]
+    [InlineData("""{"hardware":{"modules":[{"position":1,"model":"IO-AI4-AO2","remove":true}]}}""")]
+    [InlineData("""{"hardware":{"memoryLinked":[{"ioGeneralIndex":1,"mode":"0-10V","operands":["MI 1"]}]}}""")]
+    [InlineData("""{"hardware":{"memoryLinked":[{"position":1,"ioGeneralIndex":1,"operands":["MI 1"]}]}}""")]
+    [InlineData("""{"hardware":{"memoryLinked":[{"position":1,"ioGeneralIndex":1,"mode":"0-10V"}]}}""")]
+    [InlineData("""{"hardware":{"memoryLinked":[{"position":1,"ioGeneralIndex":1,"mode":"0-10V","operands":["XX 1"]}]}}""")]
+    [InlineData("""{"hardware":{"memoryLinked":[{"position":1,"ioGeneralIndex":1,"mode":"0-10V","operands":["MI 1"],"filter":"szybki"}]}}""")]
+    [InlineData("""{"hardware":{"memoryLinked":[{"position":1,"ioGeneralIndex":1,"remove":true,"mode":"0-10V"}]}}""")]
+    [InlineData("""{"hardware":{"memoryLinked":[{"position":1,"ioGeneralIndex":1,"remove":true},{"position":1,"ioGeneralIndex":1,"remove":true}]}}""")]
+    public void Resolve_InvalidHardwareSyntax_Throws(string json)
+    {
+        Assert.Throws<DefinitionException>(() => ProjectManifest.Parse(json).Resolve(BaseDirectory));
+    }
+
+    [Fact]
+    public void Resolve_HardwareModeAsNumber_IsAccepted()
+    {
+        var resolved = ProjectManifest.Parse(
+            """{"hardware":{"memoryLinked":[{"position":1,"ioGeneralIndex":1,"mode":12,"operands":["MI 1"],"filter":0}]}}""").Resolve(BaseDirectory);
+
+        var entry = Assert.Single(Assert.IsType<ResolvedHardware>(resolved.Hardware).MemoryLinked);
+        Assert.Equal("12", entry.Mode);
+        Assert.Equal(0, entry.Filter);
     }
 }

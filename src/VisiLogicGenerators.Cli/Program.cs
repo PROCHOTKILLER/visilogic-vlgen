@@ -11,7 +11,7 @@ internal static class Program
     private const int ExitUsage = ExitCodes.Usage;
 
     private static readonly string[] KnownCommands =
-        ["operands", "subroutine", "datatable", "display", "project", "model", "verify", "inspect", "schema", "capabilities"];
+        ["operands", "subroutine", "datatable", "display", "project", "model", "hardware", "verify", "inspect", "schema", "capabilities"];
 
     private static readonly string[] DryRunCommands = ["operands", "subroutine", "datatable", "display", "project"];
 
@@ -95,6 +95,7 @@ internal static class Program
         "display" => DisplayCommand.Run(args, context),
         "project" => ProjectCommand.Run(args, context),
         "model" => ModelCommand.Run(args, context),
+        "hardware" => HardwareCommand.Run(args, context),
         "verify" => VerifyCommand.Run(args, context),
         "inspect" => InspectCommand.Run(args, context),
         "schema" => SchemaCommand.Run(args),
@@ -136,6 +137,10 @@ internal static class Program
                      Import paczki modelu z pustego projektu (schemat i dane startowe) z samosprawdzeniem; domyślnie do templates\models
           model      list
                      Paczki modeli dostępne dla project --new
+          hardware   list [--type all|unit|io|module|other] [--compatible-with <model>] [--catalog <katalog>]
+                     Katalog sprzętu VisiLogic (templates\hwcfg): jednostki, konfiguracje I/O i moduły rozszerzeń (tylko odczyt)
+          hardware   show <model> [--catalog <katalog>]
+                     Szczegóły elementu: porty, I/O powiązane z pamięcią (operandy, opcje) i zgodne elementy
           verify     <vlx|datatable|display|operands|project> --file <plik> [--max-jumps <n>] [--screen <SZERxWYS>]
                      Walidacja wygenerowanych plików (kod wyjścia 3 przy błędach)
           inspect    --file <plik.vlp|.vlx|.vld|.udb> [--section hardware,subroutines,operands,displays,trends,tables,ladder] [--subroutine <nazwa>]

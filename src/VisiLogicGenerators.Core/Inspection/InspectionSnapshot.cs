@@ -3,9 +3,39 @@ namespace VisiLogicGenerators.Core.Inspection;
 /// <summary>Tabela bazy z liczbą wierszy.</summary>
 public sealed record DatabaseTableInfo(string Name, int Rows);
 
-public sealed record HwElementRow(int GeneralType, string Model, int RailIndex, int ElementPosition);
+/// <summary>Element sprzętu; <see cref="ElementId"/>, <see cref="InputsPnp"/> i <see cref="OutputsPnp"/> są null przy odczycie podstawowym (starsze schematy).</summary>
+public sealed record HwElementRow(int GeneralType, string Model, int RailIndex, int ElementPosition)
+{
+    public int? ElementId { get; init; }
 
-public sealed record HwOperandRow(int TypeCode, int Address);
+    public string? InputsPnp { get; init; }
+
+    public string? OutputsPnp { get; init; }
+}
+
+/// <summary>
+/// Operand sprzętu. Pola dodatkowe są null przy odczycie podstawowym; wtedy wiersz nie buduje list elementu, ale liczy się w przypisaniach I/O.
+/// </summary>
+public sealed record HwOperandRow(int TypeCode, int Address)
+{
+    public int? ElementId { get; init; }
+
+    public int? IoId { get; init; }
+
+    public int? IoGeneralType { get; init; }
+
+    public int? IoType { get; init; }
+
+    public int? IoGeneralIndex { get; init; }
+
+    public int? OperandIndex { get; init; }
+
+    public int? NetworkId { get; init; }
+
+    public int? FilterType { get; init; }
+
+    public int? Units { get; init; }
+}
 
 public sealed record FunctionRow(int Id, string Name);
 

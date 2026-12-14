@@ -1,5 +1,6 @@
 using System.Data.OleDb;
 using VisiLogicGenerators.Core.DataTables;
+using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
 using VisiLogicGenerators.Core.Projects;
@@ -11,10 +12,11 @@ using VisiLogicGenerators.Core.Verification;
 namespace VisiLogicGenerators.Cli.Commands;
 
 /// <summary>
-/// <c>vlgen project [--manifest m.json] (--base projekt.vlp | --template pusty.vlp | --new model) --output nowy.vlp [--sign auto|com|none] [--templates katalog] [--force]</c>
+/// <c>vlgen project [--manifest m.json] (--base projekt.vlp | --template pusty.vlp | --new model [--io model_GT2]) --output nowy.vlp [--sign auto|com|none] [--templates katalog] [--force]</c>
 /// <para>
 /// Dokładnie jedna z opcji <c>--base</c>, <c>--template</c>, <c>--new</c>. Tryb <c>--new</c> buduje pusty projekt z paczki modelu
 /// (<c>templates\models</c>, patrz <c>vlgen model</c>); <c>--manifest</c> jest wymagany w pozostałych trybach, a z <c>--new</c> opcjonalny.
+/// Opcja <c>--io</c> (tylko z <c>--new</c>) ustawia konfigurację I/O jak <c>hardware.ioConfiguration</c> w manifeście.
 /// </para>
 /// </summary>
 internal static class ProjectCommand
@@ -45,6 +47,15 @@ internal static class ProjectCommand
 
         var isNewMode = newModel is not null;
         var source = basePath ?? templatePath ?? string.Empty;
+
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // --io dotyczy tylko pustego projektu z paczki modelu; w trybach --base i --template konfigurację I/O zmienia manifest,
+        // bo projekt źródłowy może już mieć własną konfigurację, której opcja wiersza poleceń nie powinna nadpisywać po cichu.
+        var ioModel = options.Get("--io");
+        if (ioModel is not null && !isNewMode)
+        {
+            throw new UsageException("--io działa tylko z --new; w trybach --base/--template użyj hardware.ioConfiguration w manifeście.");
+        }
 
         // [INTENCJA I POWÓD DZIAŁANIA]
         // Manifest jest obowiązkowy poza trybem --new; z --new jego brak oznacza sam pusty projekt z paczki modelu.
@@ -97,6 +108,22 @@ internal static class ProjectCommand
             manifest = ProjectManifest.Load(fullManifest).Resolve(Path.GetDirectoryName(fullManifest) ?? ".", Path.GetFileName(fullManifest));
         }
 
+        if (ioModel is not null)
+        {
+            try
+            {
+                manifest = (manifest ?? ResolvedProjectManifest.Empty).WithIoConfiguration(ioModel);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new UsageException(ex.Message);
+            }
+            catch (ArgumentException)
+            {
+                throw new UsageException("Opcja --io wymaga nazwy modelu konfiguracji I/O.");
+            }
+        }
+
         var result = new ToolResult("project") { DryRun = context.DryRun };
 
         // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
@@ -109,7 +136,12 @@ internal static class ProjectCommand
             modelPack = ModelPackCatalog.Load(info);
             if (manifest is not null)
             {
-                var missing = ProjectSchemaRequirements.FindMissing(modelPack.Schema);
+                var missing = ProjectSchemaRequirements.FindMissing(modelPack.Schema, modelPack.DatabaseVersion).ToList();
+                if (manifest.Hardware is not null)
+                {
+                    missing.AddRange(ProjectSchemaRequirements.FindMissingHardware(modelPack.Schema));
+                }
+
                 if (missing.Count > 0)
                 {
                     result.Summary["mode"] = "new";
@@ -125,14 +157,16 @@ internal static class ProjectCommand
             }
 
             // [INTENCJA I POWÓD DZIAŁANIA]
-            // Dry-run trybu --new kończy się po walidacji paczki, manifestu i bramki schematu: baza Jet nie jest budowana,
-            // bo planowanie wymaga odczytu zbudowanej bazy, a budowa trwa i nie jest potrzebna do oceny poprawności wywołania.
-            if (context.DryRun)
+            // Dry-run trybu --new bez manifestu (i bez --io) kończy się po walidacji paczki: nie ma czego planować, a budowa bazy Jet
+            // trwa. Z manifestem (także składanym z --io) planowanie wymaga odczytu zbudowanej bazy, więc baza powstaje w katalogu
+            // roboczym (sprzątanym w finally), plan i weryfikacja sprzętu przebiegają jak w trybie normalnym, a zapis pliku wynikowego
+            // jest pomijany w gałęzi dry-run po planowaniu (kod 3 przy błędach planu).
+            if (context.DryRun && manifest is null)
             {
                 result.Summary["mode"] = "new";
                 result.Summary["model"] = modelPack.Id;
                 result.Summary["modelDatabaseVersion"] = modelPack.DatabaseVersion;
-                result.Messages.Add($"Dry-run: model '{modelPack.Id}' poprawny{(manifest is null ? string.Empty : ", schemat spełnia wymagania manifestu")}; nie zbudowano bazy i nie zapisano: {fullOutput}");
+                result.Messages.Add($"Dry-run: model '{modelPack.Id}' poprawny; nie zbudowano bazy i nie zapisano: {fullOutput}");
                 return result;
             }
         }
@@ -170,6 +204,32 @@ internal static class ProjectCommand
                 return FinishEmptyProject(context, result, extracted, fullOutput, modelPack!);
             }
 
+            if (modelPack is null)
+            {
+                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+                // Projekt źródłowy w starszym schemacie (np. legacy, DatabaseVersion 28) nie ma tabel i kolumn używanych przez zapis
+                // manifestu; bramka PRJ036 zatrzymuje go przed planowaniem, zamiast pozwolić na błąd Jet w połowie (także w --dry-run).
+                var profile = ProjectSchemaProfile.Read(context.Database, extracted.DatabasePath);
+                OleDbConnection.ReleaseObjectPool();
+                var missing = ProjectSchemaRequirements.FindMissing(profile).ToList();
+                if (manifest.Hardware is not null)
+                {
+                    missing.AddRange(ProjectSchemaRequirements.FindMissingHardware(profile));
+                }
+
+                if (missing.Count > 0)
+                {
+                    result.Summary["schema"] = profile.Describe();
+                    result.Issues.Add(new ToolIssue(
+                        ToolIssueSeverity.Error,
+                        ProjectIssueCodes.ModelSchemaIncomplete,
+                        $"Schemat projektu źródłowego ({profile.Describe()}) nie zawiera elementów potrzebnych do zapisu manifestu: {string.Join(", ", missing)}."));
+                    result.ExitCode = ExitCodes.Error;
+                    result.Messages.Add($"Nie zapisano: {fullOutput}");
+                    return result;
+                }
+            }
+
             var snapshot = ProjectSnapshotReader.Read(context.Database, extracted.DatabasePath);
             OleDbConnection.ReleaseObjectPool();
 
@@ -189,7 +249,22 @@ internal static class ProjectCommand
                 OleDbConnection.ReleaseObjectPool();
             }
 
-            var plan = ProjectPlanner.Plan(manifest, snapshot, new ProjectPlanOptions(useCom, isTemplateMode, trendBag, panelModel));
+            // [INTENCJA I POWÓD DZIAŁANIA]
+            // Katalog sprzętu (templates\hwcfg) jest wczytywany tylko dla manifestu z sekcją hardware; problemy katalogu trafiają do
+            // wyniku, a błąd katalogu zatrzymuje zapis tak samo jak błąd planu.
+            HardwareCatalog? hardwareCatalog = null;
+            var catalogFailed = false;
+            if (manifest.Hardware is not null)
+            {
+                hardwareCatalog = HardwareCatalog.Load(context.HardwareCatalogDirectory);
+                foreach (var problem in hardwareCatalog.Problems)
+                {
+                    result.Issues.Add(new ToolIssue(problem.Severity, problem.Code, problem.Message, problem.File));
+                    catalogFailed |= problem.Severity == ToolIssueSeverity.Error;
+                }
+            }
+
+            var plan = ProjectPlanner.Plan(manifest, snapshot, new ProjectPlanOptions(useCom, isTemplateMode, trendBag, panelModel, hardwareCatalog));
             result.Summary["panelModel"] = panelModel;
             result.Summary["panelScreen"] = HmiScreen.ForModel(panelModel)?.ToString();
 
@@ -200,10 +275,10 @@ internal static class ProjectCommand
 
             FillSummary(result, plan, isTemplateMode, isNewMode, signed: false, useCom);
 
-            if (plan.HasErrors)
+            if (plan.HasErrors || catalogFailed)
             {
                 result.ExitCode = ExitCodes.Error;
-                result.Messages.Add($"Plan zawiera błędy ({plan.Issues.Count(i => i.Severity == ToolIssueSeverity.Error)}); nie zapisano: {fullOutput}");
+                result.Messages.Add($"Plan zawiera błędy ({result.Issues.Count(i => i.Severity == ToolIssueSeverity.Error)}); nie zapisano: {fullOutput}");
                 return result;
             }
 
@@ -274,8 +349,17 @@ internal static class ProjectCommand
 
             result.Messages.Add($"Zapisano projekt: {Describe(plan)}: {fullOutput}");
 
-            var report = ProjectVerifier.VerifyFile(context.Database, fullOutput, crc: ComFunctionTableCrc.IsAvailable ? new ComFunctionTableCrc() : null);
+            // [INTENCJA I POWÓD DZIAŁANIA]
+            // Weryfikacja wyniku dostaje katalog sprzętu także dla manifestu bez sekcji hardware (zmiana sprzętu mogła już być w pliku
+            // bazowym); problemy samego katalogu zgłasza tylko plan, gdy manifest sięga po sprzęt.
+            var verifyCatalog = hardwareCatalog ?? HardwareCatalog.Load(context.HardwareCatalogDirectory);
+            var report = ProjectVerifier.VerifyFile(
+                context.Database,
+                fullOutput,
+                new ProjectVerifyOptions(Hardware: verifyCatalog),
+                ComFunctionTableCrc.IsAvailable ? new ComFunctionTableCrc() : null);
             result.AddVerification(report);
+            ApplyCombinedCounts(result, report);
             if (!report.IsValid)
             {
                 result.Messages.Add($"Wynik zawiera błędy weryfikacji: nie otwierać w VisiLogic ({fullOutput}).");
@@ -291,6 +375,16 @@ internal static class ProjectCommand
     }
 
     private sealed record Sidecar(string Kind, int Index, string Path);
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // AddVerification ustawia errors i warnings wyłącznie z raportu weryfikacji, a wynik polecenia project zawiera też ustalenia planu
+    // i katalogu sprzętu. Podsumowanie ma liczyć wszystkie ustalenia w Issues, a ostrzeżenia samej weryfikacji zostają w verifyWarnings.
+    private static void ApplyCombinedCounts(ToolResult result, VerificationReport report)
+    {
+        result.Summary["errors"] = result.Issues.Count(i => i.Severity == ToolIssueSeverity.Error);
+        result.Summary["warnings"] = result.Issues.Count(i => i.Severity == ToolIssueSeverity.Warning);
+        result.Summary["verifyWarnings"] = report.WarningCount;
+    }
 
     // [INTENCJA I POWÓD DZIAŁANIA]
     // Pliki boczne (podprogramy .vlx i Data Tables .xml) leżą obok wyniku i mają jego nazwę bez rozszerzenia jako prefiks.
@@ -338,9 +432,14 @@ internal static class ProjectCommand
         result.Outputs.Add(new ToolOutput(fullOutput, "vlp"));
         result.Messages.Add($"Zapisano pusty projekt z modelu '{modelPack.Id}': {fullOutput}");
 
-        var report = ProjectVerifier.VerifyFile(context.Database, fullOutput, crc: ComFunctionTableCrc.IsAvailable ? new ComFunctionTableCrc() : null);
-        report = ProjectSchemaRequirements.AdaptEmptyProjectReport(report, ProjectSchemaRequirements.FindMissing(modelPack.Schema), modelPack.Id);
+        var report = ProjectVerifier.VerifyFile(
+            context.Database,
+            fullOutput,
+            new ProjectVerifyOptions(Hardware: HardwareCatalog.Load(context.HardwareCatalogDirectory)),
+            ComFunctionTableCrc.IsAvailable ? new ComFunctionTableCrc() : null);
+        report = ProjectSchemaRequirements.AdaptEmptyProjectReport(report, ProjectSchemaRequirements.FindMissing(modelPack.Schema, modelPack.DatabaseVersion), modelPack.Id);
         result.AddVerification(report);
+        ApplyCombinedCounts(result, report);
         if (!report.IsValid)
         {
             result.Messages.Add($"Wynik zawiera błędy weryfikacji: nie otwierać w VisiLogic ({fullOutput}).");
@@ -372,12 +471,18 @@ internal static class ProjectCommand
         result.Summary["trendsAdded"] = stats.TrendsAdded;
         result.Summary["dataTables"] = stats.DataTables;
         result.Summary["skippedRungs"] = stats.SkippedRungs.ToArray();
+        result.Summary["hardwareIoConfigurationChanged"] = stats.HardwareIoConfigurationChanged;
+        result.Summary["hardwareModulesAdded"] = stats.HardwareModulesAdded;
+        result.Summary["hardwareModulesRemoved"] = stats.HardwareModulesRemoved;
+        result.Summary["hardwareAssignmentsSet"] = stats.HardwareAssignmentsSet;
+        result.Summary["hardwareAssignmentsRemoved"] = stats.HardwareAssignmentsRemoved;
     }
 
     private static string Describe(ProjectPlan plan)
     {
         var s = plan.Stats;
         return $"operandy +{s.OperandsAdded}/~{s.OperandsUpdated}, podprogramy {s.SubroutinesCreated} (wyeksportowane .vlx: {s.SubroutinesExported}), " +
-               $"szczeble +{s.RungsAppended}, drabinka (usunięte {s.RungsDeleted}, przeniesione {s.RungsMoved}, wstawione {s.RungsInserted}, zastąpione {s.RungsReplaced}, elementy {s.ElementsEdited}), ekrany {s.DisplaysAdded}{(plan.StartupReplaced ? " (w tym przejęty ekran startowy)" : string.Empty)}, usunięte puste szczeble szablonu {plan.EmptyRungsRemoved}, elementy HMI {s.HmiElementsAdded}, trendy {s.TrendsAdded}, Data Tables {s.DataTables}";
+               $"szczeble +{s.RungsAppended}, drabinka (usunięte {s.RungsDeleted}, przeniesione {s.RungsMoved}, wstawione {s.RungsInserted}, zastąpione {s.RungsReplaced}, elementy {s.ElementsEdited}), ekrany {s.DisplaysAdded}{(plan.StartupReplaced ? " (w tym przejęty ekran startowy)" : string.Empty)}, usunięte puste szczeble szablonu {plan.EmptyRungsRemoved}, elementy HMI {s.HmiElementsAdded}, trendy {s.TrendsAdded}, Data Tables {s.DataTables}, " +
+               $"sprzęt (konfiguracja I/O zmieniona: {(s.HardwareIoConfigurationChanged ? "tak" : "nie")}, moduły +{s.HardwareModulesAdded}/-{s.HardwareModulesRemoved}, przypisania Memory Linked +{s.HardwareAssignmentsSet}/-{s.HardwareAssignmentsRemoved})";
     }
 }

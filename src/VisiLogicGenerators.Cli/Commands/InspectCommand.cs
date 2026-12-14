@@ -93,9 +93,9 @@ internal static class InspectCommand
         if (report.Hardware is { } hardware)
         {
             messages.Add($"Sterownik: {hardware.PlcModel ?? "nieznany"}; przypisań I/O: {hardware.IoAssignments}");
-            foreach (var element in hardware.Elements.Where(e => e.GeneralType == 3))
+            foreach (var element in hardware.Elements)
             {
-                messages.Add($"  Moduł: {element.Model} (szyna {element.Rail}, pozycja {element.Position})");
+                AddHardwareElementMessages(messages, element);
             }
         }
 
@@ -146,6 +146,101 @@ internal static class InspectCommand
         {
             AddLadderMessages(messages, report.Ladder);
         }
+    }
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Moduły na szynie (GeneralType 3) zachowują dotychczasową linię; pozostałe elementy dostają linię tylko, gdy mają dane
+    // o I/O. Pod spodem: ID i PNP z zakresami wejść/wyjść oraz po jednej linii na Memory Linked IO. Wynik czysty ASCII.
+    private static void AddHardwareElementMessages(IList<string> messages, HardwareElementInfo element)
+    {
+        var hasDetails = element.Inputs is not null || element.Outputs is not null || element.MemoryLinked is not null
+            || element.InputsPnp is not null || element.OutputsPnp is not null;
+        if (element.GeneralType == 3)
+        {
+            messages.Add(string.Create(CultureInfo.InvariantCulture, $"  Moduł: {element.Model} (szyna {element.Rail}, pozycja {element.Position})"));
+        }
+        else if (hasDetails)
+        {
+            messages.Add(string.Create(CultureInfo.InvariantCulture, $"  Element: {element.Model} (typ {element.GeneralType})"));
+        }
+
+        if (!hasDetails)
+        {
+            return;
+        }
+
+        var parts = new List<string>();
+        if (element.ElementId is { } id)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture, $"ID {id}"));
+        }
+
+        if (element.InputsPnp is not null)
+        {
+            parts.Add("PNP we " + element.InputsPnp);
+        }
+
+        if (element.OutputsPnp is not null)
+        {
+            parts.Add("PNP wy " + element.OutputsPnp);
+        }
+
+        if (element.Inputs is not null)
+        {
+            parts.Add("I " + FormatRangeList(element.Inputs));
+        }
+
+        if (element.Outputs is not null)
+        {
+            parts.Add("O " + FormatRangeList(element.Outputs));
+        }
+
+        if (parts.Count > 0)
+        {
+            messages.Add("    " + string.Join(", ", parts));
+        }
+
+        foreach (var linked in element.MemoryLinked ?? [])
+        {
+            messages.Add("    " + FormatMemoryLinked(linked));
+        }
+    }
+
+    private static string FormatRangeList(IReadOnlyList<HardwareAddressRange> ranges) =>
+        string.Join(',', ranges.Select(r => r.From == r.To
+            ? r.From.ToString(CultureInfo.InvariantCulture)
+            : string.Create(CultureInfo.InvariantCulture, $"{r.From}-{r.To}")));
+
+    private static string FormatMemoryLinked(HardwareMemoryLinkedInfo linked)
+    {
+        var kind = linked.Kind switch
+        {
+            "AnalogInput" => "AI",
+            "AnalogOutput" => "AO",
+            "HighSpeedInput" => "HSC",
+            "Temperature" => "TEMP",
+            "CounterReload" => "Reload",
+            "Pwm" => "PWM",
+            "LoadCell" => "LoadCell",
+            "FastOutput" => "FastOut",
+            _ => string.Create(CultureInfo.InvariantCulture, $"GT{linked.IoGeneralType}"),
+        };
+        var text = string.Create(CultureInfo.InvariantCulture, $"{kind} #{linked.IoGeneralIndex} ")
+            + (linked.Mode ?? string.Create(CultureInfo.InvariantCulture, $"typ{linked.IoType}"));
+        if (linked.Filter is not null)
+        {
+            text += " filtr " + linked.Filter;
+        }
+
+        if (linked.Fast == true)
+        {
+            text += " fast";
+        }
+
+        var operands = linked.Operands.Select(o => string.Create(
+            CultureInfo.InvariantCulture,
+            $"{o.Type} {o.Address}{(o.NetworkId is { } net ? $" (net {net})" : string.Empty)}"));
+        return text + ": " + string.Join(", ", operands);
     }
 
     // [INTENCJA I POWÓD DZIAŁANIA]

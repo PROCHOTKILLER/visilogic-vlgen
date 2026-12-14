@@ -44,6 +44,7 @@ vlgen model import --file empty_V350.vlp       # one-time: save the model pack (
 vlgen model list --json                        # model packs available for --new
 vlgen project --new V350-35-R34 --output new_project.vlp --json                        # empty project from a model pack
 vlgen project --manifest m.json --new V350-35-R34 --output new_project.vlp --json      # new project with manifest content
+vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --json      # new project with another I/O configuration (GT2)
 ```
 
 ### Projects from scratch (`project --new`)
@@ -51,11 +52,51 @@ vlgen project --manifest m.json --new V350-35-R34 --output new_project.vlp --jso
 `vlgen` can create a project for any PLC model without a hand-made template project. A **model pack** (`<Id>.vlmodel.json.gz`, the Jet schema and starter data of an empty project) is imported once from an empty project created in VisiLogic with `model import`, then `project --new <model>` rebuilds the project database from it. `<model>` is the pack `Id`, or its CPU or I/O name (case-insensitive); an ambiguous name lists the candidate `Id` values.
 
 - `model import --file <empty.vlp|.udb> [--output <dir>] [--id <Id>] [--force]` writes the pack (default `templates\models`) and runs a self-check: the database is rebuilt from the saved pack, imported again and compared; differences end with exit code `3` (`MOD010`). The source file is never modified. The project path stored by VisiLogic (`ProjectTable` 24) is cleared in the pack; `project --new` writes the output path there. Build artifacts of a compiled source are dropped too (the compiler log in `Events` and `DownloadDLUs` rows outside the template slots, one of which stores the project path and the Windows account name); VisiLogic recreates them on **Build All**. Import only empty projects.
-- The release ships packs for 18 models (`model list`): V350-35-R34, V430-J-R34, V-570, V-700, V-1040, V-1210, V560, SM35, SM43, SM70, V-Color, V130 and the legacy V120/V230/V260/V280/V290-B20/V530. V130 and the legacy models support only empty projects (`MOD020`).
-- `project --new` is mutually exclusive with `--base` and `--template`; `--manifest` is optional (without it the result is an empty project). With a manifest the same pipeline as `--template` runs; a model whose schema lacks tables or columns needed for writing a manifest fails with `PRJ036`. An empty project (no manifest) from such a model is still written; the PRJ1xx verifier cannot read that schema, so it reports warning `PRJ037` instead of verifying it.
-- `--dry-run` with `--new` validates the pack and the schema gate but does not build the database.
+- The release ships packs for 18 models (`model list`): V350-35-R34, V430-J-R34, V-570, V-700, V-1040, V-1210, V560, SM35, SM43, SM70, V-Color, V130 and the legacy V120/V230/V260/V280/V290-B20/V530. See "Schema families" below for what a manifest may contain on V130 and the legacy models.
+- `project --new` is mutually exclusive with `--base` and `--template`; `--manifest` is optional (without it the result is an empty project). With a manifest the same pipeline as `--template` runs; a model (or, with `--base`/`--template`, a source project) whose schema lacks tables or columns needed for writing a manifest fails with `PRJ036`. An empty project (no manifest) from such a model is still written and verified.
+- `verify project` reads the database schema first. On the legacy schema (DatabaseVersion 28, no `DownloadDLUs` registry and no GUID columns) it runs the ladder, operand, call, geometry and signature checks, skips `PRJ114` and `PRJ116`-`PRJ119`, and reports info `PRJ126`.
+- `--io <I/O configuration model>` works only with `--new` and is merged into `hardware.ioConfiguration` of the manifest (a different value in both places is a usage error); the same section drives modules and Memory Linked IO (example: `examples/project-new-hardware.json`). A project without a GeneralType 2 row (for example V-570 with `--new V-570 --io V200-18-E3B`) gets the I/O configuration inserted the same way as a replacement; `PRJ069` is reported only when the project has no unit row. Trends in the manifest take the history-erase bit in `eraseHistory` (`Trends.EraseHistoryOpAddress`, for example `MB 120`); the old key `run` is a deprecated alias (warning `PRJ041`), and the optional `descriptionOperand` (`MI n`) sets the trend description operand.
+- `--dry-run` with `--new` validates the pack and the schema gate. Without a manifest and `--io` it does not build the database; with them it builds the database in memory, plans the changes and writes nothing.
+- **Schema families.** The manifest scope depends on the database schema: Current (DatabaseVersion 154/156) supports everything; Compact (313, V130) and Legacy (28, V120/V230/V260/V280/V290-B20/V530) support operands, subroutines, `append` with CALL and the `ladder` section. HMI screens and trends are not supported there yet and fail with `PRJ042`; on Legacy, edge contacts (rising/falling) also fail with `PRJ042` and a `hardware` section with `PRJ036`. Example: `examples/project-legacy-ladder.json`.
 - The result is always verified (`verify project`). Open it in VisiLogic and run **Build All** before downloading to a PLC.
 - HMI screen resolution depends on the model: the display file has a `screen` field (default `320x240`): 320x240 V350/V560/V570/SM35/V-Color, 480x272 V430/SM43, 800x480 V700/SM70, 800x600 V1040/V1210. `project` compares it with the panel of the controller model (`PRJ038` error when the screens are larger than the panel, `PRJ039` warning when smaller or the model is unknown), `verify display --screen WxH` checks element bounds against that resolution, and `model list` shows the screen of each model.
+
+### Hardware catalog (`hardware`)
+
+`vlgen hardware` is a read-only view of the VisiLogic hardware catalog: the `HW Cfg\*.ini` files of VisiLogic 9.09.0001 shipped in `templates\hwcfg` (units, I/O configurations and snap-ins, expansion modules). It does not touch Jet databases.
+
+```powershell
+vlgen hardware list --type io --compatible-with V350-35 --json   # I/O configurations compatible with the V350-35 unit
+vlgen hardware show V350-35-RA22 --json                          # ports, memory-linked I/O (kind, options, operands), compatible elements
+```
+
+- `hardware list [--type all|unit|io|module|other] [--compatible-with <model>] [--catalog <dir>]` and `hardware show <model> [--catalog <dir>]` (the model is matched by `ElementModel`, then by file name, case-insensitive; an unknown model gives `HWC010`).
+- Compatibility is a heuristic: for a unit, I/O configurations with the same `PanelFamily` and, when the unit has an expansion port, the expansion modules; for an I/O configuration, units with the same `PanelFamily`. The meaning of the memory-linked I/O kinds 6, 9 and 11 and of the option codes is provisional (not yet confirmed on reference projects), so option codes stay numbers.
+- Problems of the catalog are reported as `HWC001` (directory missing, error), `HWC002` (unreadable file or parse problem), `HWC003` (duplicate model) and `HWC004` (memory-linked I/O count mismatch). `capabilities --json` summarises the catalog in `data.hardwareCatalog`.
+- The catalog is also used by the `hardware` section of the `project` manifest (below).
+
+#### Hardware section of the project manifest
+
+The optional `hardware` section of the `project` manifest selects the I/O configuration (GT2), the expansion modules on the EX-A2X rail (positions 1-8) and the Memory Linked IO assignments. Example: `examples/project-hardware.json`.
+
+```json
+{ "hardware": {
+    "ioConfiguration": "V350-35-RA22",
+    "modules": [ { "position": 1, "model": "IO-AI4-AO2" }, { "position": 3, "remove": true } ],
+    "memoryLinked": [ { "position": 1, "ioGeneralIndex": 1, "mode": "0-10V", "operands": [ "MI 41" ], "filter": "medium" } ] } }
+```
+
+- `ioConfiguration` replaces the I/O configuration; `modules` adds, replaces (`model`) or removes (`remove: true`) the module at `position` 1..8; `memoryLinked` assigns (`mode`, `operands`, optional `filter` 0..3 or `medium`, `units`) or clears (`remove: true`) a channel of the element at `position` (0 = I/O configuration, 1..8 = module, after the changes of `modules`). `mode` is an option code of the channel (`AvailableOptions`) or a known name (`0-10V`, `4-20mA`, `PT100`, `TC-J`, `Counter`, `Frequency`).
+- Only `HW_Elements`, `HW_Elements_Operands` and `LdrOperands` are written, in the same transaction as the rest of the manifest. Digital I/O of a module at position `p` start at address `16 * (p + 1)`; the I/O configuration starts at 0.
+- Replacing or removing an element drops its Memory Linked assignments (`PRJ066`, warning). Digital I/O that disappear but are used in the ladder or on HMI screens are an error (`PRJ067`); described `LdrOperands` rows outside the new range are kept (`PRJ068`, info).
+- Codes: `PRJ060` unknown or wrong class of model, `PRJ061` incompatible with the unit, `PRJ062` invalid position, `PRJ063` unknown channel, `PRJ064` invalid mode, `PRJ065` invalid operands, filter or units, `PRJ066`-`PRJ068` as above, `PRJ069` the project has no unit or no I/O configuration row, `PRJ070` two Memory Linked assignments on one physical high-speed input or output (catalog `DestOperand`, e.g. HSC and HSC with reload on input 0, or PWM and stepper control on output 0) or one channel assigned twice; VisiLogic rejects both at Build All with "duplicate definition". `PRJ070` is an error when the manifest creates the conflict and a warning when it already exists in the base file and the manifest does not touch it. A project whose schema lacks `HW_Elements`/`HW_Elements_Operands` columns fails with `PRJ036` only when the manifest has a `hardware` section.
+
+#### Hardware checks in `verify project`
+
+When the project has the `HW_Elements` and `HW_Elements_Operands` tables, `verify project` (and the verification after `project`) also checks the hardware, using the catalog from `templates\hwcfg`:
+
+- `PRJ127` (error) two Memory Linked assignments on one physical high-speed input or output, or one channel assigned twice; `PRJ128` (warning) digital I/O (`I n`, `O n`) used in the ladder or on HMI screens without a hardware row; `PRJ129` (warning) one operand shared by several channels; `PRJ130` (error) invalid channel (unknown index, mode outside `AvailableOptions`, wrong operand type); `PRJ131` layout of the units, I/O configuration and modules (positions 1..8, duplicates, orphaned operand rows, element incompatible with the unit); `PRJ132` (info) checks skipped (catalog missing or unreadable, model outside the catalog).
+- `summary.warnings` and `summary.errors` of `project` count all findings of the result; `summary.verifyWarnings` holds the warnings of the verification alone.
 
 Global options: `--json` (result envelope for scripts and AI agents), `--dry-run` (plan only, nothing is written). Exit codes: `0` success, `1` usage error, `3` invalid input or verification errors.
 
