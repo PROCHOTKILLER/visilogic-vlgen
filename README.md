@@ -128,3 +128,11 @@ examples/                      neutral input examples
 ## License
 
 MIT
+
+Szczegóły: [LICENSE](LICENSE).
+
+## Współtworzenie i bezpieczeństwo
+
+- [Współtworzenie](CONTRIBUTING.md)
+- [Zgłaszanie podatności](SECURITY.md)
+- [Kodeks postępowania](CODE_OF_CONDUCT.md)

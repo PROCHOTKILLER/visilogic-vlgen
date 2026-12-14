@@ -1,0 +1,33 @@
+name: Zgłoszenie błędu
+description: Zgłoś problem z vlgen
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Nie załączaj poufnych plików baz, projektów ani danych klientów."
+  - type: input
+    id: version
+    attributes:
+      label: Wersja vlgen
+      placeholder: "2.0.0-beta.12"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Środowisko
+      placeholder: "Windows wersja, architektura, model PLC, wersja VisiLogic"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Kroki odtworzenia
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Oczekiwany i faktyczny wynik
+    validations:
+      required: true
