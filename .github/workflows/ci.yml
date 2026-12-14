@@ -1,4 +1,4 @@
-name: CI
+name: CI and test package
 
 on:
   push:
@@ -13,7 +13,6 @@ permissions:
 jobs:
   build-and-test:
     runs-on: windows-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -21,6 +20,8 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: '**/*.csproj'
 
       - name: Restore
         run: dotnet restore
@@ -30,3 +31,67 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build --configuration Release
+
+  test-package:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/test'
+    needs: build-and-test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Publish portable x86 package
+        shell: pwsh
+        run: |
+          dotnet publish src/VisiLogicGenerators.Cli/VisiLogicGenerators.Cli.csproj `
+            --configuration Release `
+            --runtime win-x86 `
+            --self-contained true `
+            --output dist/vlgen-test
+
+      - name: Smoke test package
+        shell: pwsh
+        run: |
+          & .\dist\vlgen-test\vlgen.exe capabilities --json
+          if ($LASTEXITCODE -ne 0) { throw "vlgen capabilities failed" }
+          & .\dist\vlgen-test\vlgen.exe schema project --json
+          if ($LASTEXITCODE -ne 0) { throw "vlgen schema failed" }
+
+      - name: Add package version metadata
+        shell: pwsh
+        run: |
+          $commit = $env:GITHUB_SHA.Substring(0, 7)
+          $run = $env:GITHUB_RUN_NUMBER
+          Set-Content -Path dist/vlgen-test/BUILD.txt -Value "test-$commit-run-$run"
+
+      - name: Create test archive
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/vlgen-test/* -DestinationPath dist/vlgen-test-$env:GITHUB_SHA.zip
+
+      - name: Upload private test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: vlgen-test-${{ github.sha }}
+          path: dist/vlgen-test-${{ github.sha }}.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Report test package status
+        if: always()
+        shell: pwsh
+        run: |
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## vlgen test package"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ""
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Commit: ``$env:GITHUB_SHA``"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Build: [Run $env:GITHUB_RUN_NUMBER](https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID)"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Practical VisiLogic/PLC test: requires a Windows self-hosted runner with VisiLogic"
