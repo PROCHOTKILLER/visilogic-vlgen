@@ -14,10 +14,10 @@ jobs:
   build-and-test:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: "10.0.x"
           cache: true
@@ -37,10 +37,10 @@ jobs:
     needs: build-and-test
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: "10.0.x"
           cache: true
@@ -49,22 +49,98 @@ jobs:
       - name: Restore
         run: dotnet restore
 
+      # Same publish profile as the release package: self-contained single-file vlgen.exe (win-x86).
       - name: Publish portable x86 package
         shell: pwsh
         run: |
           dotnet publish src/VisiLogicGenerators.Cli/VisiLogicGenerators.Cli.csproj `
             --configuration Release `
-            --runtime win-x86 `
-            --self-contained true `
+            -p:PublishProfile=Portable-x86 `
             --output dist/vlgen-test
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+          if (-not (Test-Path dist/vlgen-test/vlgen.exe)) { throw "vlgen.exe missing in package" }
+          if (-not (Test-Path dist/vlgen-test/templates/models)) { throw "templates/models missing in package" }
 
       - name: Smoke test package
         shell: pwsh
         run: |
-          & .\dist\vlgen-test\vlgen.exe capabilities --json
+          $caps = (& .\dist\vlgen-test\vlgen.exe capabilities --json) -join "`n"
           if ($LASTEXITCODE -ne 0) { throw "vlgen capabilities failed" }
-          & .\dist\vlgen-test\vlgen.exe schema project --json
+          $expected = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $actual = ($caps | ConvertFrom-Json).version
+          if ($actual -ne $expected) { throw "vlgen version $actual, Directory.Build.props $expected" }
+          & .\dist\vlgen-test\vlgen.exe schema project --json | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "vlgen schema failed" }
+          Write-Host "vlgen $actual"
+          exit 0
+
+      # Practical tests on the published package: Jet 4.0 is available on the runner, VisiLogic is not,
+      # so projects are generated with --sign none and checked with verify/inspect (no Build All, no COM signing).
+      - name: Practical tests (generate and verify projects)
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path dist/vlgen-test/vlgen.exe).Path
+          $out = Join-Path $env:RUNNER_TEMP 'vlgen-practical'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $script:failures = [System.Collections.Generic.List[string]]::new()
+
+          function Invoke-VlgenCase {
+            param([string]$Name, [int]$ExpectedExit, [string[]]$Arguments, [string[]]$ExpectedCodes = @())
+            $raw = (& $exe @Arguments --json) -join "`n"
+            $exit = $LASTEXITCODE
+            Set-Content -Path (Join-Path $out "$Name.json") -Value $raw -Encoding utf8
+            $result = $null
+            try { $result = $raw | ConvertFrom-Json } catch { $result = $null }
+            $codes = @($result.issues | ForEach-Object { $_.code })
+            $status = 'OK'
+            if ($exit -ne $ExpectedExit) { $status = "exit $exit, expected $ExpectedExit" }
+            elseif ($null -eq $result) { $status = 'no JSON envelope' }
+            else { foreach ($c in $ExpectedCodes) { if ($codes -notcontains $c) { $status = "missing $c" } } }
+            Write-Host ("{0,-22} {1,-24} [{2}]" -f $Name, $status, (($codes | Sort-Object -Unique) -join ','))
+            if ($status -ne 'OK') { $script:failures.Add("${Name}: $status") }
+          }
+
+          $demo = Join-Path $out 'demo_V350.vlp'
+          Invoke-VlgenCase 'demo-v350' 0 @('project', '--new', 'V350-35-R34', '--manifest', 'examples/demo-zbiornik/manifest-320x240.json', '--output', $demo, '--sign', 'none')
+          Invoke-VlgenCase 'demo-v350-verify' 0 @('verify', 'project', '--file', $demo) @('PRJ100')
+          Invoke-VlgenCase 'demo-v350-vlx-verify' 0 @('verify', 'vlx', '--file', (Join-Path $out 'demo_V350.Symulacja.vlx'))
+          Invoke-VlgenCase 'demo-v350-inspect' 0 @('inspect', '--file', $demo, '--section', 'operands,subroutines')
+
+          $v130 = Join-Path $out 'legacy_V130.vlp'
+          Invoke-VlgenCase 'compact-v130' 0 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/project-legacy-ladder.json', '--output', $v130, '--sign', 'none')
+          Invoke-VlgenCase 'compact-v130-verify' 0 @('verify', 'project', '--file', $v130) @('PRJ100')
+
+          $v280 = Join-Path $out 'legacy_V280.vlp'
+          Invoke-VlgenCase 'legacy-v280' 0 @('project', '--new', 'V280-18-B20', '--manifest', 'examples/project-legacy-ladder.json', '--output', $v280, '--sign', 'none') @('PRJ126')
+          Invoke-VlgenCase 'legacy-v280-verify' 0 @('verify', 'project', '--file', $v280) @('PRJ126', 'PRJ100')
+
+          $hw = Join-Path $out 'hw_V350.vlp'
+          Invoke-VlgenCase 'hardware-v350' 0 @('project', '--new', 'V350-35-R34', '--io', 'V350-35-RA22', '--manifest', 'examples/project-new-hardware.json', '--output', $hw, '--sign', 'none')
+          Invoke-VlgenCase 'hardware-v350-verify' 0 @('verify', 'project', '--file', $hw) @('PRJ100')
+
+          # Negative case: HMI screens and trends are not supported in the Compact family, nothing may be written.
+          $neg = Join-Path $out 'neg_V130.vlp'
+          Invoke-VlgenCase 'negative-v130-hmi' 3 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/demo-zbiornik/manifest-320x240.json', '--output', $neg, '--dry-run') @('PRJ042')
+          if (Test-Path $neg) { $script:failures.Add('negative-v130-hmi: output file was written') }
+
+          $changed = git status --porcelain -- examples
+          if ($changed) { $script:failures.Add("examples changed: $changed") }
+
+          if ($script:failures.Count -gt 0) {
+            $script:failures | ForEach-Object { Write-Host "::error::$_" }
+            exit 1
+          }
+          Write-Host 'All practical tests passed.'
+          exit 0
+
+      - name: Upload practical test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vlgen-practical-${{ github.sha }}
+          path: ${{ runner.temp }}/vlgen-practical/*.json
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Add package version metadata
         shell: pwsh
@@ -79,7 +155,7 @@ jobs:
           Compress-Archive -Path dist/vlgen-test/* -DestinationPath dist/vlgen-test-$env:GITHUB_SHA.zip
 
       - name: Upload private test package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: vlgen-test-${{ github.sha }}
           path: dist/vlgen-test-${{ github.sha }}.zip
@@ -94,4 +170,5 @@ jobs:
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ""
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Commit: ``$env:GITHUB_SHA``"
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Build: [Run $env:GITHUB_RUN_NUMBER](https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID)"
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Practical VisiLogic/PLC test: requires a Windows self-hosted runner with VisiLogic"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Practical tests: project --new (V350, V130, V280, hardware), verify, inspect and a negative PRJ042 case on Jet 4.0, unsigned"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Not covered here: VisiLogic Build All and COM signing (require a Windows self-hosted runner with VisiLogic)"

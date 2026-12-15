@@ -2,7 +2,7 @@
 
 Nie zgłaszaj podatności przez publiczne issues.
 
-Oświadczenie o podatności wyślij przez kontakt dostępny na profilu właściela repozytorium lub użyj funkcji **Private vulnerability reporting** GitHub, gdy jest dostępna.
+Zgłoszenie podatności wyślij przez kontakt dostępny na profilu właściciela repozytorium lub użyj funkcji **Private vulnerability reporting** GitHub, gdy jest dostępna.
 
 Raport powinien zawierać:
 
