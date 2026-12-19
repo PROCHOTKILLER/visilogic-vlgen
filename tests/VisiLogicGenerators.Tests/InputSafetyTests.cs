@@ -171,9 +171,11 @@ public sealed class InputSafetyTests : IDisposable
 
         var ex = Assert.Throws<DefinitionException>(() => ProjectManifest.Parse(json).Resolve(_directory));
 
-        var issue = Assert.Single(ex.Issues);
-        Assert.Equal("subroutines, pozycja 1, file", issue.Location);
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Odrzucony jedyny podprogram zostawia manifest bez sekcji, więc obok błędu ścieżki pojawia się też "pusty manifest".
+        var issue = Assert.Single(ex.Issues, i => i.Location == "subroutines, pozycja 1, file");
         Assert.Contains("UNC", issue.Message, StringComparison.Ordinal);
+        Assert.Contains(ex.Issues, i => i.Location == "manifest");
     }
 
     [Fact]
