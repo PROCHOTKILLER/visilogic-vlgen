@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using VisiLogicGenerators.Core.Common;
 
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
@@ -10,6 +11,12 @@ public static class ModelPackSerializer
 {
     /// <summary>Obsługiwana wersja formatu paczki.</summary>
     public const int CurrentFormatVersion = 1;
+
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Paczki modeli mają po rozpakowaniu najwyżej kilka MB; limit zatrzymuje spreparowany GZip (bomba dekompresyjna),
+    // zanim JsonDocument zbuduje go w pamięci. `model list` wczytuje każdą paczkę z katalogu, więc limit działa i tam.
+    /// <summary>Najwięcej bajtów JSON po rozpakowaniu paczki.</summary>
+    public const long MaxDecompressedBytes = 256L * 1024 * 1024;
 
     private static readonly JsonSerializerOptions SchemaOptions = new()
     {
@@ -70,7 +77,8 @@ public static class ModelPackSerializer
         try
         {
             using var gzip = new GZipStream(source, CompressionMode.Decompress, leaveOpen: true);
-            using var document = JsonDocument.Parse(gzip);
+            using var limited = new LimitedReadStream(gzip, MaxDecompressedBytes, "Paczka modelu");
+            using var document = JsonDocument.Parse(limited);
             return ReadRoot(document.RootElement);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or OverflowException)
@@ -81,7 +89,7 @@ public static class ModelPackSerializer
         }
     }
 
-    /// <summary>Zapisuje paczkę do pliku (przez plik .tmp i <see cref="File.Move(string, string, bool)"/>).</summary>
+    /// <summary>Zapisuje paczkę do pliku (przez losowy plik roboczy i <see cref="File.Move(string, string, bool)"/>).</summary>
     public static void Save(ModelPack pack, string path)
     {
         ArgumentNullException.ThrowIfNull(pack);
@@ -93,10 +101,10 @@ public static class ModelPackSerializer
             Directory.CreateDirectory(directory);
         }
 
-        var tempPath = fullPath + ".tmp";
+        var (stream, tempPath) = TempFiles.CreateSibling(fullPath);
         try
         {
-            using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (stream)
             {
                 Write(pack, stream);
             }
@@ -105,21 +113,7 @@ public static class ModelPackSerializer
         }
         catch
         {
-            try
-            {
-                File.Delete(tempPath);
-            }
-            catch (IOException)
-            {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Nie maskujemy pierwotnego błędu zapisu.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Brak uprawnień do usunięcia pliku tymczasowego nie zastępuje pierwotnego błędu.
-            }
-
+            TempFiles.TryDelete(tempPath);
             throw;
         }
     }

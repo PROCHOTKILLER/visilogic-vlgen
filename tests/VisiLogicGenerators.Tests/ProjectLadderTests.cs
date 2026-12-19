@@ -415,7 +415,7 @@ public sealed class ProjectLadderTests
     {
         SnapshotElement[] compareRung =
         [
-            new SnapshotElement(100, 10, 300, 0, 4, 13, 1, 0),
+            new SnapshotElement(100, 10, (int)VlxOpcode.CompareLt, 0, 4, 13, 1, 0),
             new SnapshotElement(101, 10, 100, 13, 4, 61, 1, 3),
             new SnapshotElement(102, 10, 204, 74, 4, 6, 1, 0),
         ];

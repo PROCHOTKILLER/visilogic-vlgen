@@ -40,7 +40,7 @@ public static class VlxGeometry
         >= (int)VlxOpcode.ContactNo and <= (int)VlxOpcode.ContactFalling => ContactWidth,
         >= (int)VlxOpcode.CoilDirect and <= (int)VlxOpcode.CoilToggle => CoilWidth,
         (int)VlxOpcode.Linearize => LinearizeWidth,
-        >= (int)VlxOpcode.CompareLt and <= (int)VlxOpcode.CompareNe => BlockWidth,
+        >= VlxCompareRange.FirstCompare and <= VlxCompareRange.LastCompare => BlockWidth,
         >= (int)VlxOpcode.MathSub and <= (int)VlxOpcode.MathMod => BlockWidth,
         (int)VlxOpcode.CallSub => CallWidth,
         (int)VlxOpcode.Store or (int)VlxOpcode.Inc or (int)VlxOpcode.Dec => BlockWidth,
@@ -89,7 +89,7 @@ public static class VlxGeometry
         >= (int)VlxOpcode.ContactNo and <= (int)VlxOpcode.ContactFalling => 7,
         >= (int)VlxOpcode.CoilDirect and <= (int)VlxOpcode.CoilToggle => 7,
         (int)VlxOpcode.Store or (int)VlxOpcode.Inc or (int)VlxOpcode.Dec or (int)VlxOpcode.CallSub => 7,
-        >= (int)VlxOpcode.CompareLt and <= (int)VlxOpcode.CompareNe => 10,
+        >= VlxCompareRange.FirstCompare and <= VlxCompareRange.LastCompare => 10,
         _ => 14,
     };
 

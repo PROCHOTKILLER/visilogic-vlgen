@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using VisiLogicGenerators.Core.Common;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
 
@@ -24,17 +25,26 @@ public static class ProjectArchive
             Directory.CreateDirectory(directory);
         }
 
-        var tempPath = fullOutput + ".tmp";
+        var (target, tempPath) = TempFiles.CreateSibling(fullOutput);
         try
         {
+            using (target)
             using (var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             using (var input = new ZipArchive(source, ZipArchiveMode.Read))
-            using (var target = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
             using (var output = new ZipArchive(target, ZipArchiveMode.Create))
             {
+                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+                // Projekt VisiLogic ma kilka wpisów; tysiące wpisów albo gigabajty po rozpakowaniu to archiwum spreparowane
+                // (bomba ZIP), które zapełniłoby dysk przy przepakowaniu.
+                if (input.Entries.Count > MaxArchiveEntries)
+                {
+                    throw new InvalidDataException($"Archiwum źródłowe ma {input.Entries.Count} wpisów; dozwolone jest najwyżej {MaxArchiveEntries}.");
+                }
+
                 var databaseEntry = VisiLogicContainer.SelectEntryName(input.Entries.Select(e => e.FullName), VisiLogicFileKind.Project)
                     ?? throw new InvalidDataException("Archiwum źródłowe nie zawiera bazy .udb (oczekiwano wpisu w katalogu głównym).");
 
+                var budget = MaxArchiveCopiedBytes;
                 foreach (var entry in input.Entries)
                 {
                     var created = output.CreateEntry(entry.FullName, CompressionLevel.Optimal);
@@ -53,7 +63,7 @@ public static class ProjectArchive
                     else
                     {
                         using var content = entry.Open();
-                        CopyLimited(content, destination, entry.FullName);
+                        budget -= CopyLimited(content, destination, entry.FullName, budget);
                     }
                 }
             }
@@ -62,10 +72,16 @@ public static class ProjectArchive
         }
         catch
         {
-            TryDelete(tempPath);
+            TempFiles.TryDelete(tempPath);
             throw;
         }
     }
+
+    /// <summary>Najwięcej wpisów archiwum źródłowego przyjmowanych przy przepakowaniu.</summary>
+    public const int MaxArchiveEntries = 1024;
+
+    /// <summary>Najwięcej bajtów po rozpakowaniu, łącznie dla wpisów przenoszonych ze źródła (bez podmienianej bazy).</summary>
+    public const long MaxArchiveCopiedBytes = 1024L * 1024 * 1024;
 
     // [INTENCJA I POWÓD DZIAŁANIA]
     // Projekt zbudowany od zera nie ma archiwum źródłowego do skopiowania: powstaje ZIP z jednym wpisem bazy.
@@ -85,10 +101,10 @@ public static class ProjectArchive
             Directory.CreateDirectory(directory);
         }
 
-        var tempPath = fullOutput + ".tmp";
+        var (target, tempPath) = TempFiles.CreateSibling(fullOutput);
         try
         {
-            using (var target = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (target)
             using (var output = new ZipArchive(target, ZipArchiveMode.Create))
             {
                 var created = output.CreateEntry(entryName, CompressionLevel.Optimal);
@@ -101,45 +117,33 @@ public static class ProjectArchive
         }
         catch
         {
-            TryDelete(tempPath);
+            TempFiles.TryDelete(tempPath);
             throw;
         }
     }
 
     // [OPTYMALIZACJA WYDAJNOŚCI (PERFORMANCE)]
     // Kopiowanie strumieniowe z limitem liczonym w trakcie (nagłówek ZIP może kłamać o rozmiarze).
-    private static void CopyLimited(Stream source, Stream destination, string name)
+    // Limit wpisu to mniejsza z wartości: limit pojedynczej bazy i pozostały budżet całego archiwum.
+    private static long CopyLimited(Stream source, Stream destination, string name, long budget)
     {
+        var limit = Math.Min(HmiVldArchive.MaxDatabaseBytes, budget);
         var copied = 0L;
         var buffer = new byte[81920];
         int read;
         while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
         {
             copied += read;
-            if (copied > HmiVldArchive.MaxDatabaseBytes)
+            if (copied > limit)
             {
-                throw new InvalidDataException($"Wpis archiwum '{name}' przekracza dozwolone {HmiVldArchive.MaxDatabaseBytes} bajtów.");
+                throw new InvalidDataException(limit < HmiVldArchive.MaxDatabaseBytes
+                    ? $"Wpisy archiwum źródłowego przekraczają łącznie dozwolone {MaxArchiveCopiedBytes} bajtów po rozpakowaniu (przerwano na '{name}')."
+                    : $"Wpis archiwum '{name}' przekracza dozwolone {HmiVldArchive.MaxDatabaseBytes} bajtów.");
             }
 
             destination.Write(buffer, 0, read);
         }
-    }
 
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (IOException)
-        {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Nie maskujemy pierwotnego błędu: zablokowanego pliku tymczasowego nie da się teraz usunąć.
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Brak uprawnień do usunięcia pliku tymczasowego nie może zastąpić pierwotnego błędu.
-        }
+        return copied;
     }
 }

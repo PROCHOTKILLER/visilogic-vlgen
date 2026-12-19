@@ -33,6 +33,9 @@ public static class HmiPropertyBag
         }
     }
 
+    // [OSTRZEŻENIA I KONSEKWENCJE]
+    // Rekordy drawingtext_* opisują wygląd elementu w edytorze i natywnie VisiLogic zapisuje w nich stan 0 (txt_1)
+    // z CRC czcionki elementu; do 2.0.0-beta.12 trafiał tu stan 1.
     /// <summary>Property bag dwustanowego tekstu: stan 0 (<paramref name="textOff"/>) i stan 1 (<paramref name="textOn"/>).</summary>
     public static byte[] BuildBinaryText(
         string textOff, int foreOff, int backOff, string textOn, int foreOn, int backOn, int fontNumber = HmiCodes.DefaultFont)
@@ -42,10 +45,10 @@ public static class HmiPropertyBag
 
         BagEntry[] properties =
         [
-            Text("drawingtext_txt", 0x73AD6DA4u, textOn),
+            Text("drawingtext_txt", 0x73AD6DA4u, textOff),
             Number("drawingtext_fontnumber", 0x7E9CEA42u, fontNumber),
-            Number("drawingtext_colorfore", 0x58417851u, foreOn),
-            Number("drawingtext_colorback", 0x60435A5Fu, backOn),
+            Number("drawingtext_colorfore", 0x58417851u, foreOff),
+            Number("drawingtext_colorback", 0x60435A5Fu, backOff),
             Number("listcount", 0x9A215B1Eu, 2),
             Text("txt_1", 0xD74BDC30u, textOff),
             Number("colorfore_1", 0xE7073473u, foreOff),

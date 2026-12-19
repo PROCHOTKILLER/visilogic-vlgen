@@ -2,7 +2,7 @@
 
   <!-- Wspólne ustawienia wszystkich projektów rozwiązania. Wersję podnosimy tylko tutaj. -->
   <PropertyGroup>
-    <Version>2.0.0-beta.12</Version>
+    <Version>2.0.0-beta.13</Version>
     <Product>VisiLogic Element Generators</Product>
     <Company>wiking.tech</Company>
     <LangVersion>latest</LangVersion>
@@ -16,6 +16,13 @@
          nie blokował builda bez zmiany kodu; każde takie ostrzeżenie wymaga reakcji (aktualizacja pakietu). -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!-- Wydanie (Release): ścieżki źródeł w PDB i w vlgen.exe zaczynają się od /_/ zamiast katalogu stacji budującej,
+       więc publiczna paczka nie ujawnia nazw katalogów użytkownika. Debug zostaje bez mapowania (wygodne debugowanie w VS). -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
   </PropertyGroup>
 
 </Project>
