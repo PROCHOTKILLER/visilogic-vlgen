@@ -47,12 +47,58 @@ public sealed class HmiDisplayTests
         var properties = HmiPropertyBag.Parse(bag);
         Assert.Equal(18, properties.Count);
         Assert.Equal("storagelibnum", properties[^1].Name);
-        Assert.Equal("PRACA", properties[0].TextValue);
+        Assert.Equal("STOP", properties[0].TextValue);
         Assert.Equal<int?>(HmiColors.Black, properties.Single(p => p.Name == "colorfore_1").IntValue);
 
         var lastStart = bag.Length - (12 + (2 * "storagelibnum".Length) + 4);
         lastStart -= lastStart % 4;
         Assert.Equal(8 - lastStart, BinaryPrimitives.ReadInt32LittleEndian(bag.AsSpan(lastStart + 8)));
+    }
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Wartości natywnego binarytext z projektu VisiLogic (124 pola): CRC czcionki zamiast 0, Flat3D 0,
+    // ColorForeTouch 98, kolory kolumn i drawingtext_* = stan 0. FontNumber 0 / Flat3D 3 dawały niewidoczny napis.
+    [Fact]
+    public void BinaryText_WritesNativeFontFlat3DTouchColorsAndState0()
+    {
+        const string json = """
+            {"displays":[{"name":"1_Stan","elements":[
+              {"type":"binarytext","x":10,"y":10,"width":150,"height":20,"operand":598,
+               "textOff":"Tylko alarm","textOn":"Pauza","colorOn":"Black","backgroundOn":"ButtonGreen","font":"Medium"}]}]}
+            """;
+
+        var spec = HmiDisplayDefinition.Parse(json).Resolve().Single().Elements.Single();
+
+        Assert.Equal(HmiFonts.Medium, spec.FontNumber);
+        Assert.Equal(0, spec.Flat3D);
+        Assert.Equal(HmiColors.Navy, spec.ColorFore);
+        Assert.Equal(HmiColors.LightSteelBlue, spec.ColorBack);
+        Assert.Equal(HmiColors.Navy, spec.ColorForeTouch);
+        Assert.Equal(HmiColors.LightSteelBlue, spec.ColorBackTouch);
+
+        var bag = HmiPropertyBag.Parse(spec.Binary!).ToDictionary(p => p.Name);
+        Assert.Equal("Tylko alarm", bag["drawingtext_txt"].TextValue);
+        Assert.Equal<int?>(HmiFonts.Medium, bag["drawingtext_fontnumber"].IntValue);
+        Assert.Equal<int?>(HmiColors.Navy, bag["drawingtext_colorfore"].IntValue);
+        Assert.Equal<int?>(HmiColors.LightSteelBlue, bag["drawingtext_colorback"].IntValue);
+        Assert.Equal<int?>(HmiColors.Black, bag["colorfore_2"].IntValue);
+        Assert.Equal<int?>(HmiColors.ButtonGreen, bag["colorback_2"].IntValue);
+    }
+
+    [Fact]
+    public void BinaryText_DefaultFontIsSmallAndFrameColorsAreRejected()
+    {
+        const string ok = """
+            {"displays":[{"name":"1_Stan","elements":[{"type":"binarytext","x":0,"y":0,"width":100,"height":20,"operand":1,"textOff":"A","textOn":"B"}]}]}
+            """;
+        const string frame = """
+            {"displays":[{"name":"1_Stan","elements":[{"type":"binarytext","x":0,"y":0,"width":100,"height":20,"operand":1,"color":"Black"}]}]}
+            """;
+
+        var spec = HmiDisplayDefinition.Parse(ok).Resolve().Single().Elements.Single();
+
+        Assert.Equal(HmiFonts.Small, spec.FontNumber);
+        Assert.Throws<DefinitionException>(() => HmiDisplayDefinition.Parse(frame).Resolve());
     }
 
     [Fact]

@@ -23,6 +23,9 @@ public static class HmiColors
     public const int SteelBlue = 74;
     public const int ButtonRed = 96;
     public const int ButtonGreen = 97;
+
+    /// <summary>Granatowy (RGB 0,0,207 w HMI_Palettes); natywny kolor tekstu binarytext i ColorForeTouch.</summary>
+    public const int Navy = 98;
     public const int Olive = 99;
     public const int Silver = 100;
     public const int DarkGray = 102;
@@ -47,6 +50,7 @@ public static class HmiColors
         ["SteelBlue"] = SteelBlue,
         ["ButtonRed"] = ButtonRed,
         ["ButtonGreen"] = ButtonGreen,
+        ["Navy"] = Navy,
         ["Olive"] = Olive,
         ["Silver"] = Silver,
         ["LightGray"] = Silver,
@@ -412,8 +416,13 @@ public static class HmiElements
     public static HmiElementSpec Trend(int x, int y, int w, int h, int address, string? text) =>
         Variable(x, y, w, h, address, HmiCodes.VarTrend, HmiBagKind.Trend, text ?? "Trend Status", HmiColors.Black, HmiColors.ButtonBlue, 1, 0);
 
+    // [OSTRZEŻENIA I KONSEKWENCJE]
+    // Wartości natywnego elementu VisiLogic: FontNumber = CRC czcionki (0 = brak czcionki, napis niewidoczny na panelu),
+    // Flat3D 0, kolory kolumn = stan 0, ColorForeTouch 98 / ColorBackTouch 103. Do 2.0.0-beta.12 zapisywano
+    // FontNumber 0 i Flat3D 3, co przechodziło Build All, ale nie wyświetlało tekstu.
+    /// <summary>Tekst dwustanowy; <paramref name="foreOff"/> i <paramref name="backOff"/> to kolory stanu 0 (kolumny elementu).</summary>
     public static HmiElementSpec BinaryText(
-        int x, int y, int w, int h, int operandType, int address, byte[] bag, int fore, int back, IReadOnlyList<string> texts) => new()
+        int x, int y, int w, int h, int operandType, int address, byte[] bag, int foreOff, int backOff, int font, IReadOnlyList<string> texts) => new()
     {
         Type = HmiCodes.Variable,
         VarType = HmiCodes.VarBinaryText,
@@ -422,11 +431,13 @@ public static class HmiElements
         Dx = w,
         Dy = h,
         Text = $"Var {address}",
-        ColorFore = fore,
-        ColorBack = back,
-        Flat3D = 3,
+        ColorFore = foreOff,
+        ColorBack = backOff,
+        ColorForeTouch = HmiColors.Navy,
+        ColorBackTouch = HmiColors.LightSteelBlue,
+        Flat3D = 0,
         HatchStyle = HmiCodes.VariableHatch,
-        FontNumber = 0,
+        FontNumber = font,
         DescriptionFontNumber = HmiCodes.DefaultFont,
         DefaultDisplay = 2,
         StrStorageOprndAddr = -1,
@@ -435,7 +446,7 @@ public static class HmiElements
         VarOprndAddr = address,
         Binary = bag,
         FitTexts = texts,
-        FitFont = HmiCodes.DefaultFont,
+        FitFont = font,
         Operands = [new HmiOperandLink(operandType, address, 1)],
     };
 

@@ -5,7 +5,7 @@ using VisiLogicGenerators.Core.Common;
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
 /// <summary>Element ekranu w pliku JSON; znaczenie pól zależy od <c>type</c>.</summary>
-[Description("Element ekranu HMI; znaczenie pól zależy od 'type'. Kolor to nazwa (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) albo indeks palety -1..255.")]
+[Description("Element ekranu HMI; znaczenie pól zależy od 'type'. Kolor to nazwa (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) albo indeks palety -1..255.")]
 public sealed class HmiElementDefinition
 {
     /// <summary>rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.</summary>
@@ -28,11 +28,11 @@ public sealed class HmiElementDefinition
     public string? Text { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Kolor tekstu lub linii. Domyślnie: label Black, button White, numeric White, line Black, binarytext (ramka) Black.")]
+    [Description("Kolor tekstu lub linii. Domyślnie: label Black, button White, numeric White, line Black; binarytext nie używa (kolory w colorOff/colorOn).")]
     public string? Color { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Kolor tła. Domyślnie: label LightSteelBlue, button ButtonBlue, numeric Black, binarytext (ramka) LightSteelBlue.")]
+    [Description("Kolor tła. Domyślnie: label LightSteelBlue, button ButtonBlue, numeric Black; binarytext nie używa (kolory w backgroundOff/backgroundOn).")]
     public string? Background { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
@@ -57,7 +57,7 @@ public sealed class HmiElementDefinition
 
     /// <summary>Nazwa czcionki (Small, Medium, MediumBold, Large, XLarge, ArialSmall, ArialLarge) albo jej numer z tblFonts.</summary>
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Czcionka (label, button, numeric): Small (domyślnie; komórka 13 px, 6 px na znak), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) albo numer z tblFonts szablonu.")]
+    [Description("Czcionka (label, button, numeric, binarytext): Small (domyślnie; komórka 13 px, 6 px na znak), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) albo numer z tblFonts szablonu.")]
     public string? Font { get; set; }
 
     /// <summary>Format zmiennej liczbowej w notacji VisiLogic, np. <c>9999</c> albo <c>999.9</c>.</summary>
@@ -75,19 +75,19 @@ public sealed class HmiElementDefinition
     public string? TextOn { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("binarytext: kolor tekstu przy wartości 0; domyślnie Black.")]
+    [Description("binarytext: kolor tekstu przy wartości 0 (także kolor elementu w edytorze); domyślnie Navy (98).")]
     public string? ColorOff { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("binarytext: kolor tła przy wartości 0; domyślnie Silver.")]
+    [Description("binarytext: kolor tła przy wartości 0 (także kolor elementu w edytorze); domyślnie LightSteelBlue (103).")]
     public string? BackgroundOff { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("binarytext: kolor tekstu przy wartości 1; domyślnie White.")]
+    [Description("binarytext: kolor tekstu przy wartości 1; domyślnie Navy (98).")]
     public string? ColorOn { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("binarytext: kolor tła przy wartości 1; domyślnie ButtonGreen.")]
+    [Description("binarytext: kolor tła przy wartości 1; domyślnie LightSteelBlue (103).")]
     public string? BackgroundOn { get; set; }
 
     /// <summary>Nazwa trendu z sekcji <c>trends</c> manifestu; czytana tylko przez <c>vlgen project</c>.</summary>
@@ -304,21 +304,31 @@ public sealed class HmiDisplayDefinition
         }
     }
 
+    // [ARCHITEKTURA I ADR]
+    // Domyślne kolory obu stanów to neutralne 98/103 (granatowy tekst na tle panelu; decyzja użytkownika 19.12.2026).
+    // Wyróżnienie stanu (np. 7/97 dla „aktywne”) podaje się jawnie w colorOn/backgroundOn albo colorOff/backgroundOff.
+    // Kolory kolumn elementu są kolorami stanu 0, więc pola color/background nie mają tu znaczenia i są odrzucane.
     private static HmiElementSpec? ResolveBinaryText(HmiElementDefinition d, int x, int y, int w, int h, string place, DefinitionErrors errors)
     {
         var operand = Operand(d, place, errors, required: true);
-        var off = Colors(d.ColorOff, HmiColors.Black, d.BackgroundOff, HmiColors.Silver, place, errors);
-        var on = Colors(d.ColorOn, HmiColors.White, d.BackgroundOn, HmiColors.ButtonGreen, place, errors);
-        var frame = Colors(d.Color, HmiColors.Black, d.Background, HmiColors.LightSteelBlue, place, errors);
-        if (operand is null || off is null || on is null || frame is null)
+        var off = Colors(d.ColorOff, HmiColors.Navy, d.BackgroundOff, HmiColors.LightSteelBlue, place, errors);
+        var on = Colors(d.ColorOn, HmiColors.Navy, d.BackgroundOn, HmiColors.LightSteelBlue, place, errors);
+        var font = Font(d, place, errors);
+        if (d.Color is not null || d.Background is not null)
+        {
+            errors.Add(place, "binarytext: pola 'color' i 'background' nie są używane (kolory elementu = stan 0); użyj colorOff/backgroundOff i colorOn/backgroundOn");
+            return null;
+        }
+
+        if (operand is null || off is null || on is null || font is null)
         {
             return null;
         }
 
         var textOff = d.TextOff ?? string.Empty;
         var textOn = d.TextOn ?? string.Empty;
-        var bag = HmiPropertyBag.BuildBinaryText(textOff, off.Value.Fore, off.Value.Back, textOn, on.Value.Fore, on.Value.Back);
-        return HmiElements.BinaryText(x, y, w, h, operand.Value.Type, operand.Value.Address, bag, frame.Value.Fore, frame.Value.Back, [textOff, textOn]);
+        var bag = HmiPropertyBag.BuildBinaryText(textOff, off.Value.Fore, off.Value.Back, textOn, on.Value.Fore, on.Value.Back, font.Value);
+        return HmiElements.BinaryText(x, y, w, h, operand.Value.Type, operand.Value.Address, bag, off.Value.Fore, off.Value.Back, font.Value, [textOff, textOn]);
     }
 
     private static int? Font(HmiElementDefinition d, string place, DefinitionErrors errors)

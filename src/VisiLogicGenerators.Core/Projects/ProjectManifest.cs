@@ -29,7 +29,7 @@ public sealed class ProjectOperandDefinition
 [Description("Nowy podprogram: dokładnie jedno z pól file (ścieżka względem katalogu manifestu) albo definition (jak plik wejściowy polecenia subroutine).")]
 public sealed class ProjectSubroutineEntry
 {
-    [Description("Ścieżka pliku JSON z definicją podprogramu, względna do katalogu manifestu.")]
+    [Description("Ścieżka pliku JSON z definicją podprogramu, względna do katalogu manifestu (dozwolone ..\\) albo bezwzględna lokalna z literą dysku; ścieżki sieciowe (\\\\host\\udział, //host) i urządzeń (\\\\?\\, \\\\.\\, CON, NUL, COM1...) są odrzucane.")]
     public string? File { get; set; }
 
     [Description("Definicja podprogramu wbudowana w manifest.")]
@@ -54,7 +54,7 @@ public sealed class ProjectAppendEntry
 [Description("Ekrany HMI: dokładnie jedno z pól file (ścieżka względna do katalogu manifestu) albo definition (jak plik wejściowy polecenia display).")]
 public sealed class ProjectDisplaysEntry
 {
-    [Description("Ścieżka pliku JSON z ekranami, względna do katalogu manifestu.")]
+    [Description("Ścieżka pliku JSON z ekranami, względna do katalogu manifestu (dozwolone ..\\) albo bezwzględna lokalna z literą dysku; ścieżki sieciowe (\\\\host\\udział, //host) i urządzeń (\\\\?\\, \\\\.\\, CON, NUL, COM1...) są odrzucane.")]
     public string? File { get; set; }
 
     [Description("Definicja ekranów wbudowana w manifest.")]
@@ -65,7 +65,7 @@ public sealed class ProjectDisplaysEntry
 [Description("Data Tables: dokładnie jedno z pól file (ścieżka względna do katalogu manifestu) albo definition (jak plik wejściowy polecenia datatable). Wynik trafia do osobnego pliku XML do importu w VisiLogic.")]
 public sealed class ProjectDataTablesEntry
 {
-    [Description("Ścieżka pliku JSON z tabelami, względna do katalogu manifestu.")]
+    [Description("Ścieżka pliku JSON z tabelami, względna do katalogu manifestu (dozwolone ..\\) albo bezwzględna lokalna z literą dysku; ścieżki sieciowe (\\\\host\\udział, //host) i urządzeń (\\\\?\\, \\\\.\\, CON, NUL, COM1...) są odrzucane.")]
     public string? File { get; set; }
 
     [Description("Definicja tabel wbudowana w manifest.")]
@@ -340,7 +340,11 @@ public sealed class ProjectManifest
         return new ResolvedProjectManifest(operands, subroutines, append, displays, trends, dataTables, limit, ladder, hardware);
     }
 
-    private static string FullPath(string baseDirectory, string file) => Path.GetFullPath(Path.Combine(baseDirectory, file));
+    // [OSTRZEŻENIA I KONSEKWENCJE]
+    // Ścieżki sieciowe i urządzeń są odrzucane przed otwarciem pliku (także w --dry-run); DefinitionException
+    // z lokalizacją "file" łapie wywołujący i przenosi przez Merge do wspólnej listy z prefiksem sekcji.
+    private static string FullPath(string baseDirectory, string file) =>
+        InputFilePaths.ResolveRelative(baseDirectory, file, "file");
 
     // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
     // Błędy zagnieżdżonych definicji (podprogram, ekrany, tabele) są przenoszone do wspólnej listy z prefiksem sekcji,

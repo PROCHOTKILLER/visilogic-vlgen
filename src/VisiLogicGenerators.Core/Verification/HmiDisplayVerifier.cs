@@ -75,7 +75,10 @@ public static class HmiDisplayVerifier
             {
                 // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
                 // Schemat bazy zależy od wersji VisiLogic; brak tabeli lub kolumny nie powinien kończyć się wyjątkiem.
-                report.Warning("VLD004", $"Nie udało się odczytać bazy ekranów (schemat?): {ex.Message}");
+                // [OSTRZEŻENIA I KONSEKWENCJE]
+                // To błąd, nie ostrzeżenie: żadna kontrola ekranów się nie wykonała, więc raport bez błędów
+                // (kod wyjścia 0) fałszywie potwierdzałby poprawność pliku, którego nie udało się odczytać.
+                report.Error("VLD004", $"Nie udało się odczytać bazy ekranów (schemat?): {ex.Message}");
                 return report;
             }
         }

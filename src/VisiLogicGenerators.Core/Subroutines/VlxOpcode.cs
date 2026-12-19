@@ -17,12 +17,15 @@ public enum VlxOpcode
     CoilReset = 207,
     CoilToggle = 212,
 
-    CompareLt = 300,
-    CompareGt = 301,
+    // [OSTRZEŻENIA I KONSEKWENCJE]
+    // Kolejność kodów 300..305 wg VisiLogic: GT, GE, EQ, NE, LE, LT (do 2.0.0-beta.12 błędnie LT, GT, EQ, LE, GE, NE).
+    // Pierwszy i ostatni kod zakresu to CompareGt i CompareLt; sprawdzenia rodziny używają FirstCompare/LastCompare.
+    CompareGt = 300,
+    CompareGe = 301,
     CompareEq = 302,
-    CompareLe = 303,
-    CompareGe = 304,
-    CompareNe = 305,
+    CompareNe = 303,
+    CompareLe = 304,
+    CompareLt = 305,
 
     MathSub = 400,
     MathDiv = 401,
@@ -36,6 +39,15 @@ public enum VlxOpcode
     Linearize = 1300,
     Inc = 1500,
     Dec = 1501,
+}
+
+/// <summary>Granice zakresu kodów porównań (300..305).</summary>
+public static class VlxCompareRange
+{
+    public const int FirstCompare = (int)VlxOpcode.CompareGt;
+    public const int LastCompare = (int)VlxOpcode.CompareLt;
+
+    public static bool Contains(int code) => code is >= FirstCompare and <= LastCompare;
 }
 
 /// <summary>Kody typów operandów (<c>Elmnt_Oprnd_Type</c>, <c>OprndType</c>) używane przez generator podprogramów.</summary>

@@ -16,7 +16,7 @@ Every generator has a matching `verify` command, and `inspect` reads an existing
 
 | Branch | Content |
 | :--- | :--- |
-| `main` | Accepted release (currently `2.0.0-beta.10`) |
+| `main` | Accepted release (currently `2.0.0-beta.12`) |
 | `test` | Working version; changes land here first |
 | `legacy` | Previous PowerShell generators (`v1.0.0`), no longer developed |
 
