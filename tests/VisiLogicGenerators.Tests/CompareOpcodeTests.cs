@@ -34,8 +34,8 @@ public sealed class CompareOpcodeTests
     [InlineData("lt", 305)]
     public void SubroutineCompare_WritesVisiLogicCode(string kind, int code)
     {
-        var json = $$"""
-            {"name":"CMP","rungs":[{"elements":[{"type":"compare","kind":"{{kind}}","left":"MI 1","right":"2"}],
+        var json = $$$"""
+            {"name":"CMP","rungs":[{"elements":[{"type":"compare","kind":"{{{kind}}}","left":"MI 1","right":"2"}],
               "output":{"type":"coil","kind":"direct","operand":"MB 1"}}]}
             """;
 
