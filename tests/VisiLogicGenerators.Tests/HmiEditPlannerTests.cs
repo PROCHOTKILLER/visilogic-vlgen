@@ -259,9 +259,12 @@ public sealed class HmiEditPlannerTests
     [Fact]
     public void Plan_RebindTouchToAddressUsedOnOtherDisplay_IsAllowed()
     {
-        var plan = Plan("""{"op":"rebind","element":17,"expect":{"type":"button"},"purpose":"touch","operand":"MB 7"}""");
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // MB 12 to dotyk elementu 17 na ekranie 1; element 13 leży na ekranie 2, więc to nie jest kolizja.
+        var plan = Plan("""{"op":"rebind","element":13,"expect":{"type":"button"},"purpose":"touch","operand":"MB 12"}""");
 
         Assert.False(Has(plan, ProjectIssueCodes.HmiTouchCollision));
+        Assert.Equal(12, Int(UpdateOf(plan, 13), "TouchOprndAddr"));
     }
 
     [Fact]
@@ -348,13 +351,15 @@ public sealed class HmiEditPlannerTests
     [Fact]
     public void Plan_StyleColorsOnLabel_SetsForeAndBack()
     {
-        var plan = Plan("""{"op":"style","element":12,"expect":{"type":"label"},"color":"Red","background":"Black"}""");
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Migawka ma ColorFore 0 (= Red), więc test używa koloru różnego od stanu wyjściowego.
+        var plan = Plan("""{"op":"style","element":12,"expect":{"type":"label"},"color":"White","background":"Black"}""");
 
         Assert.False(plan.HasErrors);
         var update = UpdateOf(plan, 12);
-        Assert.True(HmiColors.TryParse("Red", out var red));
+        Assert.True(HmiColors.TryParse("White", out var white));
         Assert.True(HmiColors.TryParse("Black", out var black));
-        Assert.Equal(red, Int(update, "ColorFore"));
+        Assert.Equal(white, Int(update, "ColorFore"));
         Assert.Equal(black, Int(update, "ColorBack"));
     }
 
