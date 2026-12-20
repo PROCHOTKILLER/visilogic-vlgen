@@ -19,7 +19,7 @@ public sealed class RungExpectTests
 
     private static ProjectSnapshot Snapshot(int contactAddress = 20) => new()
     {
-        WrittenOperands = [(1, 22)],
+        WrittenOperands = new HashSet<(int Type, int Address)> { (1, 22) },
         MaxStripId = 100,
         MaxElementId = 500,
         MaxRiseFallId = 10,
