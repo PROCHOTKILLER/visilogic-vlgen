@@ -155,6 +155,38 @@ public static class ProjectIssueCodes
     /// </summary>
     public const string HardwareIoConflict = "PRJ070";
 
+    // Edycja istniejących ekranów HMI (displays.operations).
+
+    /// <summary>Błąd: ekran albo element HMI wskazany operacją nie istnieje w projekcie (lub jest niejednoznaczny).</summary>
+    public const string HmiTargetNotFound = "PRJ071";
+
+    /// <summary>Błąd: wartość z pola 'expect' operacji HMI różni się od stanu projektu; plan przerwany, nic nie zapisano.</summary>
+    public const string HmiExpectMismatch = "PRJ072";
+
+    /// <summary>Błąd: operacja HMI nie jest obsługiwana dla tego typu elementu albo ma niedozwoloną kombinację pól.</summary>
+    public const string HmiOperationUnsupported = "PRJ073";
+
+    /// <summary>Błąd: dwa elementy tego samego ekranu miałyby ten sam operand dotyku.</summary>
+    public const string HmiTouchCollision = "PRJ074";
+
+    /// <summary>Błąd: prostokąt elementu po operacji nie mieści się na ekranie panelu.</summary>
+    public const string HmiGeometryOutOfScreen = "PRJ075";
+
+    /// <summary>Błąd: projekt nie ma wolnego slotu DLU (TopicType -1, InUse False) potrzebnego do usunięcia elementu.</summary>
+    public const string HmiNoFreeDluSlot = "PRJ076";
+
+    /// <summary>Błąd: nowa nazwa ekranu jest pusta, zbyt długa, zawiera znaki sterujące albo powtarza nazwę innego ekranu.</summary>
+    public const string HmiDisplayNameInvalid = "PRJ077";
+
+    /// <summary>Błąd: operacja dotyczy elementu usuniętego wcześniejszą operacją manifestu.</summary>
+    public const string HmiElementRemoved = "PRJ078";
+
+    /// <summary>Błąd: alias klona jest nieznany (użyty przed klonowaniem) albo powtórzony.</summary>
+    public const string HmiAliasInvalid = "PRJ079";
+
+    /// <summary>Błąd: property bag elementu nie przechodzi kontroli (round-trip, brak klucza, zły typ wartości albo niezgodny odczyt po zmianie).</summary>
+    public const string HmiBagMismatch = "PRJ080";
+
     // Weryfikator projektu.
     public const string VerifySummary = "PRJ100";
     public const string VerifyNotZip = "PRJ101";

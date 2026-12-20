@@ -83,7 +83,8 @@ internal static class ProjectDb
 public static class ProjectSnapshotReader
 {
     /// <param name="includeLadder">Czy wczytać szczeble, elementy, powiązania i zbocza (potrzebne tylko sekcji <c>ladder</c> manifestu).</param>
-    public static ProjectSnapshot Read(VisiLogicDatabaseOptions database, string udbPath, bool includeLadder = true)
+    /// <param name="includeHmi">Czy wczytać elementy ekranów HMI z property bagami i operandami (potrzebne tylko operacjom <c>displays.operations</c>).</param>
+    public static ProjectSnapshot Read(VisiLogicDatabaseOptions database, string udbPath, bool includeLadder = true, bool includeHmi = false)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentException.ThrowIfNullOrWhiteSpace(udbPath);
@@ -266,8 +267,55 @@ public static class ProjectSnapshotReader
                 optional: true)
             : [];
 
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Elementy HMI czytane są tylko wtedy, gdy schemat ma wszystkie potrzebne kolumny; w przeciwnym razie listy zostają puste,
+        // a planer zgłasza PRJ042 na podstawie profilu (zapytanie o brakującą kolumnę nie przerywa odczytu snapshotu).
+        var readHmi = includeHmi && ProjectHmiEditSchema.IsSupported(profile);
+        var hmiElements = readHmi
+            ? ProjectDb.Query(
+                connection,
+                "SELECT [ID], [DisplayID], [GUID], [Type], [VarType], [Xs], [Ys], [Dx], [Dy], [Text], [FontNumber], [ColorFore], [ColorBack], " +
+                "[ColorForeTouch], [ColorBackTouch], [Flat3D], [TouchOprndAddr], [VisibleOpAddr], [VarOprndType], [VarOprndAddr], [Binary] " +
+                "FROM HMI_Elements ORDER BY [DisplayID], [ID]",
+                r => new SnapshotHmiElement(
+                    ProjectDb.ToInt(r[0]),
+                    ProjectDb.ToInt(r[1]),
+                    ProjectDb.ToInt(r[2]),
+                    ProjectDb.ToInt(r[3]),
+                    ProjectDb.ToInt(r[4]),
+                    ProjectDb.ToInt(r[5]),
+                    ProjectDb.ToInt(r[6]),
+                    ProjectDb.ToInt(r[7]),
+                    ProjectDb.ToInt(r[8]),
+                    ProjectDb.ToText(r[9]),
+                    ProjectDb.ToInt(r[10]),
+                    ProjectDb.ToInt(r[11]),
+                    ProjectDb.ToInt(r[12]),
+                    ProjectDb.ToInt(r[13]),
+                    ProjectDb.ToInt(r[14]),
+                    ProjectDb.ToInt(r[15]),
+                    ProjectDb.ToInt(r[16]),
+                    ProjectDb.ToInt(r[17]),
+                    ProjectDb.ToInt(r[18]),
+                    ProjectDb.ToInt(r[19]),
+                    r[20] as byte[]))
+            : [];
+
+        var hmiOperands = readHmi
+            ? ProjectDb.Query(
+                connection,
+                "SELECT ElementID, OprndType, OprndAddr, OprndPurpose FROM HMI_Operands ORDER BY ElementID, OprndPurpose",
+                r => new SnapshotHmiOperand(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToInt(r[2]), ProjectDb.ToInt(r[3])))
+            : [];
+
+        var hasFreeDluSlot = readHmi
+            && ProjectDb.Max(connection, "SELECT COUNT(*) FROM DownloadDLUs WHERE TopicType = -1 AND InUse = False", optional: true) > 0;
+
         return new ProjectSnapshot
         {
+            HmiElements = hmiElements,
+            HmiOperands = hmiOperands,
+            HasFreeDluSlot = hasFreeDluSlot,
             Schema = profile,
             MaxStripId = ProjectDb.Max(connection, "SELECT MAX(StripID) FROM LdrStrips"),
             MaxElementId = ProjectDb.Max(connection, "SELECT MAX(ElmntID) FROM LdrElements"),
@@ -293,5 +341,36 @@ public static class ProjectSnapshotReader
             IoUsedInHmi = new HashSet<(int Type, int Address)>(ioInHmi),
             Pt58Length = pt58Length,
         };
+    }
+}
+
+/// <summary>Kolumny schematu wymagane do edycji istniejących ekranów HMI (<c>displays.operations</c>).</summary>
+public static class ProjectHmiEditSchema
+{
+    // [ARCHITEKTURA I ADR]
+    // Edycja wymaga pełnego HMI bieżącej rodziny: kolumn elementu (w tym GUID i bit zmian), GUID i bitu zmian ekranu, operandów
+    // elementów oraz rejestru DLU. Rodziny V130 i legacy ich nie mają, więc planer odmawia edycji kodem PRJ042 zamiast zgadywać.
+    private static readonly (string Table, string Column)[] Required =
+    [
+        ("HMI_Elements", "ID"), ("HMI_Elements", "DisplayID"), ("HMI_Elements", "GUID"), ("HMI_Elements", "Type"),
+        ("HMI_Elements", "VarType"), ("HMI_Elements", "Xs"), ("HMI_Elements", "Ys"), ("HMI_Elements", "Dx"),
+        ("HMI_Elements", "Dy"), ("HMI_Elements", "Text"), ("HMI_Elements", "FontNumber"), ("HMI_Elements", "ColorFore"),
+        ("HMI_Elements", "ColorBack"), ("HMI_Elements", "ColorForeTouch"), ("HMI_Elements", "ColorBackTouch"),
+        ("HMI_Elements", "Flat3D"), ("HMI_Elements", "TouchOprndAddr"), ("HMI_Elements", "VisibleOpAddr"),
+        ("HMI_Elements", "VarOprndType"), ("HMI_Elements", "VarOprndAddr"), ("HMI_Elements", "Binary"),
+        ("HMI_Elements", "DownLoadDirtyBit"), ("HMI_Elements", "GroupID"),
+        ("Pages", "Id"), ("Pages", "Description"), ("Pages", "GUID"), ("Pages", "DownLoadDirtyBit"),
+        ("HMI_Operands", "ElementID"), ("HMI_Operands", "OprndType"), ("HMI_Operands", "OprndAddr"),
+        ("HMI_Operands", "OprndNetID"), ("HMI_Operands", "OprndPurpose"),
+        ("DownloadDLUs", "Guid"), ("DownloadDLUs", "TopicType"), ("DownloadDLUs", "InUse"),
+        ("DownloadDLUs", "IsCompiled"), ("DownloadDLUs", "NeedToDownload"),
+        ("LdrOperands", "OprndType"), ("LdrOperands", "OprndAddress"), ("LdrOperands", "OprndDescription"),
+    ];
+
+    /// <summary>Czy schemat ma wszystkie tabele i kolumny potrzebne edycji ekranów.</summary>
+    public static bool IsSupported(ProjectSchemaProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        return Required.All(r => profile.HasColumn(r.Table, r.Column));
     }
 }

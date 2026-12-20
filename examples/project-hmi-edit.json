@@ -1,0 +1,50 @@
+{
+  "displays": {
+    "operations": [
+      {
+        "op": "relabel",
+        "element": 1,
+        "expect": { "type": "label", "display": "1_Glowny", "text": "ZBIORNIK - EKRAN GLOWNY", "x": 0, "y": 0 },
+        "text": "ZBIORNIK A - EKRAN GLOWNY"
+      },
+      {
+        "op": "relabel",
+        "element": 6,
+        "expect": { "type": "binary-text", "texts": [ "UKLAD: STOP", "UKLAD: PRACA" ], "operand": "MB 42" },
+        "texts": [ "UKLAD: WYLACZONY", "UKLAD: PRACUJE" ]
+      },
+      {
+        "op": "move",
+        "element": 3,
+        "expect": { "type": "label", "text": "Poziom zbiornika:", "x": 10, "y": 32 },
+        "x": 14,
+        "y": 32
+      },
+      {
+        "op": "style",
+        "element": 9,
+        "expect": { "type": "button", "text": "START" },
+        "font": "MediumBold",
+        "flat3D": 2
+      },
+      {
+        "op": "clone",
+        "element": 10,
+        "expect": { "type": "button", "text": "STOP", "x": 240, "y": 110 },
+        "display": "3_Alarmy",
+        "x": 8,
+        "y": 192,
+        "alias": "stop2",
+        "touchOperand": "MB 50"
+      },
+      { "op": "resize", "element": "@stop2", "w": 70, "h": 30 },
+      { "op": "relabel", "element": "@stop2", "text": "STOP 2" },
+      {
+        "op": "rename-display",
+        "display": "4_Trend",
+        "expect": { "name": "4_Trend" },
+        "name": "4_Trend_poziomu"
+      }
+    ]
+  }
+}

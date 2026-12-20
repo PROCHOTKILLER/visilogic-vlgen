@@ -230,7 +230,10 @@ internal static class ProjectCommand
                 }
             }
 
-            var snapshot = ProjectSnapshotReader.Read(context.Database, extracted.DatabasePath);
+            var snapshot = ProjectSnapshotReader.Read(
+                context.Database,
+                extracted.DatabasePath,
+                includeHmi: manifest.Displays?.Operations is { Count: > 0 });
             OleDbConnection.ReleaseObjectPool();
 
             var trendBagPath = Path.Combine(templates, TrendBagFileName);
@@ -476,13 +479,18 @@ internal static class ProjectCommand
         result.Summary["hardwareModulesRemoved"] = stats.HardwareModulesRemoved;
         result.Summary["hardwareAssignmentsSet"] = stats.HardwareAssignmentsSet;
         result.Summary["hardwareAssignmentsRemoved"] = stats.HardwareAssignmentsRemoved;
+        result.Summary["hmiElementsEdited"] = stats.HmiElementsEdited;
+        result.Summary["hmiElementsRemoved"] = stats.HmiElementsRemoved;
+        result.Summary["hmiElementsCloned"] = stats.HmiElementsCloned;
+        result.Summary["displaysRenamed"] = stats.DisplaysRenamed;
+        result.Summary["rungCommentsChanged"] = stats.RungCommentsChanged;
     }
 
     private static string Describe(ProjectPlan plan)
     {
         var s = plan.Stats;
         return $"operandy +{s.OperandsAdded}/~{s.OperandsUpdated}, podprogramy {s.SubroutinesCreated} (wyeksportowane .vlx: {s.SubroutinesExported}), " +
-               $"szczeble +{s.RungsAppended}, drabinka (usunięte {s.RungsDeleted}, przeniesione {s.RungsMoved}, wstawione {s.RungsInserted}, zastąpione {s.RungsReplaced}, elementy {s.ElementsEdited}), ekrany {s.DisplaysAdded}{(plan.StartupReplaced ? " (w tym przejęty ekran startowy)" : string.Empty)}, usunięte puste szczeble szablonu {plan.EmptyRungsRemoved}, elementy HMI {s.HmiElementsAdded}, trendy {s.TrendsAdded}, Data Tables {s.DataTables}, " +
+               $"szczeble +{s.RungsAppended}, drabinka (usunięte {s.RungsDeleted}, przeniesione {s.RungsMoved}, wstawione {s.RungsInserted}, zastąpione {s.RungsReplaced}, elementy {s.ElementsEdited}), ekrany {s.DisplaysAdded}{(plan.StartupReplaced ? " (w tym przejęty ekran startowy)" : string.Empty)}, usunięte puste szczeble szablonu {plan.EmptyRungsRemoved}, elementy HMI {s.HmiElementsAdded} (edytowane {s.HmiElementsEdited}, usunięte {s.HmiElementsRemoved}, sklonowane {s.HmiElementsCloned}, zmienione nazwy ekranów {s.DisplaysRenamed}), komentarze szczebli {s.RungCommentsChanged}, trendy {s.TrendsAdded}, Data Tables {s.DataTables}, " +
                $"sprzęt (konfiguracja I/O zmieniona: {(s.HardwareIoConfigurationChanged ? "tak" : "nie")}, moduły +{s.HardwareModulesAdded}/-{s.HardwareModulesRemoved}, przypisania Memory Linked +{s.HardwareAssignmentsSet}/-{s.HardwareAssignmentsRemoved})";
     }
 }

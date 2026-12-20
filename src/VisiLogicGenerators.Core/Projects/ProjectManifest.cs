@@ -51,9 +51,12 @@ public sealed class ProjectAppendEntry
 }
 
 /// <summary>Ekrany HMI dodawane do projektu: plik JSON albo definicja wbudowana.</summary>
-[Description("Ekrany HMI: dokładnie jedno z pól file (ścieżka względna do katalogu manifestu) albo definition (jak plik wejściowy polecenia display).")]
+[Description("Ekrany HMI: nowe ekrany (najwyżej jedno z pól file, ścieżka względna do katalogu manifestu, albo definition, jak plik wejściowy polecenia display) i/lub operations (edycja istniejących ekranów). Wymagane co najmniej jedno z pól file, definition, operations.")]
 public sealed class ProjectDisplaysEntry
 {
+    [Description("Operacje na istniejących ekranach HMI: relabel, rebind, move, resize, style, remove, clone, rename-display. Wykonują się w jednej transakcji z resztą manifestu; elementy i ekrany wskazuje się po ID z inspect --section displays --display i potwierdza polem expect.")]
+    public List<HmiOperationDefinition>? Operations { get; set; }
+
     [Description("Ścieżka pliku JSON z ekranami, względna do katalogu manifestu (dozwolone ..\\) albo bezwzględna lokalna z literą dysku; ścieżki sieciowe (\\\\host\\udział, //host) i urządzeń (\\\\?\\, \\\\.\\, CON, NUL, COM1...) są odrzucane.")]
     public string? File { get; set; }
 
@@ -220,7 +223,13 @@ public sealed record ResolvedOperand(int TypeCode, int Address, string TypeName,
 public sealed record ResolvedAppend(string Subroutine, VlxSubroutineSpec Spec);
 
 /// <summary>Ekrany z manifestu; <see cref="TrendNames"/> ma tyle list, ile ekranów, a każda tyle pozycji, ile elementów ekranu.</summary>
-public sealed record ResolvedDisplays(IReadOnlyList<HmiDisplaySpec> Specs, IReadOnlyList<IReadOnlyList<string?>> TrendNames, HmiScreen Screen, bool ScreenDeclared);
+/// <remarks>Manifest z samymi operacjami edycji ma puste <see cref="Specs"/> i <see cref="TrendNames"/>.</remarks>
+public sealed record ResolvedDisplays(
+    IReadOnlyList<HmiDisplaySpec> Specs,
+    IReadOnlyList<IReadOnlyList<string?>> TrendNames,
+    HmiScreen Screen,
+    bool ScreenDeclared,
+    IReadOnlyList<ResolvedHmiOperation>? Operations = null);
 
 /// <summary>Manifest po walidacji, gotowy dla <see cref="ProjectPlanner"/>.</summary>
 public sealed record ResolvedProjectManifest(
@@ -505,6 +514,21 @@ public sealed class ProjectManifest
         }
 
         const string location = "displays";
+        var operations = HmiEditManifestResolver.Resolve(Displays.Operations, errors);
+        var hasSource = !string.IsNullOrWhiteSpace(Displays.File) || Displays.Definition is not null;
+        if (!hasSource)
+        {
+            // [INTENCJA I POWÓD DZIAŁANIA]
+            // Sekcja z samymi operacjami edycji nie dodaje ekranów: Specs puste, rozdzielczość domyślna (planer bierze ją z modelu panelu).
+            if (Displays.Operations is null)
+            {
+                errors.Add(location, "podaj co najmniej jedno z pól 'file', 'definition' albo 'operations'");
+                return null;
+            }
+
+            return new ResolvedDisplays([], [], HmiScreen.Default, false, operations);
+        }
+
         if (!ExactlyOne(Displays.File, Displays.Definition, location, errors))
         {
             return null;
@@ -521,7 +545,7 @@ public sealed class ProjectManifest
             var trendNames = definition.Displays!
                 .Select(d => (IReadOnlyList<string?>)(d?.Elements ?? []).Select(e => string.IsNullOrWhiteSpace(e?.Trend) ? null : e!.Trend!.Trim()).ToList())
                 .ToList();
-            return new ResolvedDisplays(specs, trendNames, definition.EffectiveScreen, definition.HasScreen);
+            return new ResolvedDisplays(specs, trendNames, definition.EffectiveScreen, definition.HasScreen, operations);
         }
         catch (DefinitionException ex)
         {

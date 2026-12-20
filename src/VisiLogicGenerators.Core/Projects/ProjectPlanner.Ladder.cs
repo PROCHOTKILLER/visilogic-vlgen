@@ -434,6 +434,7 @@ public static partial class ProjectPlanner
                     case LadderOp.Comment:
                         work.Comments[step.Strip!.StripId] = step.Op.Text ?? string.Empty;
                         work.MarkDirty(step.Strip.StripId, clearCaches: false);
+                        _ladderStats.CommentsChanged++;
                         break;
                     case LadderOp.Rebind:
                         PlanRebind(context, step, work);

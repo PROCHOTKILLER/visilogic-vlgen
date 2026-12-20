@@ -86,6 +86,8 @@ public static partial class ProjectPlanner
         public int Replaced { get; set; }
 
         public int ElementsEdited { get; set; }
+
+        public int CommentsChanged { get; set; }
     }
 
     /// <summary>Operacja rozwiązana względem szczebli pliku źródłowego (odwołania sprawdzone, kotwica Return zamieniona na koniec).</summary>

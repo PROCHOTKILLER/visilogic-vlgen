@@ -70,6 +70,17 @@ vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --jso
 - The result is always verified (`verify project`). Open it in VisiLogic and run **Build All** before downloading to a PLC.
 - HMI screen resolution depends on the model: the display file has a `screen` field (default `320x240`): 320x240 V350/V560/V570/SM35/V-Color, 480x272 V430/SM43, 800x480 V700/SM70, 800x600 V1040/V1210. `project` compares it with the panel of the controller model (`PRJ038` error when the screens are larger than the panel, `PRJ039` warning when smaller or the model is unknown), `verify display --screen WxH` checks element bounds against that resolution, and `model list` shows the screen of each model.
 
+### Editing existing HMI screens (`displays.operations`)
+
+With `--base`, the manifest `displays.operations` list edits screens that already exist in the project: `relabel`, `rebind`, `move`, `resize`, `style`, `remove`, `clone` and `rename-display`. An element is addressed by its database `Id` (see `inspect --section displays`) or by `@alias` of an element cloned earlier in the same manifest. Every operation on an `Id` needs an `expect` guard (type, text, position, operand); a mismatch rejects the whole plan with `PRJ072`, also under `--dry-run`. Other codes: `PRJ071` target not found, `PRJ073` unsupported operation, `PRJ074` touch operand collision, `PRJ075` geometry outside the screen, `PRJ076` no free DLU slot, `PRJ077`-`PRJ080` invalid name, alias, removed element or property mismatch. All changes run in the same transaction as the rest of the manifest, pages and elements get their dirty bits, and `--dry-run` writes nothing. The `--json` summary adds `hmiElementsEdited`, `hmiElementsRemoved`, `hmiElementsCloned` and `displaysRenamed`. Example: `examples/project-hmi-edit.json`.
+
+```json
+{ "displays": { "operations": [
+  { "op": "relabel", "element": 9, "expect": { "type": "button", "text": "START" }, "text": "RUN" },
+  { "op": "move", "element": 3, "expect": { "type": "label", "x": 10, "y": 32 }, "x": 14, "y": 32 }
+] } }
+```
+
 ### Hardware catalog (`hardware`)
 
 `vlgen hardware` is a read-only view of the VisiLogic hardware catalog: the `HW Cfg\*.ini` files of VisiLogic 9.09.0001 shipped in `templates\hwcfg` (units, I/O configurations and snap-ins, expansion modules). It does not touch Jet databases.

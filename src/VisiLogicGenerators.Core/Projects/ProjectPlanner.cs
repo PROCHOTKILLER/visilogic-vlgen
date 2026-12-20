@@ -131,6 +131,7 @@ public static partial class ProjectPlanner
             PlanNewSubroutines();
             PlanAppends();
             PlanLadder();
+            PlanDisplayOperations();
             PlanDisplays();
             PlanTrends();
             FinalizeHardware();
@@ -163,10 +164,15 @@ public static partial class ProjectPlanner
                 _hwModulesAdded,
                 _hwModulesRemoved,
                 _hwAssignmentsSet,
-                _hwAssignmentsRemoved);
+                _hwAssignmentsRemoved,
+                _hmiElementsEdited,
+                _hmiEdits?.Removals.Count ?? 0,
+                _hmiEdits?.Clones.Count ?? 0,
+                _hmiEdits?.Renames.Count ?? 0,
+                _ladderStats.CommentsChanged);
 
             return new ProjectPlan(
-                operands, _functions, _displays, _elements, _hmiOperands, _jumps, _trends, _manifest.DataTables, _exports, _ladderEdits, _issues, stats, _hwPlan);
+                operands, _functions, _displays, _elements, _hmiOperands, _jumps, _trends, _manifest.DataTables, _exports, _ladderEdits, _issues, stats, _hwPlan, _hmiEdits);
         }
 
         private void Error(string code, string message, string? location = null) =>
@@ -623,7 +629,7 @@ public static partial class ProjectPlanner
         private void PlanDisplays()
         {
             var displays = _manifest.Displays;
-            if (displays is null)
+            if (displays is null || displays.Specs.Count == 0)
             {
                 return;
             }
