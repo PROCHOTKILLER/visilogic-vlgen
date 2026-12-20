@@ -97,7 +97,21 @@ vlgen inspect --file Ekrany.vld --section displays,tables --json
 
 - Sekcje: `hardware`, `subroutines`, `operands`, `displays`, `trends`, `tables`, `all` (domyślnie; nie obejmuje `ladder`) oraz `ladder` (szczeble i elementy, patrz niżej).
 - Wynik trafia do `data`, a liczniki do `summary`. W `data.operands[].ranges` są zajęte zakresy adresów (np. `0-3,7`), więc nowe operandy wybieraj spoza nich.
-- Kody ustaleń: `INS001` (brak tabeli, informacja), `INS002` (osierocone rungi lub elementy), `INS003` (nieznany typ operandu), `INS004` (błąd odczytu tabeli; reszta raportu powstaje).
+- Kody ustaleń: `INS001` (brak tabeli, informacja), `INS002` (osierocone rungi lub elementy), `INS003` (nieznany typ operandu), `INS004` (błąd odczytu tabeli; reszta raportu powstaje), `INS005` (ostrzeżenie: uszkodzony bag właściwości elementu ekranu), `INS006` (informacja: kolumna lustrzana elementu ekranu różni się od `HMI_Operands`), `INS007` (błąd użycia, kod wyjścia 1: `--display` wskazuje nieistniejący ekran).
+- Szczegóły ekranów: `vlgen inspect --file projekt.vlp --section displays --display 1,Start --json` (Id albo nazwa, po przecinku; wymaga sekcji `displays`). Zamiast skrótu dostajesz tylko wskazane ekrany z `details[]`: typ, pozycję i rozmiar, kolory, teksty i format z bagu oraz operandy zmiennej, dotyku i widoczności. Pola, których schemat nie ma, są pomijane.
+
+### Gdzie użyty jest operand (`xref`)
+
+Przed zmianą lub przepięciem operandu sprawdź, kto go czyta i zapisuje (tylko odczyt):
+
+```powershell
+vlgen xref --file projekt.vlp --operand "MB 257" --json
+vlgen xref --file projekt.vlp --operand "MI 10-14" --operand "O 3" --json
+```
+
+- `data.queries[].items[]` zawiera `operand`, `description`, `powerUp`, `hardwareIo`, `summary {reads, writes, hmiUses}`, `ladder[]` (`subroutine`, `rung`, `element`, `x`, `y`, `pin`, `access`, opcjonalnie `inferred`) i `hmi[]` (`source`, `purpose`, `access`, `screen`, `screenName`, `elementId`). Numer szczebla jest ten sam co w `inspect --section ladder`, więc wpisz go wprost w sekcji `ladder` manifestu.
+- Dostęp `read` (styk, porównanie, wejścia matematyki, źródło MOV), `write` (cewka, cel MOV, wynik), `read-write` (INC, DEC), `call` (wywołanie). Dla nieznanego kodu elementu kierunek wynika z pinu i ma `inferred: true` (`XRF001`, jedno ustalenie na kod).
+- Ustalenia informacyjne: `XRF002` (tylko odczyt, nikt nie zapisuje), `XRF003` (tylko zapis, nikt nie czyta), `XRF004` (zapis z drabinki i z HMI), `XRF005` (kilka cewek bezpośrednich na jednym bicie). Błąd składni `--operand` to błąd użycia (kod wyjścia 1).
 
 ### Drabinka istniejącego projektu (`inspect --section ladder` i sekcja `ladder` manifestu)
 
@@ -107,12 +121,13 @@ Przed edycją szczebli odczytaj drabinkę: numery szczebli (od 1, w kolejności 
 vlgen inspect --file projekt.vlp --section ladder --subroutine Pompa1Sterowanie --json
 ```
 
-W `data.ladder[].rungs[]` każdy szczebel ma `number`, `comment`, `label`, `isReturn`, `height` i `elements[]` (`x`, `y`, `type`, opcjonalnie `dx`, `dy`, `flow`, `operands[{pin, operand}]`). Operand ma postać `MB 257`, stała `#100`, wywołanie podprogramu `call:<nazwa>`; piny to `in1`..`in5` i `out1`. W trybie tekstowym każdy element to jedna linia. `--subroutine` ogranicza raport do jednej funkcji.
+W `data.ladder[].rungs[]` każdy szczebel ma `number`, `stripId`, `fingerprint` (odcisk `fp1:...` do `rungExpect`), `comment`, `label`, `isReturn`, `height` i `elements[]` (`x`, `y`, `type`, opcjonalnie `dx`, `dy`, `flow`, `operands[{pin, operand}]`). Operand ma postać `MB 257`, stała `#100`, wywołanie podprogramu `call:<nazwa>`; piny to `in1`..`in5` i `out1`. W trybie tekstowym każdy element to jedna linia. `--subroutine` ogranicza raport do jednej funkcji.
 
 Sekcja manifestu `ladder` (`examples\project-ladder-edit.json`) edytuje istniejący podprogram (00_MAIN albo użytkownika; `_Start` i nowe podprogramy z sekcji `subroutines` są odrzucane, `PRJ058`). Operacje (`op`) odnoszą się do numerów szczebli z pliku źródłowego, niezależnie od kolejności operacji; każde odwołanie do szczebla (`rung`, `before`, `after`) zawiera numer i komentarz-strażnik (`PRJ050` przy niezgodności):
 
 - `delete` (rung), `move` (rung + dokładnie jedno z `before`, `after`, `position: "end"`), `insert` (jedno z `before`, `after`, `position: "end"` + `rungs`), `replace` (rung + dokładnie jeden szczebel w `rungs`; pominięty `comment` zachowuje stary), `comment` (rung + `text`), `rebind` (`from`, `to`, opcjonalnie `rung`; ta sama klasa operandu: bit z bitem, liczba z liczbą, T z T, C z C).
 - `element` (rung, `at {x, y}`, `expect {type, operand}`, `action`): `set-kind` (`kind` w obrębie rodziny: styki no/nc/rising/falling, cewki direct/inverted/set/reset/toggle, porównania lt..ne, matematyka add..mod), `set-operand` (`operand`, opcjonalnie `pin`), `remove` (styk lub porównanie zastępowane linią), `insert-before` / `insert-after` (`element`: contact albo compare, wstawiany w istniejącą linię poziomą), `add-parallel` (gałąź OR równoległa do zakresu styków lub porównań w jednym rzędzie: `at` + `expect` wskazują pierwszy element zakresu, opcjonalne `until` + `untilExpect` ostatni (ten sam `y`, `until.x >= at.x`; domyślnie zakres to jeden element), `branch` to niepusta lista elementów contact/compare łączonych szeregowo, szersza niż zakres daje `PRJ055`; gałąź ląduje w nowym rzędzie pod rzędem kotwicy, a kolidujące elementy poniżej są przesuwane w dół; zakres z cewką, blokiem funkcyjnym lub pionową linią 101 w środku daje `PRJ055`).
+- `rungExpect` (obok `rung`, opcjonalne): `{ "stripId": 12, "fingerprint": "fp1:0123456789abcdef" }` z co najmniej jednym polem; wartości bierz z `inspect --section ladder` (pola `stripId` i `fingerprint` szczebla). Odcisk nie zależy od komentarza, etykiety ani ElementID/StripID, a zmienia się przy zmianie operandu, wartości stałej, typu lub geometrii elementu. Niezgodność przerywa cały plan kodem `PRJ043` (także przy `--dry-run`, plik nie powstaje); `rungExpect` bez `rung` albo przy `insert` to błąd manifestu. Przykład zapisu jest tylko schematyczny: prawdziwy odcisk odczytaj z własnego projektu.
 - Return Strip nie może być celem ani kotwicą `after` (`PRJ052`); kotwica `before` na Return Strip oznacza koniec podprogramu. Szczebel z etykietą daje ostrzeżenie `PRJ053`. Gałąź OR w istniejącym szczeblu dodasz akcją `add-parallel` (nie `insert-before`/`insert-after`); pełny szczebel z OR wstawisz też operacją `insert` albo `replace` (szczebel w formacie jak w sekcji `rungs` podprogramu).
 - Kody: `PRJ050` komentarz-strażnik lub numer szczebla, `PRJ051` konflikt operacji (np. ten sam szczebel w dwóch operacjach strukturalnych albo podprogram dwa razy w `ladder`), `PRJ052` Return Strip chroniony, `PRJ053` szczebel z etykietą zmieniony, `PRJ054` nie znaleziono elementu lub typ/operand niezgodny z `expect`, `PRJ055` edycja elementu nieobsługiwana (inna rodzina, brak miejsca, złączenie), `PRJ056` niezgodna klasa operandu w `rebind`, `PRJ057` `rebind` bez trafień, `PRJ058` funkcja nieedytowalna.
 

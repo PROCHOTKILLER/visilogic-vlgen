@@ -18,6 +18,17 @@ public sealed class RungReferenceDefinition
     public string? Comment { get; set; }
 }
 
+/// <summary>Oczekiwana tożsamość szczebla (stripId i odcisk) sprawdzana przed operacją na szczeblu.</summary>
+[Description("Oczekiwana tożsamość szczebla wskazanego polem 'rung', sprawdzana przed operacją na tym szczeblu. Co najmniej jedno z pól 'stripId' i 'fingerprint' jest wymagane (obie wartości zwraca inspect --section ladder). Niezgodność przerywa cały plan kodem PRJ043, także przy --dry-run, i plik nie powstaje.")]
+public sealed class RungExpectDefinition
+{
+    [Description("Oczekiwany StripID szczebla w bazie (liczba całkowita >= 1), taki jak w polu stripId raportu inspect --section ladder.")]
+    public int? StripId { get; set; }
+
+    [Description("Oczekiwany odcisk zawartości szczebla w formacie 'fp1:' i 16 cyfr szesnastkowych (pole fingerprint raportu inspect --section ladder). Odcisk nie zależy od komentarza, etykiety ani identyfikatorów (ElementID, StripID), a zmienia się przy zmianie operandu, wartości stałej, typu albo geometrii elementu.")]
+    public string? Fingerprint { get; set; }
+}
+
 /// <summary>Współrzędne elementu na siatce szczebla.</summary>
 [Description("Współrzędne elementu w szczeblu: kolumna x i linia prądowa y (wartości z polecenia inspect --section ladder).")]
 public sealed class ElementPositionDefinition
@@ -50,6 +61,9 @@ public sealed class LadderOperationDefinition
 
     [Description("Szczebel docelowy (delete, move, replace, comment, element; w rebind opcjonalny: brak oznacza cały podprogram). Return Strip nie może być celem.")]
     public RungReferenceDefinition? Rung { get; set; }
+
+    [Description("Opcjonalna kontrola tożsamości szczebla 'rung' (delete, move, replace, comment, element oraz rebind z polem 'rung'): stripId i/lub odcisk z inspect --section ladder. Niezgodność przerywa plan kodem PRJ043. Niedozwolone bez pola 'rung' i przy insert.")]
+    public RungExpectDefinition? RungExpect { get; set; }
 
     [Description("Kotwica 'przed szczeblem' (move, insert). Wskazanie Return Strip oznacza koniec podprogramu.")]
     public RungReferenceDefinition? Before { get; set; }
@@ -152,7 +166,9 @@ public enum ElementAction
 }
 
 /// <summary>Zwalidowane odwołanie do szczebla: numer w pliku źródłowym i komentarz-strażnik (po <c>Trim</c>).</summary>
-public sealed record ResolvedRungRef(int Number, string Comment);
+/// <param name="StripId">Oczekiwany StripID (rungExpect) albo null, gdy nie wymagany.</param>
+/// <param name="Fingerprint">Oczekiwany odcisk szczebla (małe litery) albo null, gdy nie wymagany.</param>
+public sealed record ResolvedRungRef(int Number, string Comment, int? StripId = null, string? Fingerprint = null);
 
 /// <summary>Pin elementu: wejście <c>inN</c> (<c>OprndInIdx</c> = N) albo wyjście <c>out1</c> (<c>OprndOutIdx</c> = 1).</summary>
 public sealed record LadderPin(bool IsOutput, int Index);
@@ -323,6 +339,11 @@ internal static class LadderManifestResolver
         }
 
         var before = errors.Count;
+        if (definition.RungExpect is not null && (definition.Rung is null || kind.Value == LadderOp.Insert))
+        {
+            errors.Add(location, "'rungExpect' wymaga pola 'rung' i nie dotyczy operacji insert");
+        }
+
         var context = new OperationContext(definition, index, location, subroutine, info, errors);
         var resolved = kind.Value switch
         {
@@ -635,7 +656,52 @@ internal static class LadderManifestResolver
                 ok = false;
             }
 
-            return ok ? new ResolvedRungRef(reference.Number!.Value, reference.Comment!.Trim()) : null;
+            if (!string.Equals(field, "rung", StringComparison.Ordinal))
+            {
+                return ok ? new ResolvedRungRef(reference.Number!.Value, reference.Comment!.Trim()) : null;
+            }
+
+            var (stripId, fingerprint, expectOk) = ReadRungExpect();
+            return ok && expectOk
+                ? new ResolvedRungRef(reference.Number!.Value, reference.Comment!.Trim(), stripId, fingerprint)
+                : null;
+        }
+
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // rungExpect bez żadnego pola, stripId < 1 albo odcisk w złym formacie to błąd manifestu (nie PRJ043), bo plan nie ma czego porównać.
+        private (int? StripId, string? Fingerprint, bool Ok) ReadRungExpect()
+        {
+            var expect = definition.RungExpect;
+            if (expect is null)
+            {
+                return (null, null, true);
+            }
+
+            var ok = true;
+            if (expect.StripId is null && expect.Fingerprint is null)
+            {
+                errors.Add(location, "'rungExpect' wymaga co najmniej jednego pola: 'stripId' albo 'fingerprint'");
+                return (null, null, false);
+            }
+
+            if (expect.StripId is < 1)
+            {
+                errors.Add(location, "'rungExpect.stripId' musi być liczbą >= 1");
+                ok = false;
+            }
+
+            string? fingerprint = null;
+            if (expect.Fingerprint is not null)
+            {
+                fingerprint = expect.Fingerprint.Trim().ToLowerInvariant();
+                if (!VisiLogicGenerators.Core.Inspection.RungFingerprint.IsValid(fingerprint))
+                {
+                    errors.Add(location, "'rungExpect.fingerprint' musi mieć format 'fp1:' i 16 cyfr szesnastkowych (wartość z inspect --section ladder)");
+                    ok = false;
+                }
+            }
+
+            return (expect.StripId, fingerprint, ok);
         }
 
         private (ResolvedRungRef? Anchor, LadderPlacement Placement) ReadPlacement()

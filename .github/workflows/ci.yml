@@ -105,6 +105,8 @@ jobs:
           Invoke-VlgenCase 'demo-v350-verify' 0 @('verify', 'project', '--file', $demo) @('PRJ100')
           Invoke-VlgenCase 'demo-v350-vlx-verify' 0 @('verify', 'vlx', '--file', (Join-Path $out 'demo_V350.Symulacja.vlx'))
           Invoke-VlgenCase 'demo-v350-inspect' 0 @('inspect', '--file', $demo, '--section', 'operands,subroutines')
+          Invoke-VlgenCase 'demo-v350-xref' 0 @('xref', '--file', $demo, '--operand', 'MB 42')
+          Invoke-VlgenCase 'demo-v350-inspect-display' 0 @('inspect', '--file', $demo, '--section', 'displays', '--display', '1_Glowny')
 
           $v130 = Join-Path $out 'legacy_V130.vlp'
           Invoke-VlgenCase 'compact-v130' 0 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/project-legacy-ladder.json', '--output', $v130, '--sign', 'none')

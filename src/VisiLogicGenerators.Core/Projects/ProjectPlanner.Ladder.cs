@@ -57,6 +57,8 @@ public static partial class ProjectPlanner
         private ILookup<int, SnapshotBinding>? _bindingsByElement;
         private Dictionary<int, SnapshotRiseFall>? _riseByElement;
         private Dictionary<(int, int), int>? _writerCounts;
+        private Dictionary<int, string?>? _fingerprintConstants;
+        private Dictionary<int, string?>? _fingerprintNames;
 
         private ILookup<int, SnapshotElement> ElementsByStrip => _elementsByStrip ??= _snapshot.Elements.ToLookup(e => e.StripId);
 
@@ -162,7 +164,89 @@ public static partial class ProjectPlanner
                 return null;
             }
 
+            if (!CheckRungExpect(context, reference, strip, place, field))
+            {
+                return null;
+            }
+
             return strip;
+        }
+
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // rungExpect (stripId i/lub odcisk z inspect) potwierdza, że numer szczebla nadal wskazuje ten sam szczebel, który agent widział.
+        // Niezgodność kończy się błędem PRJ043 (plan odrzucony także przy --dry-run), więc nic nie jest zapisywane.
+        private bool CheckRungExpect(LadderContext context, ResolvedRungRef reference, SnapshotStrip strip, string place, string field)
+        {
+            if (reference.StripId is { } expectedId && expectedId != strip.StripId)
+            {
+                Error(
+                    ProjectIssueCodes.RungExpectMismatch,
+                    $"{place}: '{field}' szczebel {reference.Number}: oczekiwano stripId {expectedId}, w projekcie jest {strip.StripId}.");
+                context.Valid = false;
+                return false;
+            }
+
+            if (reference.Fingerprint is { } expectedFingerprint)
+            {
+                var actual = FingerprintOf(strip);
+                if (!string.Equals(actual, expectedFingerprint, StringComparison.Ordinal))
+                {
+                    Error(
+                        ProjectIssueCodes.RungExpectMismatch,
+                        $"{place}: '{field}' szczebel {reference.Number}: oczekiwano odcisku {expectedFingerprint}, w projekcie jest {actual} (szczebel zmieniono od odczytu inspect albo numer wskazuje inny szczebel).");
+                    context.Valid = false;
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private string FingerprintOf(SnapshotStrip strip)
+        {
+            _fingerprintConstants ??= IndexFingerprintConstants();
+            _fingerprintNames ??= IndexFingerprintNames();
+            var constants = _fingerprintConstants;
+            var names = _fingerprintNames;
+            return Inspection.RungFingerprint.Compute(ElementsByStrip[strip.StripId].Select(e => new Inspection.FingerprintElement(
+                e.Type,
+                e.Xs,
+                e.Ys,
+                e.Dx,
+                e.Dy,
+                e.Flow,
+                BindingsByElement[e.ElementId]
+                    .Select(b => new Inspection.FingerprintPin(
+                        b.InIdx,
+                        b.OutIdx,
+                        Inspection.RungFingerprint.OperandText(
+                            b.Type,
+                            b.Address,
+                            address => constants.GetValueOrDefault(address),
+                            address => names.GetValueOrDefault(address))))
+                    .ToList())));
+        }
+
+        private Dictionary<int, string?> IndexFingerprintConstants()
+        {
+            var result = new Dictionary<int, string?>();
+            foreach (var constant in _snapshot.Constants)
+            {
+                result.TryAdd(constant.Address, Inspection.RungFingerprint.NormalizeConstant(constant.Value));
+            }
+
+            return result;
+        }
+
+        private Dictionary<int, string?> IndexFingerprintNames()
+        {
+            var result = new Dictionary<int, string?>();
+            foreach (var function in _snapshot.Functions)
+            {
+                result.TryAdd(function.FuncId, Inspection.RungFingerprint.NormalizeName(function.Name));
+            }
+
+            return result;
         }
 
         private void ResolveLadderSteps(LadderContext context)

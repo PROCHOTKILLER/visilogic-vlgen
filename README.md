@@ -36,6 +36,9 @@ The portable build (self-contained single-file `vlgen.exe` with `appsettings.jso
 vlgen capabilities --json                      # environment check: architecture, provider, templates, COM signing
 vlgen schema project                           # JSON Schema of an input file
 vlgen inspect --file project.vlp --json        # read-only structure dump
+vlgen inspect --file project.vlp --section ladder --json                      # rungs with stripId and fingerprint (for rungExpect)
+vlgen inspect --file project.vlp --section displays --display 1,Start --json  # element details of selected screens
+vlgen xref --file project.vlp --operand "MB 257" --operand "MI 10-14" --json  # where operands are used (ladder, HMI, hardware)
 vlgen subroutine --input def.json --output sub.vlx
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --dry-run --json
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --sign com --json
@@ -46,6 +49,12 @@ vlgen project --new V350-35-R34 --output new_project.vlp --json                 
 vlgen project --manifest m.json --new V350-35-R34 --output new_project.vlp --json      # new project with manifest content
 vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --json      # new project with another I/O configuration (GT2)
 ```
+
+### Inspecting screens, cross-references and rung guards
+
+- `inspect --section displays` lists screens (Id, name, element and jump counts, page GUID when the schema has the column). With `--display <id|name>[,...]` it returns only the selected screens with per-element details: type, geometry, colors, texts and format from the property bag, and the variable, touch and visibility operands. Fields missing in the schema (older families) are omitted. `INS005` (warning) means a damaged property bag, `INS006` (info) a mirror column that differs from `HMI_Operands`, `INS007` an unknown screen (usage error, exit code 1). `--display` requires the `displays` section.
+- `xref --file <project> --operand "<type> <address>[-<address>]"` (repeatable; types MB SB MI SI ML SL MF SF I O T C MDW SDW, up to 8192 addresses per query) is read-only. For each operand it returns the description, power-up value, hardware I/O assignment, ladder uses (subroutine, rung number as in `inspect --section ladder`, element, pin, access `read`/`write`/`read-write`/`call`) and HMI/trend uses. For an element code the tool does not know, the direction is inferred from the pin and marked `inferred: true` (info `XRF001`, once per code). `XRF002` and `XRF003` flag operands that are only read or only written, `XRF004` operands written by both ladder and HMI, `XRF005` several direct coils on one bit. A malformed `--operand` is a usage error (exit code 1).
+- `inspect --section ladder` adds `stripId` and `fingerprint` (`fp1:` plus 16 hex digits) to every rung. The fingerprint does not change with the comment, label or database ids, and changes with an operand, a constant value, an element type or the geometry. Put them in `rungExpect` next to `rung` in a `ladder` operation (`{ "stripId": 12, "fingerprint": "fp1:..." }`, at least one field); a mismatch rejects the whole plan with `PRJ043`, also under `--dry-run`, and nothing is written.
 
 ### Projects from scratch (`project --new`)
 

@@ -47,9 +47,72 @@ public sealed record ElementOperandRow(int ElementId, int TypeCode, int Address)
 
 public sealed record OperandRow(int TypeCode, int Address, string? Description, string? PowerUp, bool PowerUpEnabled);
 
-public sealed record PageRow(int Id, string? Description);
+/// <summary>Ekran HMI; <see cref="Guid"/> jest null, gdy schemat nie ma kolumny GUID albo odczyt nie obejmował szczegółów.</summary>
+public sealed record PageRow(int Id, string? Description)
+{
+    public int? Guid { get; init; }
+}
 
-public sealed record HmiElementRow(int Id, int DisplayId);
+/// <summary>
+/// Element ekranu HMI. Pola dodatkowe są null przy odczycie podstawowym albo gdy schemat bazy nie ma danej kolumny
+/// (rodzina D nie ma m.in. OrderIndex, Flat3D, GUID, VisibleOpAddr). <see cref="Binary"/> jest wczytywany tylko dla <c>--display</c>.
+/// </summary>
+public sealed record HmiElementRow(int Id, int DisplayId)
+{
+    public int? Type { get; init; }
+
+    public int? VarType { get; init; }
+
+    public int? Xs { get; init; }
+
+    public int? Ys { get; init; }
+
+    public int? Dx { get; init; }
+
+    public int? Dy { get; init; }
+
+    public int? OrderIndex { get; init; }
+
+    public int? Flat3D { get; init; }
+
+    public int? Guid { get; init; }
+
+    public int? FontNumber { get; init; }
+
+    public int? ColorFore { get; init; }
+
+    public int? ColorBack { get; init; }
+
+    public int? ColorForeTouch { get; init; }
+
+    public int? ColorBackTouch { get; init; }
+
+    public string? Text { get; init; }
+
+    public byte[]? Binary { get; init; }
+
+    public int? VarOprndType { get; init; }
+
+    public int? VarOprndAddr { get; init; }
+
+    public int? VarKeyPadEntry { get; init; }
+
+    public int? TouchOprndAddr { get; init; }
+
+    public int? VisibleOpAddr { get; init; }
+}
+
+/// <summary>
+/// Operand użyty w kolumnach tabel HMI, trendów i krzywych, których nie odzwierciedla <c>HMI_Operands</c> (źródło dla <c>xref</c>).
+/// </summary>
+/// <param name="Source">Tabela źródłowa: HMI_Elements, Pages, HMIJumps, Trends albo Curves.</param>
+/// <param name="Role">Rola kolumny, np. enabled, highlight, keypadSuccess, isDisplayed, jump, eraseHistory.</param>
+/// <param name="OwnerId">Id elementu, ekranu, trendu lub krzywej (dla skoków numer ekranu).</param>
+/// <param name="PageId">Ekran, do którego należy użycie (null dla trendów i krzywych).</param>
+/// <param name="TypeCode">Kod typu operandu (dla kolumn bez osobnej kolumny typu wartość stała z definicji kolumny).</param>
+/// <param name="Address">Adres operandu.</param>
+/// <param name="Access">read, write albo unknown.</param>
+public sealed record OperandRefRow(string Source, string Role, int OwnerId, int? PageId, int TypeCode, int Address, string Access);
 
 public sealed record HmiOperandRow(int ElementId, int TypeCode, int Address, int Purpose);
 
@@ -116,6 +179,9 @@ public sealed record InspectionSnapshot
     public IReadOnlyList<LadderElementRow> LadderElements { get; init; } = [];
 
     public IReadOnlyList<LadderBindingRow> LadderBindings { get; init; } = [];
+
+    /// <summary>Operandy z kolumn HMI, trendów i krzywych poza <c>HMI_Operands</c>; wypełniane tylko dla <c>xref</c>.</summary>
+    public IReadOnlyList<OperandRefRow> OperandRefs { get; init; } = [];
 
     public IReadOnlyList<string> MissingTables { get; init; } = [];
 

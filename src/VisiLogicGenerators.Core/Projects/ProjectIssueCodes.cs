@@ -87,6 +87,9 @@ public static class ProjectIssueCodes
     /// <summary>Błąd: manifest wymaga funkcji, której schemat bazy projektu nie obsługuje (ekrany HMI i trendy w rodzinach V130 i legacy, styki zboczowe bez tabeli <c>RiseFallTbl</c>).</summary>
     public const string SchemaFeatureUnsupported = "PRJ042";
 
+    /// <summary>Błąd: <c>rungExpect</c> operacji ladder nie zgadza się z szczeblem w projekcie (inny stripId albo odcisk zawartości); plan jest odrzucony, także przy <c>--dry-run</c>.</summary>
+    public const string RungExpectMismatch = "PRJ043";
+
     /// <summary>Błąd: numer szczebla spoza zakresu albo komentarz-strażnik niezgodny z komentarzem szczebla w projekcie.</summary>
     public const string RungGuardMismatch = "PRJ050";
 
