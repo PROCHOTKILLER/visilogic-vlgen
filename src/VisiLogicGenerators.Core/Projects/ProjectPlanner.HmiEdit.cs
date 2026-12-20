@@ -1,6 +1,7 @@
 using System.Globalization;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
+using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
 
@@ -359,7 +360,7 @@ public static partial class ProjectPlanner
         // (txt_1, txt_2; tekst bazowy to część wspólna bez końcówek ':0' i ':1'), zmienna numeryczna w kluczach format i postfix.
         private static bool TryReadTexts(
             SnapshotHmiElement source,
-            IReadOnlyDictionary<string, object?> values,
+            Dictionary<string, object?> values,
             out string primary,
             out string first,
             out string second,
@@ -1054,8 +1055,13 @@ public static partial class ProjectPlanner
 
         private static void SyncMirrors(HmiEditState state)
         {
-            var touch = state.Find(2);
-            state.Set("TouchOprndAddr", touch?.Address ?? (state.Int("TouchOprndAddr") == -2 ? -2 : -1));
+            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+            // -2 oznacza pole wpisu z klawiatury i zostaje bez zmian nawet przy wierszu purpose 2 w HMI_Operands.
+            if (state.Int("TouchOprndAddr") != -2)
+            {
+                state.Set("TouchOprndAddr", state.Find(2)?.Address ?? -1);
+            }
+
             state.Set("VisibleOpAddr", state.Find(5)?.Address ?? -1);
         }
 
