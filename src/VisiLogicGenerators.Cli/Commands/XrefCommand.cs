@@ -1,4 +1,5 @@
 using System.Globalization;
+using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.Inspection;
 using VisiLogicGenerators.Core.Inspection.Xref;
 using VisiLogicGenerators.Core.Reporting;
@@ -6,8 +7,8 @@ using VisiLogicGenerators.Core.Reporting;
 namespace VisiLogicGenerators.Cli.Commands;
 
 /// <summary>
-/// <c>vlgen xref --file plik --operand "&lt;typ&gt; &lt;adres&gt;[-&lt;adres&gt;]" [--operand ...]</c> (tylko odczyt): gdzie operand jest użyty
-/// w drabince, HMI i trendach oraz czy jest przypisany do sprzętu.
+/// <c>vlgen xref --file file --operand "&lt;type&gt; &lt;address&gt;[-&lt;address&gt;]" [--operand ...]</c> (read-only): where an operand is used
+/// in the ladder, HMI and trends, and whether it is assigned to hardware.
 /// </summary>
 internal static class XrefCommand
 {
@@ -18,9 +19,9 @@ internal static class XrefCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(context);
 
-        // [ARCHITEKTURA I ADR]
-        // CliOptions trzyma jedną wartość na klucz, a xref przyjmuje wiele --operand, więc te opcje zbieramy tu ze skanu argumentów,
-        // a resztę (np. --file) oddajemy do CliOptions.
+        // [ARCHITECTURE AND ADR]
+        // CliOptions keeps a single value per key, while xref accepts several --operand options, so they are collected here
+        // by scanning the arguments, and the rest (e.g. --file) is handed over to CliOptions.
         var operandTexts = new List<string>();
         var rest = new List<string>();
         for (var i = 0; i < args.Length; i++)
@@ -33,7 +34,7 @@ internal static class XrefCommand
 
             if (i + 1 >= args.Length)
             {
-                throw new UsageException("Opcja --operand wymaga wartości, np. --operand \"MB 257\" albo --operand \"MI 10-14\".");
+                throw new UsageException(CliText.Xref_OperandNeedsValue);
             }
 
             operandTexts.Add(args[++i]);
@@ -43,7 +44,7 @@ internal static class XrefCommand
         var file = options.Require("--file");
         if (operandTexts.Count == 0)
         {
-            throw new UsageException("Brak wymaganej opcji --operand (np. --operand \"MB 257\" albo --operand \"MI 10-14\"; można podać wiele).");
+            throw new UsageException(CliText.Xref_OperandMissing);
         }
 
         var queries = new List<XrefOperandSpec>();
@@ -51,7 +52,7 @@ internal static class XrefCommand
         {
             if (!XrefOperandSpec.TryParse(text, out var spec, out var error))
             {
-                throw new UsageException($"Opcja --operand: {error}.");
+                throw new UsageException(Msg.Format(CliText.Xref_OperandError, error));
             }
 
             queries.Add(spec);
@@ -60,7 +61,7 @@ internal static class XrefCommand
         var xref = ProjectInspector.CrossReference(context.Database, file, queries);
         var report = xref.Report;
 
-        // Xref nie zapisuje plików, więc --dry-run nie zmienia jego działania.
+        // Xref writes no files, so --dry-run does not change its behavior.
         var result = new ToolResult("xref") { DryRun = context.DryRun, Data = InspectionJson.ToJson(report) };
         foreach (var issue in xref.Issues)
         {
@@ -79,17 +80,13 @@ internal static class XrefCommand
     private static void FillMessages(ToolResult result, XrefReport report)
     {
         var messages = result.Messages;
-        messages.Add($"Plik: {report.File} (rodzaj: {report.Kind})");
+        messages.Add(Msg.Format(CliText.Xref_File, report.File, report.Kind));
         foreach (var query in report.Queries)
         {
-            messages.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"Zapytanie {query.Query}: odczyty {query.Summary.Reads}, zapisy {query.Summary.Writes}, HMI {query.Summary.HmiUses}, adresów w wyniku {query.Items.Count}"));
+            messages.Add(Msg.Format(CliText.Xref_Query, query.Query, query.Summary.Reads, query.Summary.Writes, query.Summary.HmiUses, query.Items.Count));
             foreach (var item in query.Items)
             {
-                var head = string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"  {item.Operand}: odczyty {item.Summary.Reads}, zapisy {item.Summary.Writes}, HMI {item.Summary.HmiUses}");
+                var head = Msg.Format(CliText.Xref_Item, item.Operand, item.Summary.Reads, item.Summary.Writes, item.Summary.HmiUses);
                 if (item.Description is not null)
                 {
                     head += $" // {item.Description}";
@@ -97,26 +94,34 @@ internal static class XrefCommand
 
                 if (item.PowerUp is not null)
                 {
-                    head += $" power-up {item.PowerUp}";
+                    head += Msg.Format(CliText.Xref_PowerUp, item.PowerUp);
                 }
 
                 if (item.HardwareIo)
                 {
-                    head += " [sprzęt I/O]";
+                    head += CliText.Xref_HardwareIo;
                 }
 
                 messages.Add(head);
                 foreach (var use in item.Ladder)
                 {
-                    messages.Add(string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"    {use.Subroutine} szczebel {use.Rung} ({use.X},{use.Y}) {use.Element} {use.Pin} {use.Access}{(use.Inferred == true ? " (wywnioskowano)" : string.Empty)}"));
+                    messages.Add(
+                        Msg.Format(
+                            CliText.Xref_LadderUse,
+                            use.Subroutine,
+                            use.Rung,
+                            use.X,
+                            use.Y,
+                            use.Element,
+                            use.Pin,
+                            use.Access,
+                            use.Inferred == true ? CliText.Xref_Inferred : string.Empty));
                 }
 
                 foreach (var use in item.Hmi)
                 {
                     var where = use.Screen is { } screen
-                        ? string.Create(CultureInfo.InvariantCulture, $"ekran {screen}{(use.ScreenName is null ? string.Empty : $" {use.ScreenName}")}")
+                        ? Msg.Format(CliText.Xref_Screen, screen) + (use.ScreenName is null ? string.Empty : $" {use.ScreenName}")
                         : $"{use.Source} {use.OwnerId?.ToString(CultureInfo.InvariantCulture)}".TrimEnd();
                     messages.Add($"    HMI {where} {use.Purpose} {use.Access}");
                 }

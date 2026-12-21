@@ -1,12 +1,12 @@
 <Project>
 
-  <!-- Centralne wersje pakietów NuGet: aktualizacja w jednym miejscu (Menedżer pakietów NuGet w VS). -->
+  <!-- Central NuGet package versions: update in one place (NuGet Package Manager in VS). -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
-  <!-- Pakiety runtime trzymają linię serwisową .NET 10 LTS (10.0.x), zgodną z runtime vlgen; główne wersje 11.x
-       świadomie pomijane (decyzja użytkownika 2026-12-13). Pakiety testowe nie trafiają do vlgen.exe: najnowsze stabilne. -->
+  <!-- Runtime packages follow the .NET 10 LTS servicing line (10.0.x), matching the vlgen runtime; major versions 11.x
+       are deliberately skipped (user decision of 2026-12-13). Test packages do not ship in vlgen.exe: latest stable. -->
   <ItemGroup>
     <PackageVersion Include="System.Data.OleDb" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />

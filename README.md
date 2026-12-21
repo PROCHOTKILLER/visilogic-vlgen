@@ -130,6 +130,12 @@ Input examples and schemas: [`examples/`](examples/) (`PRZYKLADY.md`).
 
 Always open the generated project in VisiLogic and run **Build All** before downloading it to a PLC.
 
+## Language
+
+The console texts (help, errors, messages) are available in English, German and Polish (`en`, `de`, `pl`). The language follows the system UI language; any other system language falls back to English. Override it with the global option `--lang <en|de|pl>` or the environment variable `VLGEN_LANG` (priority: `--lang`, then `VLGEN_LANG`, then the system language). An unsupported `--lang` value is a usage error (exit code `1`); an unsupported `VLGEN_LANG` value is ignored.
+
+The JSON envelope carries the active language in the `language` field, and `capabilities` lists the supported ones in `languages`. Command names, option names, finding codes, exit codes and JSON property names are never translated, so scripts and AI agents should rely on codes and JSON fields, not on message text.
+
 ## Build
 
 Run from the repository root (the only `.slnx` file there is used):

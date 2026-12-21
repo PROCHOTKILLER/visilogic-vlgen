@@ -1,10 +1,11 @@
 using System.Globalization;
+using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.Operands;
 using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
 
-/// <summary><c>vlgen operands --output plik.csv [--input def.json] [--scan vlx|katalog] [--auto-name] [--template szablon.csv]</c></summary>
+/// <summary><c>vlgen operands --output file.csv [--input def.json] [--scan vlx|directory] [--auto-name] [--template template.csv]</c></summary>
 internal static class OperandsCommand
 {
     public static ToolResult Run(string[] args, CommandContext context)
@@ -26,13 +27,13 @@ internal static class OperandsCommand
             sheet = OperandsSheet.Load(reader);
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Kolejność: opisy z JSON mają pierwszeństwo, skan .vlx uzupełnia tylko puste pola (nie nadpisuje niepustych).
+        // [INTENT AND RATIONALE]
+        // Order: descriptions from JSON take precedence; the .vlx scan only fills empty fields (it does not overwrite non-empty ones).
         if (options.Get("--input") is { } input)
         {
             var applied = OperandsDefinition.Load(input).ApplyTo(sheet);
             result.Summary["descriptionsApplied"] = applied;
-            result.Messages.Add($"Zastosowano opisów z {Path.GetFileName(input)}: {applied}.");
+            result.Messages.Add(Msg.Format(CliText.Operands_Applied, Path.GetFileName(input), applied));
         }
 
         if (options.Get("--scan") is { } scan)
@@ -41,12 +42,11 @@ internal static class OperandsCommand
             result.Summary["scannedFiles"] = summary.Files;
             result.Summary["descriptionsImported"] = summary.DescriptionsImported;
             result.Summary["autoNamed"] = summary.AutoNamed;
-            result.Messages.Add(
-                $"Skan .vlx: plików {summary.Files}, zaimportowano opisów {summary.DescriptionsImported}, nazw automatycznych {summary.AutoNamed}.");
+            result.Messages.Add(Msg.Format(CliText.Operands_Scan, summary.Files, summary.DescriptionsImported, summary.AutoNamed));
         }
         else if (options.Has("--auto-name"))
         {
-            throw new UsageException("Opcja --auto-name wymaga --scan.");
+            throw new UsageException(CliText.Operands_AutoNameNeedsScan);
         }
 
         var fullPath = Path.GetFullPath(output);
@@ -54,15 +54,15 @@ internal static class OperandsCommand
         var count = OperandsCsvFormat.AddressCount.ToString(CultureInfo.InvariantCulture);
         if (context.DryRun)
         {
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Dry-run wykonuje całą walidację i scalanie, ale nie zapisuje pliku wynikowego.
-            result.Messages.Add($"Dry-run: nie zapisano {count} adresów: {fullPath}");
+            // [INTENT AND RATIONALE]
+            // Dry-run performs the whole validation and merging but does not write the output file.
+            result.Messages.Add(Msg.Format(CliText.Operands_DryRun, count, fullPath));
         }
         else
         {
             sheet.Save(output);
             result.Outputs.Add(new ToolOutput(fullPath, "operands-csv"));
-            result.Messages.Add($"Zapisano {count} adresów: {fullPath}");
+            result.Messages.Add(Msg.Format(CliText.Operands_Saved, count, fullPath));
         }
 
         return result;

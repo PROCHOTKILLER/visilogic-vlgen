@@ -1,6 +1,8 @@
+using VisiLogicGenerators.Cli.Resources;
+
 namespace VisiLogicGenerators.Cli.Commands;
 
-/// <summary>Kody wyjścia procesu <c>vlgen</c>.</summary>
+/// <summary>Exit codes of the <c>vlgen</c> process.</summary>
 internal static class ExitCodes
 {
     public const int Ok = 0;
@@ -9,10 +11,10 @@ internal static class ExitCodes
     public const int Error = 3;
 }
 
-/// <summary>Błąd użycia polecenia (brak wymaganej opcji); kończy proces kodem <see cref="ExitCodes.Usage"/>.</summary>
+/// <summary>Command usage error (missing required option); ends the process with <see cref="ExitCodes.Usage"/>.</summary>
 internal sealed class UsageException(string message) : Exception(message);
 
-/// <summary>Opcje wiersza poleceń: <c>--klucz wartość</c>, flagi bez wartości oraz argumenty pozycyjne.</summary>
+/// <summary>Command-line options: <c>--key value</c>, flags without a value and positional arguments.</summary>
 internal sealed class CliOptions
 {
     private readonly Dictionary<string, string?> _values = new(StringComparer.OrdinalIgnoreCase);
@@ -20,8 +22,8 @@ internal sealed class CliOptions
 
     public IReadOnlyList<string> Positional => _positional;
 
-    /// <param name="args">Argumenty polecenia (bez nazwy polecenia).</param>
-    /// <param name="flags">Nazwy opcji bez wartości (np. <c>--auto-name</c>).</param>
+    /// <param name="args">Command arguments (without the command name).</param>
+    /// <param name="flags">Names of options without a value (e.g. <c>--auto-name</c>).</param>
     public static CliOptions Parse(string[] args, params string[] flags)
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -45,7 +47,7 @@ internal sealed class CliOptions
 
             if (i + 1 >= args.Length)
             {
-                throw new ArgumentException($"Opcja '{arg}' wymaga wartości.");
+                throw new ArgumentException(Msg.Format(CliText.Error_OptionRequiresValue, arg));
             }
 
             options._values[arg] = args[++i];
@@ -59,7 +61,7 @@ internal sealed class CliOptions
     public string? Get(string name) => _values.TryGetValue(name, out var value) ? value : null;
 
     public string Require(string name) =>
-        Get(name) ?? throw new UsageException($"Brak wymaganej opcji {name}.");
+        Get(name) ?? throw new UsageException(Msg.Format(CliText.Error_OptionMissing, name));
 
     public int GetInt(string name, int defaultValue)
     {
@@ -71,6 +73,6 @@ internal sealed class CliOptions
 
         return int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value)
             ? value
-            : throw new ArgumentException($"Opcja {name} wymaga nieujemnej liczby całkowitej, podano '{text}'.");
+            : throw new ArgumentException(Msg.Format(CliText.Error_OptionNonNegativeInt, name, text));
     }
 }

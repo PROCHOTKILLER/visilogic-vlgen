@@ -1,12 +1,13 @@
 using System.Globalization;
+using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.Inspection;
 using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
 
 /// <summary>
-/// <c>vlgen inspect --file plik [--section hardware,subroutines,operands,displays,trends,tables,ladder] [--subroutine nazwa] [--display id|nazwa[,...]]</c>
-/// (tylko odczyt); sekcja <c>ladder</c> nie wchodzi do domyślnego <c>all</c>, a <c>--display</c> wymaga sekcji <c>displays</c>.
+/// <c>vlgen inspect --file file [--section hardware,subroutines,operands,displays,trends,tables,ladder] [--subroutine name] [--display id|name[,...]]</c>
+/// (read-only); the <c>ladder</c> section is not part of the default <c>all</c>, and <c>--display</c> requires the <c>displays</c> section.
 /// </summary>
 internal static class InspectCommand
 {
@@ -29,7 +30,7 @@ internal static class InspectCommand
         var subroutine = options.Get("--subroutine");
         if (subroutine is not null && !sections.HasFlag(InspectSections.Ladder))
         {
-            throw new UsageException("Opcja --subroutine wymaga --section ladder.");
+            throw new UsageException(CliText.Inspect_SubroutineNeedsLadder);
         }
 
         var displayOption = options.Get("--display");
@@ -38,7 +39,7 @@ internal static class InspectCommand
         {
             if (!sections.HasFlag(InspectSections.Displays))
             {
-                throw new UsageException("Opcja --display wymaga --section displays.");
+                throw new UsageException(CliText.Inspect_DisplayNeedsDisplays);
             }
 
             displays = displayOption
@@ -46,7 +47,7 @@ internal static class InspectCommand
                 .ToList();
             if (displays.Count == 0)
             {
-                throw new UsageException("Opcja --display wymaga co najmniej jednego ekranu (Id albo nazwa, rozdzielone przecinkami).");
+                throw new UsageException(CliText.Inspect_DisplayNeedsOne);
             }
         }
 
@@ -62,7 +63,7 @@ internal static class InspectCommand
 
         var report = inspection.Report;
 
-        // Inspect nie zapisuje plików, więc --dry-run nie zmienia jego działania.
+        // Inspect writes no files, so --dry-run does not change its behavior.
         var result = new ToolResult("inspect") { DryRun = context.DryRun, Data = InspectionJson.ToJson(report) };
         foreach (var issue in inspection.Issues)
         {
@@ -118,11 +119,16 @@ internal static class InspectCommand
     private static void FillMessages(ToolResult result, InspectionReport report)
     {
         var messages = result.Messages;
-        messages.Add($"Plik: {report.File} (rodzaj: {report.Kind}{(report.DatabaseEntry is null ? string.Empty : $", wpis: {report.DatabaseEntry}")})");
+        messages.Add(
+            Msg.Format(
+                CliText.Inspect_File,
+                report.File,
+                report.Kind,
+                report.DatabaseEntry is null ? string.Empty : Msg.Format(CliText.Inspect_FileEntry, report.DatabaseEntry)));
 
         if (report.Hardware is { } hardware)
         {
-            messages.Add($"Sterownik: {hardware.PlcModel ?? "nieznany"}; przypisań I/O: {hardware.IoAssignments}");
+            messages.Add(Msg.Format(CliText.Inspect_Controller, hardware.PlcModel ?? CliText.Inspect_Unknown, hardware.IoAssignments));
             foreach (var element in hardware.Elements)
             {
                 AddHardwareElementMessages(messages, element);
@@ -131,28 +137,28 @@ internal static class InspectCommand
 
         if (report.Subroutines is not null)
         {
-            messages.Add($"Podprogramy: {report.Subroutines.Count}");
+            messages.Add(Msg.Format(CliText.Inspect_Subroutines, report.Subroutines.Count));
             foreach (var sub in report.Subroutines)
             {
-                messages.Add($"  {sub.Id} {sub.Name} (rungi {sub.Rungs})");
+                messages.Add(Msg.Format(CliText.Inspect_SubroutineRow, sub.Id, sub.Name, sub.Rungs));
             }
         }
 
         if (report.Operands is not null)
         {
-            messages.Add("Operandy:");
+            messages.Add(CliText.Inspect_Operands);
             foreach (var type in report.Operands)
             {
-                messages.Add($"  {type.Type}: {type.Count} adresów ({type.Ranges})");
+                messages.Add(Msg.Format(CliText.Inspect_OperandRow, type.Type, type.Count, type.Ranges));
             }
         }
 
         if (report.Displays is not null)
         {
-            messages.Add($"Ekrany: {report.Displays.Count}");
+            messages.Add(Msg.Format(CliText.Inspect_Displays, report.Displays.Count));
             foreach (var display in report.Displays)
             {
-                messages.Add($"  {display.Id} {display.Name} (elementy {display.Elements})");
+                messages.Add(Msg.Format(CliText.Inspect_DisplayRow, display.Id, display.Name, display.Elements));
                 foreach (var detail in display.Details ?? [])
                 {
                     messages.Add(FormatDisplayElement(detail));
@@ -162,18 +168,16 @@ internal static class InspectCommand
 
         if (report.Trends is not null)
         {
-            messages.Add($"Trendy: {report.Trends.Count}");
+            messages.Add(Msg.Format(CliText.Inspect_Trends, report.Trends.Count));
             foreach (var trend in report.Trends)
             {
-                messages.Add(string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"  {trend.Id} {trend.Name} (próbkowanie {trend.SamplingInterval}, punkty {trend.HistoryPoints}, krzywe {trend.Curves})"));
+                messages.Add(Msg.Format(CliText.Inspect_TrendRow, trend.Id, trend.Name, trend.SamplingInterval, trend.HistoryPoints, trend.Curves));
             }
         }
 
         if (report.Tables is not null)
         {
-            messages.Add($"Tabele: {report.Tables.Count}");
+            messages.Add(Msg.Format(CliText.Inspect_Tables, report.Tables.Count));
         }
 
         if (report.Ladder is not null)
@@ -182,20 +186,21 @@ internal static class InspectCommand
         }
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Moduły na szynie (GeneralType 3) zachowują dotychczasową linię; pozostałe elementy dostają linię tylko, gdy mają dane
-    // o I/O. Pod spodem: ID i PNP z zakresami wejść/wyjść oraz po jednej linii na Memory Linked IO. Wynik czysty ASCII.
+    // [INTENT AND RATIONALE]
+    // Rail modules (GeneralType 3) keep the existing line; other elements get a line only when they have I/O data.
+    // Below it: ID and PNP with the input/output ranges, and one line per Memory Linked IO. The output is pure ASCII in the
+    // generated parts (translated words may contain non-ASCII letters in text mode).
     private static void AddHardwareElementMessages(IList<string> messages, HardwareElementInfo element)
     {
         var hasDetails = element.Inputs is not null || element.Outputs is not null || element.MemoryLinked is not null
             || element.InputsPnp is not null || element.OutputsPnp is not null;
         if (element.GeneralType == 3)
         {
-            messages.Add(string.Create(CultureInfo.InvariantCulture, $"  Moduł: {element.Model} (szyna {element.Rail}, pozycja {element.Position})"));
+            messages.Add(Msg.Format(CliText.Inspect_Module, element.Model, element.Rail, element.Position));
         }
         else if (hasDetails)
         {
-            messages.Add(string.Create(CultureInfo.InvariantCulture, $"  Element: {element.Model} (typ {element.GeneralType})"));
+            messages.Add(Msg.Format(CliText.Inspect_ElementLine, element.Model, element.GeneralType));
         }
 
         if (!hasDetails)
@@ -211,12 +216,12 @@ internal static class InspectCommand
 
         if (element.InputsPnp is not null)
         {
-            parts.Add("PNP we " + element.InputsPnp);
+            parts.Add(Msg.Format(CliText.Inspect_PnpIn, element.InputsPnp));
         }
 
         if (element.OutputsPnp is not null)
         {
-            parts.Add("PNP wy " + element.OutputsPnp);
+            parts.Add(Msg.Format(CliText.Inspect_PnpOut, element.OutputsPnp));
         }
 
         if (element.Inputs is not null)
@@ -260,10 +265,10 @@ internal static class InspectCommand
             _ => string.Create(CultureInfo.InvariantCulture, $"GT{linked.IoGeneralType}"),
         };
         var text = string.Create(CultureInfo.InvariantCulture, $"{kind} #{linked.IoGeneralIndex} ")
-            + (linked.Mode ?? string.Create(CultureInfo.InvariantCulture, $"typ{linked.IoType}"));
+            + (linked.Mode ?? Msg.Format(CliText.Inspect_MemoryLinkedType, linked.IoType));
         if (linked.Filter is not null)
         {
-            text += " filtr " + linked.Filter;
+            text += Msg.Format(CliText.Inspect_Filter, linked.Filter);
         }
 
         if (linked.Fast == true)
@@ -277,10 +282,10 @@ internal static class InspectCommand
         return text + ": " + string.Join(", ", operands);
     }
 
-    // Jedna linia na element ekranu: id, typ, geometria, tekst i operandy według celu.
+    // One line per screen element: id, type, geometry, text and operands by purpose.
     private static string FormatDisplayElement(DisplayElementInfo element)
     {
-        var line = string.Create(CultureInfo.InvariantCulture, $"    Element {element.Id} {element.TypeName}");
+        var line = Msg.Format(CliText.Inspect_DisplayElementHead, element.Id, element.TypeName);
         if (element.X is { } x && element.Y is { } y)
         {
             line += string.Create(CultureInfo.InvariantCulture, $" ({x},{y})");
@@ -310,16 +315,16 @@ internal static class InspectCommand
         return line;
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Jedna linia na element: agent widzi numer szczebla, pozycję, nazwę typu (tę samą co w 'expect.type') i operandy na pinach.
+    // [INTENT AND RATIONALE]
+    // One line per element: the agent sees the rung number, the position, the type name (the same as in 'expect.type') and the operands on the pins.
     private static void AddLadderMessages(IList<string> messages, IReadOnlyList<LadderSubroutineInfo> ladder)
     {
         foreach (var sub in ladder)
         {
-            messages.Add(string.Create(CultureInfo.InvariantCulture, $"Drabinka {sub.Name} (FuncID {sub.FuncId}, typ {sub.FunctionType}), szczebli: {sub.Rungs.Count}"));
+            messages.Add(Msg.Format(CliText.Inspect_LadderHead, sub.Name, sub.FuncId, sub.FunctionType, sub.Rungs.Count));
             foreach (var rung in sub.Rungs)
             {
-                var head = string.Create(CultureInfo.InvariantCulture, $"  Szczebel {rung.Number}");
+                var head = Msg.Format(CliText.Inspect_RungHead, rung.Number);
                 if (rung.StripId is { } stripId)
                 {
                     head += string.Create(CultureInfo.InvariantCulture, $" stripId {stripId}");
@@ -327,7 +332,7 @@ internal static class InspectCommand
 
                 if (rung.Fingerprint is not null)
                 {
-                    head += $" odcisk {rung.Fingerprint}";
+                    head += Msg.Format(CliText.Inspect_Fingerprint, rung.Fingerprint);
                 }
 
                 if (rung.IsReturn)
@@ -337,7 +342,7 @@ internal static class InspectCommand
 
                 if (rung.Label is not null)
                 {
-                    head += $" etykieta '{rung.Label}'";
+                    head += Msg.Format(CliText.Inspect_RungLabel, rung.Label);
                 }
 
                 if (rung.Comment is not null)

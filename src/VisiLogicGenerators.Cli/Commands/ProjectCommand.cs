@@ -1,4 +1,5 @@
 using System.Data.OleDb;
+using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.DataTables;
 using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.HmiDisplays;
@@ -12,11 +13,11 @@ using VisiLogicGenerators.Core.Verification;
 namespace VisiLogicGenerators.Cli.Commands;
 
 /// <summary>
-/// <c>vlgen project [--manifest m.json] (--base projekt.vlp | --template pusty.vlp | --new model [--io model_GT2]) --output nowy.vlp [--sign auto|com|none] [--templates katalog] [--force]</c>
+/// <c>vlgen project [--manifest m.json] (--base project.vlp | --template empty.vlp | --new model [--io model_GT2]) --output new.vlp [--sign auto|com|none] [--templates directory] [--force]</c>
 /// <para>
-/// Dokładnie jedna z opcji <c>--base</c>, <c>--template</c>, <c>--new</c>. Tryb <c>--new</c> buduje pusty projekt z paczki modelu
-/// (<c>templates\models</c>, patrz <c>vlgen model</c>); <c>--manifest</c> jest wymagany w pozostałych trybach, a z <c>--new</c> opcjonalny.
-/// Opcja <c>--io</c> (tylko z <c>--new</c>) ustawia konfigurację I/O jak <c>hardware.ioConfiguration</c> w manifeście.
+/// Exactly one of the options <c>--base</c>, <c>--template</c>, <c>--new</c>. The <c>--new</c> mode builds an empty project from a model pack
+/// (<c>templates\models</c>, see <c>vlgen model</c>); <c>--manifest</c> is required in the other modes and optional with <c>--new</c>.
+/// The <c>--io</c> option (only with <c>--new</c>) sets the I/O configuration like <c>hardware.ioConfiguration</c> in the manifest.
 /// </para>
 /// </summary>
 internal static class ProjectCommand
@@ -37,36 +38,36 @@ internal static class ProjectCommand
         var sourceCount = new[] { basePath, templatePath, newModel }.Count(s => s is not null);
         if (sourceCount > 1)
         {
-            throw new UsageException("Podaj tylko jedną z opcji --base, --template albo --new.");
+            throw new UsageException(CliText.Project_OnlyOneSource);
         }
 
         if (sourceCount == 0)
         {
-            throw new UsageException("Brak wymaganej opcji --base, --template albo --new.");
+            throw new UsageException(CliText.Project_SourceMissing);
         }
 
         var isNewMode = newModel is not null;
         var source = basePath ?? templatePath ?? string.Empty;
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // --io dotyczy tylko pustego projektu z paczki modelu; w trybach --base i --template konfigurację I/O zmienia manifest,
-        // bo projekt źródłowy może już mieć własną konfigurację, której opcja wiersza poleceń nie powinna nadpisywać po cichu.
+        // [ERROR HANDLING AND EDGE CASES]
+        // --io applies only to an empty project from a model pack; in the --base and --template modes the I/O configuration is changed by the manifest,
+        // because the source project may already have its own configuration, which a command-line option should not silently overwrite.
         var ioModel = options.Get("--io");
         if (ioModel is not null && !isNewMode)
         {
-            throw new UsageException("--io działa tylko z --new; w trybach --base/--template użyj hardware.ioConfiguration w manifeście.");
+            throw new UsageException(CliText.Project_IoOnlyNew);
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Manifest jest obowiązkowy poza trybem --new; z --new jego brak oznacza sam pusty projekt z paczki modelu.
+        // [INTENT AND RATIONALE]
+        // The manifest is mandatory outside the --new mode; with --new its absence means just an empty project from the model pack.
         var manifestPath = isNewMode ? options.Get("--manifest") : options.Require("--manifest");
 
-        // Tryb --new traktuje wynik jak --template: pusty projekt, więc ten sam potok planowania (isTemplateMode).
+        // The --new mode treats the result like --template: an empty project, so the same planning pipeline (isTemplateMode).
         var isTemplateMode = templatePath is not null || isNewMode;
         var signMode = (options.Get("--sign") ?? "auto").ToLowerInvariant();
         if (signMode is not ("auto" or "com" or "none"))
         {
-            throw new ArgumentException($"Opcja --sign przyjmuje wartości auto, com lub none, podano '{signMode}'.");
+            throw new ArgumentException(Msg.Format(CliText.Project_SignInvalid, signMode));
         }
 
         var useCom = signMode switch
@@ -75,7 +76,7 @@ internal static class ProjectCommand
                 ? true
                 : throw new CommandFailedException(
                     ToolIssueCodes.InvalidArgument,
-                    "Podpis COM wymaga procesu x86 i zarejestrowanej biblioteki UnUtGlb1 (VisiLogic). Użyj --sign none albo wersji x86 programu.",
+                    CliText.Project_SignComRequired,
                     ExitCodes.Error),
             "auto" => ComFunctionTableCrc.IsAvailable,
             _ => false,
@@ -87,18 +88,18 @@ internal static class ProjectCommand
         {
             if (!File.Exists(fullSource))
             {
-                throw new FileNotFoundException($"Brak projektu źródłowego: {fullSource}", fullSource);
+                throw new FileNotFoundException(Msg.Format(CliText.Project_SourceNotFound, fullSource), fullSource);
             }
 
             if (string.Equals(fullSource, fullOutput, StringComparison.OrdinalIgnoreCase))
             {
-                throw new ArgumentException("Plik wynikowy nie może być projektem źródłowym.");
+                throw new ArgumentException(CliText.Project_OutputIsSource);
             }
         }
 
         if (File.Exists(fullOutput) && !force)
         {
-            throw new ArgumentException($"Plik wynikowy już istnieje: {fullOutput}. Użyj --force, aby go zastąpić.");
+            throw new ArgumentException(Msg.Format(CliText.Project_OutputExists, fullOutput));
         }
 
         ResolvedProjectManifest? manifest = null;
@@ -120,15 +121,15 @@ internal static class ProjectCommand
             }
             catch (ArgumentException)
             {
-                throw new UsageException("Opcja --io wymaga nazwy modelu konfiguracji I/O.");
+                throw new UsageException(CliText.Project_IoNeedsModel);
             }
         }
 
         var result = new ToolResult("project") { DryRun = context.DryRun };
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Paczka modelu jest wybierana i sprawdzana przed budową bazy: brak lub niejednoznaczność to ArgumentException,
-        // a niepełny schemat przy manifeście to błąd PRJ036 bez zapisu (dotyczy też --dry-run).
+        // [ERROR HANDLING AND EDGE CASES]
+        // The model pack is chosen and checked before the database is built: a missing or ambiguous pack is an ArgumentException,
+        // and an incomplete schema with a manifest is the error PRJ036 without writing (also applies to --dry-run).
         ModelPack? modelPack = null;
         if (isNewMode)
         {
@@ -149,24 +150,24 @@ internal static class ProjectCommand
                     result.Issues.Add(new ToolIssue(
                         ToolIssueSeverity.Error,
                         ProjectIssueCodes.ModelSchemaIncomplete,
-                        $"Schemat modelu '{modelPack.Id}' nie zawiera elementów potrzebnych do zapisu manifestu: {string.Join(", ", missing)}."));
+                        Msg.Format(CliText.Project_ModelSchemaIncomplete, modelPack.Id, string.Join(", ", missing))));
                     result.ExitCode = ExitCodes.Error;
-                    result.Messages.Add($"Nie zapisano: {fullOutput}");
+                    result.Messages.Add(Msg.Format(CliText.Project_NotWritten, fullOutput));
                     return result;
                 }
             }
 
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Dry-run trybu --new bez manifestu (i bez --io) kończy się po walidacji paczki: nie ma czego planować, a budowa bazy Jet
-            // trwa. Z manifestem (także składanym z --io) planowanie wymaga odczytu zbudowanej bazy, więc baza powstaje w katalogu
-            // roboczym (sprzątanym w finally), plan i weryfikacja sprzętu przebiegają jak w trybie normalnym, a zapis pliku wynikowego
-            // jest pomijany w gałęzi dry-run po planowaniu (kod 3 przy błędach planu).
+            // [INTENT AND RATIONALE]
+            // A dry-run of the --new mode without a manifest (and without --io) ends after validating the pack: there is nothing to plan, and building
+            // the Jet database takes time. With a manifest (also one assembled from --io) planning needs to read the built database, so the database
+            // is created in the working directory (cleaned up in finally), the plan and the hardware verification run as in the normal mode, and
+            // writing the output file is skipped in the dry-run branch after planning (exit code 3 on plan errors).
             if (context.DryRun && manifest is null)
             {
                 result.Summary["mode"] = "new";
                 result.Summary["model"] = modelPack.Id;
                 result.Summary["modelDatabaseVersion"] = modelPack.DatabaseVersion;
-                result.Messages.Add($"Dry-run: model '{modelPack.Id}' poprawny; nie zbudowano bazy i nie zapisano: {fullOutput}");
+                result.Messages.Add(Msg.Format(CliText.Project_DryRunModelOk, modelPack.Id, fullOutput));
                 return result;
             }
         }
@@ -180,8 +181,8 @@ internal static class ProjectCommand
                 var entryName = string.IsNullOrWhiteSpace(modelPack.ZipEntryName) ? VisiLogicContainer.ProjectEntryName : modelPack.ZipEntryName;
                 var built = JetDatabaseBuilder.Build(modelPack, Path.Combine(work, "model_build.udb"), context.Database);
 
-                // [INTENCJA I POWÓD DZIAŁANIA]
-                // Paczka ma pustą nazwę projektu (ProjectTable 24); wpisujemy ścieżkę pliku wynikowego, tak jak robi to VisiLogic przy zapisie.
+                // [INTENT AND RATIONALE]
+                // The pack has an empty project name (ProjectTable 24); we write the output file path, as VisiLogic does when saving.
                 ModelPackProjectName.Write(context.Database, built.DatabasePath, fullOutput);
                 OleDbConnection.ReleaseObjectPool();
                 extracted = new ExtractedDatabase(built.DatabasePath, VisiLogicFileKind.Project, entryName);
@@ -194,21 +195,21 @@ internal static class ProjectCommand
                 extracted = VisiLogicContainer.Extract(fullSource, work);
                 if (extracted.Kind != VisiLogicFileKind.Project)
                 {
-                    throw new ArgumentException($"Plik źródłowy nie jest projektem .vlp: {fullSource}");
+                    throw new ArgumentException(Msg.Format(CliText.Project_SourceNotProject, fullSource));
                 }
             }
 
             if (manifest is null)
             {
-                // Tryb --new bez manifestu: sam pusty projekt z paczki, bez planowania.
+                // The --new mode without a manifest: just an empty project from the pack, without planning.
                 return FinishEmptyProject(context, result, extracted, fullOutput, modelPack!);
             }
 
             if (modelPack is null)
             {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Projekt źródłowy w starszym schemacie (np. legacy, DatabaseVersion 28) nie ma tabel i kolumn używanych przez zapis
-                // manifestu; bramka PRJ036 zatrzymuje go przed planowaniem, zamiast pozwolić na błąd Jet w połowie (także w --dry-run).
+                // [ERROR HANDLING AND EDGE CASES]
+                // A source project in an older schema (e.g. legacy, DatabaseVersion 28) lacks the tables and columns used when writing
+                // the manifest; the PRJ036 gate stops it before planning instead of letting a Jet error occur midway (also in --dry-run).
                 var profile = ProjectSchemaProfile.Read(context.Database, extracted.DatabasePath);
                 OleDbConnection.ReleaseObjectPool();
                 var missing = ProjectSchemaRequirements.FindMissing(profile).ToList();
@@ -223,9 +224,9 @@ internal static class ProjectCommand
                     result.Issues.Add(new ToolIssue(
                         ToolIssueSeverity.Error,
                         ProjectIssueCodes.ModelSchemaIncomplete,
-                        $"Schemat projektu źródłowego ({profile.Describe()}) nie zawiera elementów potrzebnych do zapisu manifestu: {string.Join(", ", missing)}."));
+                        Msg.Format(CliText.Project_SourceSchemaIncomplete, profile.Describe(), string.Join(", ", missing))));
                     result.ExitCode = ExitCodes.Error;
-                    result.Messages.Add($"Nie zapisano: {fullOutput}");
+                    result.Messages.Add(Msg.Format(CliText.Project_NotWritten, fullOutput));
                     return result;
                 }
             }
@@ -239,8 +240,8 @@ internal static class ProjectCommand
             var trendBagPath = Path.Combine(templates, TrendBagFileName);
             var trendBag = File.Exists(trendBagPath) ? File.ReadAllBytes(trendBagPath) : null;
 
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Model panelu: w trybie --new z paczki (jednostka, a bez niej nazwa modelu), w pozostałych z HW_Elements kopii projektu.
+            // [INTENT AND RATIONALE]
+            // Panel model: in the --new mode from the pack (the unit, and without it the model name), otherwise from HW_Elements of the project copy.
             string? panelModel;
             if (modelPack is not null)
             {
@@ -252,9 +253,9 @@ internal static class ProjectCommand
                 OleDbConnection.ReleaseObjectPool();
             }
 
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Katalog sprzętu (templates\hwcfg) jest wczytywany tylko dla manifestu z sekcją hardware; problemy katalogu trafiają do
-            // wyniku, a błąd katalogu zatrzymuje zapis tak samo jak błąd planu.
+            // [INTENT AND RATIONALE]
+            // The hardware catalog (templates\hwcfg) is loaded only for a manifest with a hardware section; catalog problems go into the
+            // result, and a catalog error stops writing in the same way as a plan error.
             HardwareCatalog? hardwareCatalog = null;
             var catalogFailed = false;
             if (manifest.Hardware is not null)
@@ -281,7 +282,11 @@ internal static class ProjectCommand
             if (plan.HasErrors || catalogFailed)
             {
                 result.ExitCode = ExitCodes.Error;
-                result.Messages.Add($"Plan zawiera błędy ({result.Issues.Count(i => i.Severity == ToolIssueSeverity.Error)}); nie zapisano: {fullOutput}");
+                result.Messages.Add(
+                    Msg.Format(
+                        CliText.Project_PlanErrors,
+                        result.Issues.Count(i => i.Severity == ToolIssueSeverity.Error),
+                        fullOutput));
                 return result;
             }
 
@@ -291,25 +296,25 @@ internal static class ProjectCommand
                 var existing = sidecars.FirstOrDefault(s => File.Exists(s.Path));
                 if (existing is not null)
                 {
-                    throw new ArgumentException($"Plik pomocniczy już istnieje: {existing.Path}. Użyj --force, aby go zastąpić.");
+                    throw new ArgumentException(Msg.Format(CliText.Project_SidecarExists, existing.Path));
                 }
             }
 
             var vlxTemplate = plan.SubroutineExports.Count > 0 ? context.ResolveTemplate(null, "template.vlx") : null;
 
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Dry-run przechodzi przez walidację manifestu, odczyt snapshotu i planowanie, ale nie zapisuje żadnego pliku wynikowego.
+            // [INTENT AND RATIONALE]
+            // A dry-run goes through manifest validation, snapshot reading and planning, but writes no output file.
             if (context.DryRun)
             {
-                result.Messages.Add($"Dry-run: {Describe(plan)}; nie zapisano: {fullOutput}");
+                result.Messages.Add(Msg.Format(CliText.Project_DryRun, Describe(plan), fullOutput));
                 return result;
             }
 
             var needsSignature = plan.AddsFunction && useCom;
             var signer = needsSignature ? new ProjectSigner(context.Database, new ComFunctionTableCrc()) : null;
 
-            // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-            // CRC odniesienia liczone jest na niezmienionej kopii bazy (przed zapisem), CRC nowe po zapisie; różnica przesuwa podpis.
+            // [ALGORITHM AND MATH]
+            // The reference CRC is computed on the unchanged copy of the database (before writing), the new CRC after writing; the difference shifts the signature.
             var crcReference = signer?.ComputeCrc(extracted.DatabasePath) ?? 0;
 
             ProjectWriter.Write(context.Database, extracted.DatabasePath, plan, templates);
@@ -350,11 +355,11 @@ internal static class ProjectCommand
                 result.Outputs.Add(new ToolOutput(tablesSidecar.Path, "datatables"));
             }
 
-            result.Messages.Add($"Zapisano projekt: {Describe(plan)}: {fullOutput}");
+            result.Messages.Add(Msg.Format(CliText.Project_Saved, Describe(plan), fullOutput));
 
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Weryfikacja wyniku dostaje katalog sprzętu także dla manifestu bez sekcji hardware (zmiana sprzętu mogła już być w pliku
-            // bazowym); problemy samego katalogu zgłasza tylko plan, gdy manifest sięga po sprzęt.
+            // [INTENT AND RATIONALE]
+            // The result verification gets the hardware catalog also for a manifest without a hardware section (a hardware change may already be in
+            // the base file); problems of the catalog itself are reported only by the plan, when the manifest reaches for hardware.
             var verifyCatalog = hardwareCatalog ?? HardwareCatalog.Load(context.HardwareCatalogDirectory);
             var report = ProjectVerifier.VerifyFile(
                 context.Database,
@@ -365,7 +370,7 @@ internal static class ProjectCommand
             ApplyCombinedCounts(result, report);
             if (!report.IsValid)
             {
-                result.Messages.Add($"Wynik zawiera błędy weryfikacji: nie otwierać w VisiLogic ({fullOutput}).");
+                result.Messages.Add(Msg.Format(CliText.Project_VerifyErrors, fullOutput));
             }
 
             return result;
@@ -379,9 +384,9 @@ internal static class ProjectCommand
 
     private sealed record Sidecar(string Kind, int Index, string Path);
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // AddVerification ustawia errors i warnings wyłącznie z raportu weryfikacji, a wynik polecenia project zawiera też ustalenia planu
-    // i katalogu sprzętu. Podsumowanie ma liczyć wszystkie ustalenia w Issues, a ostrzeżenia samej weryfikacji zostają w verifyWarnings.
+    // [INTENT AND RATIONALE]
+    // AddVerification sets errors and warnings only from the verification report, while the result of the project command also contains the findings
+    // of the plan and of the hardware catalog. The summary must count all findings in Issues, and the warnings of the verification alone stay in verifyWarnings.
     private static void ApplyCombinedCounts(ToolResult result, VerificationReport report)
     {
         result.Summary["errors"] = result.Issues.Count(i => i.Severity == ToolIssueSeverity.Error);
@@ -389,8 +394,8 @@ internal static class ProjectCommand
         result.Summary["verifyWarnings"] = report.WarningCount;
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Pliki boczne (podprogramy .vlx i Data Tables .xml) leżą obok wyniku i mają jego nazwę bez rozszerzenia jako prefiks.
+    // [INTENT AND RATIONALE]
+    // Sidecar files (.vlx subroutines and Data Tables .xml) sit next to the result and use its name without the extension as a prefix.
     private static List<Sidecar> PlanSidecars(string fullOutput, ProjectPlan plan)
     {
         var directory = Path.GetDirectoryName(fullOutput) ?? ".";
@@ -423,17 +428,19 @@ internal static class ProjectCommand
     {
         var invalid = Path.GetInvalidFileNameChars();
         var cleaned = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
+        // [INTENT AND RATIONALE]
+        // The fallback name is written into the file name on disk (deterministic project content), so it is deliberately not localized.
         return cleaned.Length == 0 ? "podprogram" : cleaned;
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Pusty projekt z paczki modelu (bez manifestu) nie ma planu: zapis, weryfikacja i podsumowanie idą tą samą ścieżką co reszta trybów.
+    // [INTENT AND RATIONALE]
+    // An empty project from a model pack (without a manifest) has no plan: saving, verification and the summary follow the same path as the other modes.
     private static ToolResult FinishEmptyProject(CommandContext context, ToolResult result, ExtractedDatabase extracted, string fullOutput, ModelPack modelPack)
     {
         result.Summary["mode"] = "new";
         ProjectArchive.Create(extracted.DatabasePath, fullOutput, extracted.EntryName ?? VisiLogicContainer.ProjectEntryName);
         result.Outputs.Add(new ToolOutput(fullOutput, "vlp"));
-        result.Messages.Add($"Zapisano pusty projekt z modelu '{modelPack.Id}': {fullOutput}");
+        result.Messages.Add(Msg.Format(CliText.Project_SavedEmpty, modelPack.Id, fullOutput));
 
         var report = ProjectVerifier.VerifyFile(
             context.Database,
@@ -445,7 +452,7 @@ internal static class ProjectCommand
         ApplyCombinedCounts(result, report);
         if (!report.IsValid)
         {
-            result.Messages.Add($"Wynik zawiera błędy weryfikacji: nie otwierać w VisiLogic ({fullOutput}).");
+            result.Messages.Add(Msg.Format(CliText.Project_VerifyErrors, fullOutput));
         }
 
         return result;
@@ -490,8 +497,33 @@ internal static class ProjectCommand
     private static string Describe(ProjectPlan plan)
     {
         var s = plan.Stats;
-        return $"operandy +{s.OperandsAdded}/~{s.OperandsUpdated}, podprogramy {s.SubroutinesCreated} (wyeksportowane .vlx: {s.SubroutinesExported}), " +
-               $"szczeble +{s.RungsAppended}, drabinka (usunięte {s.RungsDeleted}, przeniesione {s.RungsMoved}, wstawione {s.RungsInserted}, zastąpione {s.RungsReplaced}, elementy {s.ElementsEdited}), ekrany {s.DisplaysAdded}{(plan.StartupReplaced ? " (w tym przejęty ekran startowy)" : string.Empty)}, usunięte puste szczeble szablonu {plan.EmptyRungsRemoved}, elementy HMI {s.HmiElementsAdded} (edytowane {s.HmiElementsEdited}, usunięte {s.HmiElementsRemoved}, sklonowane {s.HmiElementsCloned}, zmienione nazwy ekranów {s.DisplaysRenamed}), komentarze szczebli {s.RungCommentsChanged}, trendy {s.TrendsAdded}, Data Tables {s.DataTables}, " +
-               $"sprzęt (konfiguracja I/O zmieniona: {(s.HardwareIoConfigurationChanged ? "tak" : "nie")}, moduły +{s.HardwareModulesAdded}/-{s.HardwareModulesRemoved}, przypisania Memory Linked +{s.HardwareAssignmentsSet}/-{s.HardwareAssignmentsRemoved})";
+        return Msg.Format(
+            CliText.Project_Describe,
+            s.OperandsAdded,
+            s.OperandsUpdated,
+            s.SubroutinesCreated,
+            s.SubroutinesExported,
+            s.RungsAppended,
+            s.RungsDeleted,
+            s.RungsMoved,
+            s.RungsInserted,
+            s.RungsReplaced,
+            s.ElementsEdited,
+            s.DisplaysAdded,
+            plan.StartupReplaced ? CliText.Project_DescribeStartupTaken : string.Empty,
+            plan.EmptyRungsRemoved,
+            s.HmiElementsAdded,
+            s.HmiElementsEdited,
+            s.HmiElementsRemoved,
+            s.HmiElementsCloned,
+            s.DisplaysRenamed,
+            s.RungCommentsChanged,
+            s.TrendsAdded,
+            s.DataTables,
+            s.HardwareIoConfigurationChanged ? CliText.Common_Yes : CliText.Common_No,
+            s.HardwareModulesAdded,
+            s.HardwareModulesRemoved,
+            s.HardwareAssignmentsSet,
+            s.HardwareAssignmentsRemoved);
     }
 }

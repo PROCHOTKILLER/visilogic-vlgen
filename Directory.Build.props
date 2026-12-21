@@ -1,25 +1,29 @@
 <Project>
 
-  <!-- Wspólne ustawienia wszystkich projektów rozwiązania. Wersję podnosimy tylko tutaj. -->
+  <!-- Shared settings of all projects in the solution. The version is raised only here. -->
   <PropertyGroup>
-    <Version>2.0.0-beta.14</Version>
+    <Version>2.0.0-beta.15</Version>
     <Product>VisiLogic Element Generators</Product>
     <Company>wiking.tech</Company>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Core i Tests są AnyCPU. Cli jest wyłącznie win-x86 (provider baz Jet 4.0, VisiLogicDatabaseOptions). -->
+    <!-- Localization: neutral resources are English; German and Polish are satellite assemblies.
+         InvariantGlobalization stays off, otherwise the UI culture could not be switched. -->
+    <NeutralLanguage>en</NeutralLanguage>
+    <SatelliteResourceLanguages>de;pl</SatelliteResourceLanguages>
+    <!-- Core and Tests are AnyCPU. Cli is win-x86 only (Jet 4.0 database provider, VisiLogicDatabaseOptions). -->
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <!-- Ostrzeżenia kompilatora i analizy kodu są błędami; świadome wyłączenia reguł z powodem: .editorconfig.
-         Audyt podatności pakietów NuGet (NU1901-NU1904) zostaje ostrzeżeniem, żeby nowy wpis w bazie podatności
-         nie blokował builda bez zmiany kodu; każde takie ostrzeżenie wymaga reakcji (aktualizacja pakietu). -->
+    <!-- Compiler warnings and code analysis findings are errors; deliberate rule suppressions with a reason live in .editorconfig.
+         The NuGet package vulnerability audit (NU1901-NU1904) stays a warning, so that a new advisory entry
+         does not break the build without a code change; every such warning needs a reaction (package update). -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 
-  <!-- Wydanie (Release): ścieżki źródeł w PDB i w vlgen.exe zaczynają się od /_/ zamiast katalogu stacji budującej,
-       więc publiczna paczka nie ujawnia nazw katalogów użytkownika. Debug zostaje bez mapowania (wygodne debugowanie w VS). -->
+  <!-- Release: source paths in the PDB and in vlgen.exe start with /_/ instead of the build machine directory,
+       so the public package does not reveal user directory names. Debug stays unmapped (convenient debugging in VS). -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>

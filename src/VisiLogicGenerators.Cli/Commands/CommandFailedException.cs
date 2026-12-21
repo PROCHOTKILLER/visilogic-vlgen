@@ -1,6 +1,6 @@
 namespace VisiLogicGenerators.Cli.Commands;
 
-/// <summary>Kody ustaleń specyficzne dla Cli (poza ogólnymi kodami <c>ToolIssueCodes</c> z Core).</summary>
+/// <summary>Finding codes specific to the Cli (besides the general <c>ToolIssueCodes</c> from Core).</summary>
 internal static class CliIssueCodes
 {
     public const string ProviderCheckFailed = "PROVIDER_CHECK_FAILED";
@@ -8,8 +8,8 @@ internal static class CliIssueCodes
 }
 
 /// <summary>
-/// Błąd wykonania polecenia z gotowym komunikatem, kodem ustalenia i kodem wyjścia;
-/// tryb tekstowy wypisuje <see cref="Exception.Message"/> bez zmian, tryb JSON mapuje go na ustalenie.
+/// Command execution error with a ready message, a finding code and an exit code;
+/// text mode prints <see cref="Exception.Message"/> unchanged, JSON mode maps it to a finding.
 /// </summary>
 internal sealed class CommandFailedException(string code, string message, int exitCode, string? location = null)
     : Exception(message)

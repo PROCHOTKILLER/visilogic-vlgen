@@ -1,9 +1,10 @@
+using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.DataTables;
 using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
 
-/// <summary><c>vlgen datatable --input def.json|dane.csv --output plik.xml [--name nazwa] [--rows n] [--part-of-project] [--read-only]</c></summary>
+/// <summary><c>vlgen datatable --input def.json|data.csv --output file.xml [--name name] [--rows n] [--part-of-project] [--read-only]</c></summary>
 internal static class DataTableCommand
 {
     public static ToolResult Run(string[] args, CommandContext context)
@@ -26,7 +27,7 @@ internal static class DataTableCommand
         }
         else
         {
-            throw new UsageException("Wejście musi mieć rozszerzenie .json lub .csv.");
+            throw new UsageException(CliText.DataTable_InputExtension);
         }
 
         var result = new ToolResult("datatable") { DryRun = context.DryRun };
@@ -35,17 +36,17 @@ internal static class DataTableCommand
         result.Summary["tables"] = tables.Count;
         result.Summary["tableNames"] = tables.Select(t => t.Name).ToArray();
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Dry-run waliduje i rozwiązuje definicję (JSON/CSV) bez zapisu pliku XML.
+        // [INTENT AND RATIONALE]
+        // Dry-run validates and resolves the definition (JSON/CSV) without writing the XML file.
         if (context.DryRun)
         {
-            result.Messages.Add($"Dry-run: tabel: {tables.Count} ({names}); nie zapisano: {fullPath}");
+            result.Messages.Add(Msg.Format(CliText.DataTable_DryRun, tables.Count, names, fullPath));
             return result;
         }
 
         DataTableXmlWriter.Save(output, tables);
         result.Outputs.Add(new ToolOutput(fullPath, "datatable-xml"));
-        result.Messages.Add($"Zapisano tabel: {tables.Count} ({names}): {fullPath}");
+        result.Messages.Add(Msg.Format(CliText.DataTable_Saved, tables.Count, names, fullPath));
         return result;
     }
 }

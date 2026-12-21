@@ -134,6 +134,23 @@ jobs:
           Invoke-VlgenCase 'negative-v130-hmi' 3 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/demo-zbiornik/manifest-320x240.json', '--output', $neg, '--dry-run') @('PRJ042')
           if (Test-Path $neg) { $script:failures.Add('negative-v130-hmi: output file was written') }
 
+          # Interface language: --lang selects the language of texts (satellite resource assemblies must travel in the single-file
+          # package), the JSON envelope reports it in "language", and an unsupported value is a usage error (exit code 1).
+          Invoke-VlgenCase 'lang-en' 0 @('--lang', 'en', 'capabilities')
+          Invoke-VlgenCase 'lang-de' 0 @('--lang', 'de', 'capabilities')
+          Invoke-VlgenCase 'lang-pl' 0 @('--lang', 'pl', 'capabilities')
+          Invoke-VlgenCase 'lang-invalid' 1 @('--lang', 'xx', 'capabilities')
+          $capsEn = Get-Content (Join-Path $out 'lang-en.json') -Raw | ConvertFrom-Json
+          foreach ($code in @('de', 'pl')) {
+            $capsLang = Get-Content (Join-Path $out "lang-$code.json") -Raw | ConvertFrom-Json
+            if ($capsLang.language -ne $code) { $script:failures.Add("lang-${code}: language field is '$($capsLang.language)'") }
+            $descEn = ($capsEn.data.commands | Where-Object { $_.name -eq 'diff' }).description
+            $descLang = ($capsLang.data.commands | Where-Object { $_.name -eq 'diff' }).description
+            if (-not $descLang -or $descLang -eq $descEn) { $script:failures.Add("lang-${code}: capabilities description is not translated") }
+            if (@($capsLang.data.languages) -join ',' -ne 'en,de,pl') { $script:failures.Add("lang-${code}: languages list differs") }
+          }
+          if ($capsEn.language -ne 'en') { $script:failures.Add("lang-en: language field is '$($capsEn.language)'") }
+
           $changed = git status --porcelain -- examples
           if ($changed) { $script:failures.Add("examples changed: $changed") }
 

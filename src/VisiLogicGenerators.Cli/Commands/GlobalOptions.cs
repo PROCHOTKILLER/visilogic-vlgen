@@ -1,22 +1,30 @@
+using VisiLogicGenerators.Cli.Resources;
+
 namespace VisiLogicGenerators.Cli.Commands;
 
-/// <summary>Opcje globalne rozpoznawane w dowolnym miejscu wiersza poleceń: <c>--json</c> i <c>--dry-run</c>.</summary>
-/// <param name="Json">Wynik jako jedna koperta JSON na stdout.</param>
-/// <param name="DryRun">Pełna walidacja i planowanie bez zapisu plików wynikowych.</param>
-internal sealed record GlobalOptions(bool Json, bool DryRun)
+/// <summary>Global options recognized anywhere on the command line: <c>--json</c>, <c>--dry-run</c> and <c>--lang</c>.</summary>
+/// <param name="Json">Result as a single JSON envelope on stdout.</param>
+/// <param name="DryRun">Full validation and planning without writing output files.</param>
+/// <param name="Language">Requested interface language (<c>--lang</c>); <c>null</c> when not given. Validated by the caller.</param>
+internal sealed record GlobalOptions(bool Json, bool DryRun, string? Language = null)
 {
     private const string JsonFlag = "--json";
     private const string DryRunFlag = "--dry-run";
+    private const string LangOption = "--lang";
+    private const string LangPrefix = "--lang=";
 
-    /// <summary>Wyodrębnia opcje globalne; <paramref name="rest"/> zawiera pozostałe argumenty w niezmienionej kolejności.</summary>
+    /// <summary>Extracts the global options; <paramref name="rest"/> holds the remaining arguments in their original order.</summary>
+    /// <exception cref="UsageException"><c>--lang</c> without a value.</exception>
     public static GlobalOptions Extract(string[] args, out string[] rest)
     {
         ArgumentNullException.ThrowIfNull(args);
         var json = false;
         var dryRun = false;
+        string? language = null;
         var remaining = new List<string>(args.Length);
-        foreach (var arg in args)
+        for (var i = 0; i < args.Length; i++)
         {
+            var arg = args[i];
             if (string.Equals(arg, JsonFlag, StringComparison.OrdinalIgnoreCase))
             {
                 json = true;
@@ -25,6 +33,16 @@ internal sealed record GlobalOptions(bool Json, bool DryRun)
             {
                 dryRun = true;
             }
+            else if (string.Equals(arg, LangOption, StringComparison.OrdinalIgnoreCase))
+            {
+                language = i + 1 < args.Length
+                    ? args[++i]
+                    : throw new UsageException(CliText.Error_LangMissingValue);
+            }
+            else if (arg.StartsWith(LangPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                language = arg[LangPrefix.Length..];
+            }
             else
             {
                 remaining.Add(arg);
@@ -32,6 +50,6 @@ internal sealed record GlobalOptions(bool Json, bool DryRun)
         }
 
         rest = remaining.ToArray();
-        return new GlobalOptions(json, dryRun);
+        return new GlobalOptions(json, dryRun, language);
     }
 }

@@ -76,6 +76,7 @@ public sealed class AgentContractTests
         var root = document.RootElement;
         Assert.Equal(ToolResult.SchemaVersion, root.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("vlgen", root.GetProperty("tool").GetString());
+        Assert.Equal("en", root.GetProperty("language").GetString());
         Assert.False(root.GetProperty("ok").GetBoolean());
         Assert.Equal(3, root.GetProperty("exitCode").GetInt32());
         var issue = root.GetProperty("issues")[0];
