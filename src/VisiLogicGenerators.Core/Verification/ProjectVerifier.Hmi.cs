@@ -177,11 +177,21 @@ public static partial class ProjectVerifier
     // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
     // Dwa prostokąty nakładają się, gdy ich przecięcie ma niepustą powierzchnię: a.Xs < b.Xs + b.Dx i b.Xs < a.Xs + a.Dx
     // oraz to samo dla osi Y. Styk krawędzi nie jest nakładaniem. Para jest liczona raz (a.ID < b.ID).
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Elementy z różnymi operandami widoczności (cel 5) w tym samym miejscu to natywny wzorzec VisiLogic (komunikaty
+    // i przyciski zamienne pokazywane naprzemiennie), więc taka para nie jest nakładaniem. Ten sam operand widoczności
+    // albo warunek tylko po jednej stronie dalej daje ostrzeżenie, bo oba elementy mogą być widoczne jednocześnie.
     private static void CheckHmiOverlap(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
         if (!snapshot.Scope.HmiLayout || snapshot.HmiLayout.Count == 0)
         {
             return;
+        }
+
+        var visibility = new Dictionary<int, VerifyHmiPurposeRow>();
+        foreach (var row in snapshot.HmiPurposes.Where(p => p.Purpose == PurposeVisibility))
+        {
+            visibility.TryAdd(row.ElementId, row);
         }
 
         foreach (var display in snapshot.HmiLayout
@@ -198,7 +208,8 @@ public static partial class ProjectVerifier
                 {
                     var a = items[i];
                     var b = items[j];
-                    if (a.Xs < b.Xs + b.Dx && b.Xs < a.Xs + a.Dx && a.Ys < b.Ys + b.Dy && b.Ys < a.Ys + a.Dy)
+                    if (a.Xs < b.Xs + b.Dx && b.Xs < a.Xs + a.Dx && a.Ys < b.Ys + b.Dy && b.Ys < a.Ys + a.Dy
+                        && !HaveExclusiveVisibility(a, b, visibility))
                     {
                         count++;
                         if (pairs.Count < MaxListedIds)
@@ -219,6 +230,26 @@ public static partial class ProjectVerifier
                 ProjectIssueCodes.VerifyHmiOverlap,
                 $"Ekran {Inv(display.Key)}: nakładające się elementy tekstu, zmiennych i przycisków: {Inv(count)} par (ID: {string.Join(", ", pairs)}{suffix}).");
         }
+    }
+
+    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
+    // Operand widoczności bierzemy z HMI_Operands (typ i adres); bez wiersza celu 5 z kolumny lustrzanej VisibleOpAddr (sam adres).
+    // Para jest rozłączna, gdy oba elementy mają warunek i operandy są różne; przy znanym typie tylko po jednej stronie
+    // porównywany jest sam adres.
+    private static bool HaveExclusiveVisibility(VerifyHmiLayoutRow a, VerifyHmiLayoutRow b, Dictionary<int, VerifyHmiPurposeRow> visibility)
+    {
+        var hasA = visibility.TryGetValue(a.Id, out var rowA);
+        var hasB = visibility.TryGetValue(b.Id, out var rowB);
+        var addressA = hasA ? rowA!.Address : a.VisibleOpAddr;
+        var addressB = hasB ? rowB!.Address : b.VisibleOpAddr;
+        if (addressA < 0 || addressB < 0)
+        {
+            return false;
+        }
+
+        return hasA && hasB
+            ? rowA!.Type != rowB!.Type || addressA != addressB
+            : addressA != addressB;
     }
 
     // [INTENCJA I POWÓD DZIAŁANIA]

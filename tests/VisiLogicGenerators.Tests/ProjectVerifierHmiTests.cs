@@ -133,6 +133,48 @@ public sealed class ProjectVerifierHmiTests
         Assert.False(report.Has(ProjectIssueCodes.VerifyHmiOverlap));
     }
 
+    [Fact]
+    public void Verify_StackedElementsWithDifferentVisibility_AreNotOverlap()
+    {
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Komunikaty zamienne w jednym miejscu, każdy z własnym bitem widoczności (MB 460, MB 457), oraz para
+        // tylko z kolumną lustrzaną VisibleOpAddr bez wiersza HMI_Operands.
+        var layout = new[]
+        {
+            At(1, 0, 0, 10, 10) with { VisibleOpAddr = 460 },
+            At(2, 0, 0, 10, 10) with { VisibleOpAddr = 457 },
+            At(3, 0, 50, 10, 10) with { VisibleOpAddr = 1 },
+            At(4, 0, 50, 10, 10) with { VisibleOpAddr = 416 },
+        };
+        var purposes = new[]
+        {
+            new VerifyHmiPurposeRow(1, 5, 0, 460),
+            new VerifyHmiPurposeRow(2, 5, 0, 457),
+        };
+
+        var report = ProjectVerifier.Verify(Snapshot(layout, purposes));
+
+        Assert.False(report.Has(ProjectIssueCodes.VerifyHmiOverlap));
+    }
+
+    [Fact]
+    public void Verify_SameVisibilityOrOneSidedCondition_StillOverlap()
+    {
+        var layout = new[]
+        {
+            At(1, 0, 0, 10, 10) with { VisibleOpAddr = 460 },
+            At(2, 0, 0, 10, 10) with { VisibleOpAddr = 460 },
+            At(3, 0, 50, 10, 10) with { VisibleOpAddr = 461 },
+            At(4, 0, 50, 10, 10),
+        };
+
+        var report = ProjectVerifier.Verify(Snapshot(layout));
+
+        var issue = Assert.Single(report.Issues, i => i.Code == ProjectIssueCodes.VerifyHmiOverlap);
+        Assert.Contains("1/2", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("3/4", issue.Message, StringComparison.Ordinal);
+    }
+
     // ------------------------------------------------------------ PRJ136
 
     private static VerifyHmiLayoutRow Mirror(int id, int touch, int visible, int display = 1) =>
