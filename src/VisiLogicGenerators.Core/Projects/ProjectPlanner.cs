@@ -169,10 +169,14 @@ public static partial class ProjectPlanner
                 _hmiEdits?.Removals.Count ?? 0,
                 _hmiEdits?.Clones.Count ?? 0,
                 _hmiEdits?.Renames.Count ?? 0,
-                _ladderStats.CommentsChanged);
+                _ladderStats.CommentsChanged,
+                _ladderStats.Transferred);
 
             return new ProjectPlan(
-                operands, _functions, _displays, _elements, _hmiOperands, _jumps, _trends, _manifest.DataTables, _exports, _ladderEdits, _issues, stats, _hwPlan, _hmiEdits);
+                operands, _functions, _displays, _elements, _hmiOperands, _jumps, _trends, _manifest.DataTables, _exports, _ladderEdits, _issues, stats, _hwPlan, _hmiEdits)
+            {
+                LadderTransfers = _ladderTransfers,
+            };
         }
 
         private void Error(string code, string message, string? location = null) =>

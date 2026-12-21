@@ -88,10 +88,14 @@ public static partial class ProjectPlanner
         public int ElementsEdited { get; set; }
 
         public int CommentsChanged { get; set; }
+
+        /// <summary>Szczeble przeniesione do innego podprogramu (<c>move</c> z <c>toSubroutine</c>).</summary>
+        public int Transferred { get; set; }
     }
 
     /// <summary>Operacja rozwiązana względem szczebli pliku źródłowego (odwołania sprawdzone, kotwica Return zamieniona na koniec).</summary>
-    private sealed record LadderStep(ResolvedLadderOperation Op, string Place, SnapshotStrip? Strip, SnapshotStrip? Anchor, LadderPlacement Placement);
+    /// <param name="Target">Przeniesienie między podprogramami: kontekst podprogramu docelowego, względem którego rozwiązano kotwicę (null = operacja lokalna).</param>
+    private sealed record LadderStep(ResolvedLadderOperation Op, string Place, SnapshotStrip? Strip, SnapshotStrip? Anchor, LadderPlacement Placement, LadderContext? Target = null);
 
     /// <summary>Podprogram edytowany sekcją <c>ladder</c>: szczeble źródła w kolejności pliku (numer = indeks + 1) i kroki.</summary>
     private sealed class LadderContext(ResolvedLadderEntry entry, SnapshotFunction function, List<SnapshotStrip> strips)
@@ -111,6 +115,18 @@ public static partial class ProjectPlanner
         public HashSet<int> Moved { get; } = [];
 
         public bool Valid { get; set; } = true;
+
+        /// <summary>Zmienny stan planowania tego podprogramu; wypełniany także przez kroki przeniesienia z innych podprogramów.</summary>
+        public LadderWork Work { get; } = new();
+
+        /// <summary>Kontekst utworzony wyłącznie jako cel przeniesień (podprogram bez własnej pozycji <c>ladder</c>).</summary>
+        public bool IsImplicit { get; init; }
+
+        /// <summary>Liczba szczebli przeniesionych do tego podprogramu z innych podprogramów.</summary>
+        public int InboundTransfers { get; set; }
+
+        /// <summary>Konteksty źródłowe, które przenoszą szczeble do tego podprogramu.</summary>
+        public HashSet<LadderContext> Sources { get; } = [];
 
         public int NumberOf(SnapshotStrip strip) => Strips.IndexOf(strip) + 1;
     }

@@ -61,10 +61,23 @@ public sealed record DiffLadderSubroutine(
 /// <summary>Podprogram dodany lub usunięty razem z liczbą szczebli.</summary>
 public sealed record DiffSubroutineRef(string Name, int Rungs);
 
+/// <summary>
+/// Szczebel o tym samym <c>stripId</c> przeniesiony z jednego podprogramu do innego (oba występują w obu plikach).
+/// <see cref="Changed"/> oznacza dodatkowo inny odcisk szczebla po przeniesieniu.
+/// </summary>
+public sealed record DiffRungTransfer(
+    int StripId,
+    string FromSubroutine,
+    string ToSubroutine,
+    int FromNumber,
+    int ToNumber,
+    bool Changed);
+
 public sealed record DiffLadder(
     IReadOnlyList<DiffSubroutineRef> AddedSubroutines,
     IReadOnlyList<DiffSubroutineRef> RemovedSubroutines,
-    IReadOnlyList<DiffLadderSubroutine> Subroutines);
+    IReadOnlyList<DiffLadderSubroutine> Subroutines,
+    IReadOnlyList<DiffRungTransfer> Transferred);
 
 // ---------------------------------------------------------------- ekrany
 

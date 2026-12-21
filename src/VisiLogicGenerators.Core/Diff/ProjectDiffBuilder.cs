@@ -50,6 +50,7 @@ public static partial class ProjectDiffBuilder
             counts["ladderChangedRungs"] = ladder.Subroutines.Sum(s => s.Changed.Count);
             counts["ladderCommentChanged"] = ladder.Subroutines.Sum(s => s.CommentChanged.Count);
             counts["ladderMovedRungs"] = ladder.Subroutines.Sum(s => s.Moved.Count);
+            counts["ladderTransferredRungs"] = ladder.Transferred.Count;
         }
 
         if (report.Displays is { } displays)
@@ -160,22 +161,64 @@ public static partial class ProjectDiffBuilder
             .Select(p => new DiffSubroutineRef(p.Value.Name, p.Value.Rungs.Count))
             .ToList();
 
-        var subroutines = new List<DiffLadderSubroutine>();
+        var diffs = new List<DiffLadderSubroutine>();
         foreach (var (key, current) in right)
         {
-            if (!left.TryGetValue(key, out var previous))
+            if (left.TryGetValue(key, out var previous))
             {
-                continue;
-            }
-
-            var diff = BuildSubroutine(previous, current);
-            if (diff.Added.Count + diff.Removed.Count + diff.Changed.Count + diff.CommentChanged.Count + diff.Moved.Count > 0)
-            {
-                subroutines.Add(diff);
+                diffs.Add(BuildSubroutine(previous, current));
             }
         }
 
-        return new DiffLadder(addedSubroutines, removedSubroutines, subroutines);
+        var transferred = FindTransfers(diffs);
+        var subroutines = new List<DiffLadderSubroutine>();
+        foreach (var diff in diffs)
+        {
+            var trimmed = transferred.Count == 0
+                ? diff
+                : diff with
+                {
+                    Added = diff.Added.Where(r => !transferred.Any(t => t.StripId == r.StripId && t.ToSubroutine == diff.Name)).ToList(),
+                    Removed = diff.Removed.Where(r => !transferred.Any(t => t.StripId == r.StripId && t.FromSubroutine == diff.Name)).ToList(),
+                };
+            if (trimmed.Added.Count + trimmed.Removed.Count + trimmed.Changed.Count + trimmed.CommentChanged.Count + trimmed.Moved.Count > 0)
+            {
+                subroutines.Add(trimmed);
+            }
+        }
+
+        return new DiffLadder(addedSubroutines, removedSubroutines, subroutines, transferred);
+    }
+
+    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
+    // StripID jest unikalny w całym projekcie, więc szczebel usunięty z jednego podprogramu i dodany w innym o tym samym StripID
+    // to przeniesienie (operacja move z toSubroutine), a nie usunięcie i dodanie. Szczeble bez StripID (numer ujemny w kluczu)
+    // nie są parowane między podprogramami, bo ich klucz zależy od numeru w podprogramie.
+    private static List<DiffRungTransfer> FindTransfers(List<DiffLadderSubroutine> diffs)
+    {
+        var removed = new Dictionary<int, (string Subroutine, DiffRungRef Rung)>();
+        foreach (var diff in diffs)
+        {
+            foreach (var rung in diff.Removed.Where(r => r.StripId >= 0))
+            {
+                removed.TryAdd(rung.StripId, (diff.Name, rung));
+            }
+        }
+
+        var result = new List<DiffRungTransfer>();
+        foreach (var diff in diffs)
+        {
+            foreach (var rung in diff.Added.Where(r => r.StripId >= 0))
+            {
+                if (removed.TryGetValue(rung.StripId, out var origin) && !string.Equals(origin.Subroutine, diff.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    var changed = !string.Equals(origin.Rung.Fingerprint, rung.Fingerprint, StringComparison.Ordinal);
+                    result.Add(new DiffRungTransfer(rung.StripId, origin.Subroutine, diff.Name, origin.Rung.Number, rung.Number, changed));
+                }
+            }
+        }
+
+        return result;
     }
 
     private static Dictionary<string, LadderSubroutineInfo> IndexSubroutines(InspectionReport report)

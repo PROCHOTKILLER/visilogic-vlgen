@@ -21,7 +21,8 @@ public sealed class ProjectDiffBuilderTests
         IReadOnlyList<DisplayElementInfo>? elements = null,
         string displayName = "Glowny",
         string plcModel = "V350",
-        IReadOnlyList<HardwareElementInfo>? hardware = null) =>
+        IReadOnlyList<HardwareElementInfo>? hardware = null,
+        IReadOnlyList<LadderRungInfo>? otherRungs = null) =>
         new(
             "projekt.vlp",
             "vlp",
@@ -32,7 +33,18 @@ public sealed class ProjectDiffBuilderTests
             [new DisplayInfo(1, displayName, (elements ?? [Element(10, 0, "A")]).Count, 0) { Details = elements ?? [Element(10, 0, "A")] }],
             null,
             null,
-            [new LadderSubroutineInfo("Main", 1, 2, rungs ?? [Rung(1, 100, "fp1:aaa")])]);
+            Subroutines(rungs ?? [Rung(1, 100, "fp1:aaa")], otherRungs));
+
+    private static List<LadderSubroutineInfo> Subroutines(IReadOnlyList<LadderRungInfo> main, IReadOnlyList<LadderRungInfo>? other)
+    {
+        var result = new List<LadderSubroutineInfo> { new("Main", 1, 2, main) };
+        if (other is not null)
+        {
+            result.Add(new LadderSubroutineInfo("Druga", 3, 3, other));
+        }
+
+        return result;
+    }
 
     [Fact]
     public void Build_IdenticalReports_HasNoDifferences()
@@ -95,6 +107,40 @@ public sealed class ProjectDiffBuilderTests
         Assert.Equal(2, moved.From);
         Assert.Equal(4, moved.To);
         Assert.Empty(subroutine.Changed);
+    }
+
+    [Fact]
+    public void Build_Ladder_RungInOtherSubroutine_IsTransferNotRemovedAndAdded()
+    {
+        var before = Report(rungs: [Rung(1, 100, "fp1:aaa"), Rung(2, 101, "fp1:bbb")], otherRungs: [Rung(1, 200, "fp1:ccc")]);
+        var after = Report(rungs: [Rung(1, 100, "fp1:aaa")], otherRungs: [Rung(1, 200, "fp1:ccc"), Rung(2, 101, "fp1:bbb")]);
+
+        var diff = ProjectDiffBuilder.Build(before, after);
+
+        var transfer = Assert.Single(diff.Ladder!.Transferred);
+        Assert.Equal(101, transfer.StripId);
+        Assert.Equal("Main", transfer.FromSubroutine);
+        Assert.Equal("Druga", transfer.ToSubroutine);
+        Assert.Equal(2, transfer.FromNumber);
+        Assert.Equal(2, transfer.ToNumber);
+        Assert.False(transfer.Changed);
+        Assert.Empty(diff.Ladder.Subroutines);
+
+        var counts = ProjectDiffBuilder.Count(diff);
+        Assert.Equal(1, counts["ladderTransferredRungs"]);
+        Assert.Equal(0, counts["ladderAddedRungs"]);
+        Assert.Equal(0, counts["ladderRemovedRungs"]);
+    }
+
+    [Fact]
+    public void Build_Ladder_TransferWithDifferentFingerprint_IsMarkedChanged()
+    {
+        var before = Report(rungs: [Rung(1, 100, "fp1:aaa"), Rung(2, 101, "fp1:bbb")], otherRungs: [Rung(1, 200, "fp1:ccc")]);
+        var after = Report(rungs: [Rung(1, 100, "fp1:aaa")], otherRungs: [Rung(1, 200, "fp1:ccc"), Rung(2, 101, "fp1:zzz")]);
+
+        var transfer = Assert.Single(ProjectDiffBuilder.Build(before, after).Ladder!.Transferred);
+
+        Assert.True(transfer.Changed);
     }
 
     [Fact]

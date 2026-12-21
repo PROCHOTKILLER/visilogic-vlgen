@@ -98,6 +98,9 @@ public sealed record PlannedLadderEdit(
     IReadOnlyList<PlannedDirtyStrip> DirtyStrips,
     IReadOnlyList<int> FinalOrder);
 
+/// <summary>Przeniesienie szczebla między podprogramami: zmiana <c>LdrStrips.FuncID</c> z <see cref="FromFuncId"/> na <see cref="ToFuncId"/>, wykonywana przed zastosowaniem kolejności w <see cref="PlannedLadderEdit.FinalOrder"/>.</summary>
+public sealed record PlannedStripTransfer(int StripId, int FromFuncId, int ToFuncId);
+
 /// <summary>Nowy wiersz <c>HW_Elements</c>; teksty PNP pochodzą z pliku ini elementu (po przycięciu).</summary>
 public sealed record PlannedHwElement(int ElementId, int GeneralType, string Model, int RailIndex, int Position, string InputsPnp, string OutputsPnp);
 
@@ -213,7 +216,8 @@ public sealed record ProjectPlanStats(
     int HmiElementsRemoved = 0,
     int HmiElementsCloned = 0,
     int DisplaysRenamed = 0,
-    int RungCommentsChanged = 0);
+    int RungCommentsChanged = 0,
+    int RungsTransferred = 0);
 
 /// <summary>Kompletny, czysty (bez bazy danych) plan zmian projektu .vlp.</summary>
 public sealed record ProjectPlan(
@@ -232,6 +236,9 @@ public sealed record ProjectPlan(
     PlannedHardware? Hardware = null,
     PlannedHmiEdits? HmiEdits = null)
 {
+    /// <summary>Przeniesienia szczebli między podprogramami (puste, gdy manifest nie używa <c>toSubroutine</c>).</summary>
+    public IReadOnlyList<PlannedStripTransfer> LadderTransfers { get; init; } = [];
+
     public bool HasErrors => Issues.Any(i => i.Severity == ToolIssueSeverity.Error);
 
     /// <summary>Czy plan dodaje nową funkcję (wymaga podpisu PT58, gdy tryb podpisu to COM).</summary>

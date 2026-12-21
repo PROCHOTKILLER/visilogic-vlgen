@@ -11,6 +11,13 @@ public sealed class ProjectLadderTests
     private static readonly int[] OrderDeleteSecond = [10, 12];
     private static readonly int[] OrderMoveFirstAfterSecond = [11, 10, 12];
     private static readonly int[] OrderUnchanged = [10, 11, 12];
+    private static readonly int[] OrderSourceWithoutFirst = [11, 12];
+    private static readonly int[] OrderTargetEnd = [20, 21, 10, 22];
+    private static readonly int[] OrderTargetFirst = [10, 20, 21, 22];
+    private static readonly int[] OrderTargetAfterFirst = [20, 10, 21, 22];
+    private static readonly int[] OrderTargetTwoSources = [20, 10, 30, 21, 22];
+    private static readonly int[] OrderTargetAfterDelete = [21, 10, 22];
+    private static readonly int[] DeletedTargetFirst = [20];
 
     private const string Rung1 = """{"number":1,"comment":"Pompa"}""";
     private const string Rung2 = """{"number":2,"comment":"Alarm"}""";
@@ -57,12 +64,23 @@ public sealed class ProjectLadderTests
         MaxTrendId = 2,
         MaxGuid = 1000,
         Pt58Length = 24,
-        Functions = [new SnapshotFunction(1, "_Start", 1), new SnapshotFunction(3, "Sterowanie", 3)],
+        Functions =
+        [
+            new SnapshotFunction(1, "_Start", 1),
+            new SnapshotFunction(3, "Sterowanie", 3),
+            new SnapshotFunction(4, "Cel", 3),
+            new SnapshotFunction(5, "Inna", 3),
+        ],
         Strips =
         [
             new SnapshotStrip(10, 3, 1, false, "Pompa", string.Empty, rung1Height),
             new SnapshotStrip(11, 3, 2, false, "Alarm", "L1", 1),
             new SnapshotStrip(12, 3, 3, true, string.Empty, string.Empty, 1),
+            new SnapshotStrip(20, 4, 1, false, "A", string.Empty, 1),
+            new SnapshotStrip(21, 4, 2, false, "B", string.Empty, 1),
+            new SnapshotStrip(22, 4, 3, true, string.Empty, string.Empty, 1),
+            new SnapshotStrip(30, 5, 1, false, "X", string.Empty, 1),
+            new SnapshotStrip(31, 5, 2, true, string.Empty, string.Empty, 1),
         ],
         Elements =
         [
@@ -528,5 +546,212 @@ public sealed class ProjectLadderTests
             Snapshot(rung1Height: 14));
 
         Assert.True(Has(plan, ProjectIssueCodes.ElementNotFound));
+    }
+
+    // ---------------------------------------------------------------- przeniesienie szczebla do innego podprogramu
+
+    private const string EndAnchor = "\"position\":\"end\"";
+    private const string TargetA = """{"number":1,"comment":"A"}""";
+    private const string TargetB = """{"number":2,"comment":"B"}""";
+    private const string TargetReturn = """{"number":3,"comment":""}""";
+
+    private static string BeforeAnchor(string rung) => "\"before\":" + rung;
+
+    private static string AfterAnchor(string rung) => "\"after\":" + rung;
+
+    private static string Transfer(string rung, string anchor, string target = "Cel") =>
+        $$"""{"op":"move","rung":{{rung}},{{anchor}},"toSubroutine":"{{target}}"}""";
+
+    private static string Delete(string rung) => $$"""{"op":"delete","rung":{{rung}}}""";
+
+    private static string Entry(string subroutine, params string[] operations) =>
+        $$"""{"subroutine":"{{subroutine}}","operations":[{{string.Join(",", operations)}}]}""";
+
+    private static ProjectPlan PlanEntries(params string[] entries) =>
+        ProjectPlanner.Plan(
+            ProjectManifest.Parse($$"""{"ladder":[{{string.Join(",", entries)}}]}""").Resolve(AppContext.BaseDirectory),
+            Snapshot());
+
+    private static PlannedLadderEdit EditOf(ProjectPlan plan, int funcId) => plan.LadderEdits.Single(e => e.FuncId == funcId);
+
+    [Fact]
+    public void Plan_TransferRungToEndOfTargetWithoutOwnEntry_MovesStripBetweenFunctions()
+    {
+        var plan = PlanEntries(Entry("Sterowanie", Transfer(Rung1, EndAnchor)));
+
+        Assert.False(plan.HasErrors);
+        Assert.Equal(new PlannedStripTransfer(10, 3, 4), Assert.Single(plan.LadderTransfers));
+        Assert.Equal(1, plan.Stats.RungsTransferred);
+        Assert.Equal(0, plan.Stats.RungsMoved);
+        Assert.Equal(2, plan.LadderEdits.Count);
+        Assert.Equal(OrderSourceWithoutFirst, EditOf(plan, 3).FinalOrder);
+
+        var target = EditOf(plan, 4);
+        Assert.Equal(OrderTargetEnd, target.FinalOrder);
+        Assert.Contains(target.DirtyStrips, d => d.StripId == 10 && d.ClearCaches);
+        Assert.Empty(target.DeletedStrips);
+    }
+
+    [Fact]
+    public void Plan_TransferRungBeforeAndAfterAnchorInTarget_UsesTargetNumbering()
+    {
+        var before = PlanEntries(Entry("Sterowanie", Transfer(Rung1, BeforeAnchor(TargetA))));
+        var after = PlanEntries(Entry("Sterowanie", Transfer(Rung1, AfterAnchor(TargetA))));
+
+        Assert.False(before.HasErrors);
+        Assert.False(after.HasErrors);
+        Assert.Equal(OrderTargetFirst, EditOf(before, 4).FinalOrder);
+        Assert.Equal(OrderTargetAfterFirst, EditOf(after, 4).FinalOrder);
+    }
+
+    [Fact]
+    public void Plan_TransferRungBeforeReturnStripOfTarget_PlacesItAtTheEnd()
+    {
+        var plan = PlanEntries(Entry("Sterowanie", Transfer(Rung1, BeforeAnchor(TargetReturn))));
+
+        Assert.False(plan.HasErrors);
+        Assert.Equal(OrderTargetEnd, EditOf(plan, 4).FinalOrder);
+    }
+
+    [Fact]
+    public void Plan_TransferRungAfterReturnStripOfTarget_ReportsPrj052()
+    {
+        var plan = PlanEntries(Entry("Sterowanie", Transfer(Rung1, AfterAnchor(TargetReturn))));
+
+        Assert.True(Has(plan, ProjectIssueCodes.ReturnStripProtected));
+    }
+
+    [Fact]
+    public void Plan_TwoSourcesTransferBeforeSameAnchor_KeepsManifestOrder()
+    {
+        var plan = PlanEntries(
+            Entry("Sterowanie", Transfer(Rung1, BeforeAnchor(TargetB))),
+            Entry("Inna", Transfer("""{"number":1,"comment":"X"}""", BeforeAnchor(TargetB))));
+
+        Assert.False(plan.HasErrors);
+        Assert.Equal(2, plan.LadderTransfers.Count);
+        Assert.Equal(2, plan.Stats.RungsTransferred);
+        Assert.Equal(OrderTargetTwoSources, EditOf(plan, 4).FinalOrder);
+        Assert.Equal(3, plan.LadderEdits.Count);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Plan_TargetWithOwnEntryAndInboundTransfer_CombinesBothInOneEdit(bool targetFirst)
+    {
+        var source = Entry("Sterowanie", Transfer(Rung1, EndAnchor));
+        var target = Entry("Cel", Delete(TargetA));
+
+        var plan = targetFirst ? PlanEntries(target, source) : PlanEntries(source, target);
+
+        Assert.False(plan.HasErrors);
+        Assert.Equal(2, plan.LadderEdits.Count);
+        var edit = EditOf(plan, 4);
+        Assert.Equal(DeletedTargetFirst, edit.DeletedStrips);
+        Assert.Equal(OrderTargetAfterDelete, edit.FinalOrder);
+        Assert.Equal(OrderSourceWithoutFirst, EditOf(plan, 3).FinalOrder);
+    }
+
+    [Theory]
+    [InlineData("Nieistniejacy")]
+    [InlineData("_Start")]
+    [InlineData("Sterowanie")]
+    [InlineData("sterowanie")]
+    public void Plan_TransferToMissingStartOrSameSubroutine_ReportsPrj059(string target)
+    {
+        var plan = PlanEntries(Entry("Sterowanie", Transfer(Rung1, EndAnchor, target)));
+
+        Assert.True(Has(plan, ProjectIssueCodes.RungTransferInvalid));
+        Assert.Empty(plan.LadderTransfers);
+    }
+
+    [Fact]
+    public void Plan_TransferToNewSubroutineFromManifest_ReportsPrj059()
+    {
+        var json = $$$"""
+            {"subroutines":[{"definition":{"name":"Nowa","operands":[{"address":"MB 20","description":"Zadanie"}],
+              "rungs":[{"elements":[{"type":"contact","kind":"no","operand":"MB 20"}],
+                        "output":{"type":"coil","kind":"direct","operand":"MB 40"}}]}}],
+             "ladder":[{{{Entry("Sterowanie", Transfer(Rung1, EndAnchor, "Nowa"))}}}]}
+            """;
+
+        var plan = ProjectPlanner.Plan(ProjectManifest.Parse(json).Resolve(AppContext.BaseDirectory), Snapshot());
+
+        Assert.True(Has(plan, ProjectIssueCodes.RungTransferInvalid));
+    }
+
+    [Fact]
+    public void Plan_TransferLabelledRung_ReportsPrj059()
+    {
+        var plan = PlanEntries(Entry("Sterowanie", Transfer(Rung2, EndAnchor)));
+
+        Assert.True(Has(plan, ProjectIssueCodes.RungTransferInvalid));
+        Assert.False(Has(plan, ProjectIssueCodes.LabelledRungChanged));
+        Assert.Empty(plan.LadderTransfers);
+    }
+
+    [Fact]
+    public void Plan_TransferWithAnchorDeletedInTarget_ReportsPrj051()
+    {
+        var plan = PlanEntries(
+            Entry("Cel", Delete(TargetA)),
+            Entry("Sterowanie", Transfer(Rung1, BeforeAnchor(TargetA))));
+
+        Assert.True(Has(plan, ProjectIssueCodes.LadderConflict));
+    }
+
+    [Fact]
+    public void Plan_TransferAndDeleteOfSameRung_ReportsPrj051()
+    {
+        var plan = PlanEntries(Entry("Sterowanie", Delete(Rung1), Transfer(Rung1, EndAnchor)));
+
+        Assert.True(Has(plan, ProjectIssueCodes.LadderConflict));
+    }
+
+    [Fact]
+    public void Plan_TransferSameRungTwice_ReportsPrj051()
+    {
+        var plan = PlanEntries(Entry("Sterowanie", Transfer(Rung1, EndAnchor), Transfer(Rung1, EndAnchor, "Inna")));
+
+        Assert.True(Has(plan, ProjectIssueCodes.LadderConflict));
+    }
+
+    [Fact]
+    public void Plan_TransferReturnStripOfSource_ReportsPrj052()
+    {
+        var plan = PlanEntries(Entry("Sterowanie", Transfer(Rung3, EndAnchor)));
+
+        Assert.True(Has(plan, ProjectIssueCodes.ReturnStripProtected));
+    }
+
+    [Fact]
+    public void Plan_TransferWithWrongGuardInTargetAnchor_ReportsPrj050()
+    {
+        var plan = PlanEntries(Entry("Sterowanie", Transfer(Rung1, BeforeAnchor("""{"number":1,"comment":"Zly"}"""))));
+
+        Assert.True(Has(plan, ProjectIssueCodes.RungGuardMismatch));
+        Assert.Empty(plan.LadderTransfers);
+    }
+
+    [Fact]
+    public void Plan_TransferWithWrongRungExpect_ReportsPrj043()
+    {
+        var operation = $$"""{"op":"move","rung":{{Rung1}},"rungExpect":{"stripId":99},{{EndAnchor}},"toSubroutine":"Cel"}""";
+
+        var plan = PlanEntries(Entry("Sterowanie", operation));
+
+        Assert.True(Has(plan, ProjectIssueCodes.RungExpectMismatch));
+    }
+
+    [Fact]
+    public void Plan_LocalMoveWithoutToSubroutine_DoesNotProduceTransfers()
+    {
+        var plan = Plan($$"""{"op":"move","rung":{{Rung1}},"after":{{Rung2}}}""");
+
+        Assert.False(plan.HasErrors);
+        Assert.Empty(plan.LadderTransfers);
+        Assert.Equal(0, plan.Stats.RungsTransferred);
+        Assert.Single(plan.LadderEdits);
     }
 }

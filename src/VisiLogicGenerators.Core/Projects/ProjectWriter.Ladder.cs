@@ -18,6 +18,21 @@ public static partial class ProjectWriter
     // odpowiednie instrukcje są pomijane (planner zgłasza PRJ042 przy próbie dodania styku zboczowego).
     private static void WriteLadderEdits(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, ProjectSchemaProfile profile)
     {
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // Przeniesienia szczebli między podprogramami idą przed wszystkimi edycjami: ApplyOrder wymaga, by zbiór StripID funkcji
+        // w bazie był równy FinalOrder, a właściciel szczebla to wyłącznie LdrStrips.FuncID (elementy i powiązania są kluczowane
+        // po StripID/ElementID). Warunek FuncID źródła i kontrola jednego wiersza chronią przed planem sprzecznym ze stanem bazy.
+        foreach (var transfer in plan.LadderTransfers)
+        {
+            using var move = new OleDbCommand("UPDATE LdrStrips SET FuncID = ? WHERE StripID = ? AND FuncID = ?", connection, transaction);
+            Add(move, Int(transfer.ToFuncId), Int(transfer.StripId), Int(transfer.FromFuncId));
+            if (move.ExecuteNonQuery() != 1)
+            {
+                throw new InvalidDataException(
+                    $"Przeniesienie szczebla {transfer.StripId} z funkcji {transfer.FromFuncId} do {transfer.ToFuncId} nie zmieniło dokładnie jednego wiersza (baza różni się od odczytanego snapshotu).");
+            }
+        }
+
         foreach (var edit in plan.LadderEdits)
         {
             foreach (var stripId in edit.DeletedStrips)

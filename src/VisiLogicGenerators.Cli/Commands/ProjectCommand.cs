@@ -484,6 +484,7 @@ internal static class ProjectCommand
         result.Summary["hmiElementsCloned"] = stats.HmiElementsCloned;
         result.Summary["displaysRenamed"] = stats.DisplaysRenamed;
         result.Summary["rungCommentsChanged"] = stats.RungCommentsChanged;
+        result.Summary["rungsTransferred"] = stats.RungsTransferred;
     }
 
     private static string Describe(ProjectPlan plan)

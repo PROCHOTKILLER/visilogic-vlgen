@@ -198,6 +198,32 @@ public sealed class ProjectManifestTests
     }
 
     [Fact]
+    public void Resolve_LadderMoveToSubroutine_KeepsTrimmedTargetName()
+    {
+        var resolved = ResolveLadder($$"""{"op":"move","rung":{{Rung}},"toSubroutine":" Cel ","position":"end"}""");
+
+        var operation = Assert.Single(Assert.Single(resolved.Ladder).Operations);
+        Assert.Equal("Cel", operation.ToSubroutine);
+        Assert.Equal(LadderPlacement.End, operation.Placement);
+    }
+
+    [Fact]
+    public void Resolve_LadderLocalMove_HasNoTargetSubroutine()
+    {
+        var resolved = ResolveLadder($$"""{"op":"move","rung":{{Rung}},"position":"end"}""");
+
+        Assert.Null(Assert.Single(Assert.Single(resolved.Ladder).Operations).ToSubroutine);
+    }
+
+    [Fact]
+    public void Resolve_LadderToSubroutineOnOtherOperationOrEmpty_IsRejected()
+    {
+        Assert.Throws<DefinitionException>(() => ResolveLadder($$"""{"op":"delete","rung":{{Rung}},"toSubroutine":"Cel"}"""));
+        Assert.Throws<DefinitionException>(() => ResolveLadder($$"""{"op":"comment","rung":{{Rung}},"text":"X","toSubroutine":"Cel"}"""));
+        Assert.Throws<DefinitionException>(() => ResolveLadder($$"""{"op":"move","rung":{{Rung}},"toSubroutine":"  ","position":"end"}"""));
+    }
+
+    [Fact]
     public void Resolve_LadderConstantOnOutputPin_IsRejected() =>
         Assert.Throws<DefinitionException>(() => ResolveLadder(
             $$"""{"op":"element","rung":{{Rung}},"at":{"x":74,"y":4},"expect":{"type":"coil-direct"},"action":"set-operand","pin":"out1","operand":"5"}"""));
@@ -269,6 +295,18 @@ public sealed class ProjectManifestTests
         var resolved = ProjectManifest.Load(path).Resolve(Path.GetDirectoryName(path)!);
 
         Assert.NotEmpty(Assert.Single(resolved.Ladder).Operations);
+    }
+
+    [Fact]
+    public void Resolve_LadderTransferExample_IsValid()
+    {
+        var path = ExampleFiles.Path("project-ladder-transfer.json");
+
+        var resolved = ProjectManifest.Load(path).Resolve(Path.GetDirectoryName(path)!);
+
+        var operations = Assert.Single(resolved.Ladder).Operations;
+        Assert.Equal(2, operations.Count);
+        Assert.All(operations, o => Assert.Equal("Pompa2Sterowanie", o.ToSubroutine));
     }
 
     [Fact]

@@ -105,7 +105,7 @@ internal static class DiffCommand
     {
         messages.Add(string.Create(
             CultureInfo.InvariantCulture,
-            $"Drabinka: dodane podprogramy {ladder.AddedSubroutines.Count}, usunięte podprogramy {ladder.RemovedSubroutines.Count}, podprogramy ze zmianami {ladder.Subroutines.Count}"));
+            $"Drabinka: dodane podprogramy {ladder.AddedSubroutines.Count}, usunięte podprogramy {ladder.RemovedSubroutines.Count}, podprogramy ze zmianami {ladder.Subroutines.Count}, szczeble przeniesione między podprogramami {ladder.Transferred.Count}"));
         foreach (var sub in ladder.AddedSubroutines)
         {
             messages.Add(string.Create(CultureInfo.InvariantCulture, $"  + podprogram {sub.Name} (szczebli {sub.Rungs})"));
@@ -115,6 +115,10 @@ internal static class DiffCommand
         {
             messages.Add(string.Create(CultureInfo.InvariantCulture, $"  - podprogram {sub.Name} (szczebli {sub.Rungs})"));
         }
+
+        AddLimited(messages, ladder.Transferred, t => string.Create(
+            CultureInfo.InvariantCulture,
+            $"  > szczebel stripId {t.StripId}: {t.FromSubroutine} ({t.FromNumber}) -> {t.ToSubroutine} ({t.ToNumber}){(t.Changed ? ", treść zmieniona" : string.Empty)}"));
 
         foreach (var sub in ladder.Subroutines)
         {

@@ -117,6 +117,9 @@ public static class ProjectIssueCodes
     /// <summary>Błąd: podprogram nie istnieje albo nie jest edytowalny (<c>_Start</c> i nowe podprogramy z manifestu).</summary>
     public const string FunctionNotEditable = "PRJ058";
 
+    /// <summary>Błąd: przeniesienie szczebla do innego podprogramu (<c>toSubroutine</c>) jest niemożliwe: cel nie istnieje, jest <c>_Start</c>, nowym podprogramem z manifestu, tym samym podprogramem albo szczebel ma etykietę.</summary>
+    public const string RungTransferInvalid = "PRJ059";
+
     // Sekcja hardware manifestu (konfiguracja I/O, moduły rozszerzeń, Memory Linked IO).
 
     /// <summary>Błąd: model sprzętu nieznany w katalogu albo zła klasa (konfiguracja I/O musi być typu 2, moduł typu 3).</summary>
