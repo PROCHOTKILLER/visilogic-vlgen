@@ -50,11 +50,17 @@ public sealed record ProjectVerifyScope(
     bool FunctionGuids = true,
     bool PageGuids = true,
     bool HmiElementGuids = true,
-    string? SchemaDescription = null)
+    string? SchemaDescription = null,
+    bool HmiLayout = true,
+    bool HmiText = true,
+    bool HmiMirror = true)
 {
     public static ProjectVerifyScope Full { get; } = new();
 
     public bool IsLimited => !(DluRegistry && FunctionGuids && PageGuids && HmiElementGuids);
+
+    /// <summary>Prawda, gdy schemat nie ma kolumn układu HMI (PRJ133-PRJ137); nie wpływa na <see cref="IsLimited"/>, ale jest zgłaszana w PRJ126.</summary>
+    public bool HasHmiLayoutGap => !(HmiLayout && HmiText && HmiMirror);
 
     /// <summary>Zakres dla schematu konkretnego projektu.</summary>
     public static ProjectVerifyScope FromProfile(ProjectSchemaProfile profile)
@@ -65,8 +71,20 @@ public sealed record ProjectVerifyScope(
             profile.HasFunctionGuids,
             profile.HasPageGuids,
             profile.HasHmiElementGuids,
-            profile.Describe());
+            profile.Describe(),
+            HmiLayout: LayoutColumns.All(c => profile.HasColumn("HMI_Elements", c)),
+            HmiText: TextColumns.All(c => profile.HasColumn("HMI_Elements", c))
+                && profile.HasColumn("tblFonts", "FontCRC")
+                && profile.HasColumn("tblFonts", "FontHeader"),
+            HmiMirror: profile.HasColumn("HMI_Elements", "TouchOprndAddr")
+                && profile.HasColumn("HMI_Elements", "VisibleOpAddr")
+                && profile.HasColumn("HMI_Operands", "ElementID")
+                && profile.HasColumn("HMI_Operands", "OprndPurpose"));
     }
+
+    private static readonly string[] LayoutColumns = ["ID", "DisplayID", "Type", "Xs", "Ys", "Dx", "Dy"];
+
+    private static readonly string[] TextColumns = ["VarType", "Flat3D", "FontNumber", "Binary", "Text"];
 }
 
 /// <summary>Zawartość bazy projektu potrzebna do weryfikacji (czyste dane, bez typów OleDb).</summary>
@@ -105,6 +123,15 @@ public sealed class ProjectVerifySnapshot
 
     /// <summary>Zmienne elementów HMI (<c>HMI_Elements.VarOprndType/VarOprndAddr</c>); <c>ElementId</c> to identyfikator elementu HMI.</summary>
     public IReadOnlyList<VerifyHmiOperandRow> HmiElementVariables { get; init; } = [];
+
+    /// <summary>Geometria, tekst i kolumny lustrzane elementów HMI dla kontroli PRJ133-PRJ137.</summary>
+    public IReadOnlyList<VerifyHmiLayoutRow> HmiLayout { get; init; } = [];
+
+    /// <summary>Wiersze <c>HMI_Operands</c> z celem operandu (dotyk, widoczność) dla PRJ136.</summary>
+    public IReadOnlyList<VerifyHmiPurposeRow> HmiPurposes { get; init; } = [];
+
+    /// <summary>Czcionki projektu (<c>tblFonts</c>) dla PRJ133 i PRJ134.</summary>
+    public IReadOnlyList<VerifyFontRow> Fonts { get; init; } = [];
 
     /// <summary>Stan podpisu ProjectTable 58 względem wzoru; same wartości podpisu nie są przechowywane.</summary>
     public ProjectSignatureState Signature { get; init; }
@@ -228,6 +255,10 @@ public static partial class ProjectVerifier
         CheckJunctions(snapshot, report);
         CheckTrends(snapshot, settings, report);
         CheckHardware(snapshot, settings, report);
+        CheckHmiText(snapshot, report);
+        CheckHmiOverlap(snapshot, report);
+        CheckHmiMirrors(snapshot, report);
+        CheckHmiDuplicateTouch(snapshot, report);
 
         CheckSignature(snapshot.Signature, report);
         ReportScope(snapshot.Scope, report);
@@ -278,7 +309,7 @@ public static partial class ProjectVerifier
     // Pominięta kontrola musi być widoczna w raporcie: wynik „bez błędów” na schemacie legacy nie oznacza sprawdzenia DLU ani GUID-ów.
     private static void ReportScope(ProjectVerifyScope scope, VerificationReport report)
     {
-        if (!scope.IsLimited)
+        if (!scope.IsLimited && !scope.HasHmiLayoutGap)
         {
             return;
         }
@@ -309,11 +340,32 @@ public static partial class ProjectVerifier
             skipped.Add(ProjectIssueCodes.VerifyGuidDuplicate);
         }
 
+        if (!scope.HmiLayout)
+        {
+            skipped.Add(ProjectIssueCodes.VerifyHmiTextOverflow);
+            skipped.Add(ProjectIssueCodes.VerifyHmiFontUnknown);
+            skipped.Add(ProjectIssueCodes.VerifyHmiOverlap);
+            skipped.Add(ProjectIssueCodes.VerifyHmiMirrorMismatch);
+            skipped.Add(ProjectIssueCodes.VerifyHmiDuplicateTouch);
+        }
+
+        if (!scope.HmiText)
+        {
+            skipped.Add(ProjectIssueCodes.VerifyHmiTextOverflow);
+            skipped.Add(ProjectIssueCodes.VerifyHmiFontUnknown);
+        }
+
+        if (!scope.HmiMirror)
+        {
+            skipped.Add(ProjectIssueCodes.VerifyHmiMirrorMismatch);
+            skipped.Add(ProjectIssueCodes.VerifyHmiDuplicateTouch);
+        }
+
         var codes = string.Join(", ", skipped);
         var schema = scope.SchemaDescription ?? "niepełny";
         report.Info(
             ProjectIssueCodes.VerifySchemaLimited,
-            $"Schemat bazy: {schema}; brak rejestru DownloadDLUs lub kolumn GUID, więc pominięto kontrole {codes}.");
+            $"Schemat bazy: {schema}; brak rejestru DownloadDLUs, kolumn GUID albo kolumn układu HMI, więc pominięto kontrole {codes}.");
     }
 
     private static void CheckOrphans(ProjectVerifySnapshot snapshot, VerificationReport report)
@@ -662,6 +714,9 @@ public static partial class ProjectVerifier
             HwElements = profile.HasHardware ? ReadHwElements(connection) : [],
             HwOperands = profile.HasHardware ? ReadHwOperands(connection) : [],
             HmiElementVariables = ReadHmiElementVariables(connection, profile),
+            HmiLayout = ReadHmiLayout(connection, profile),
+            HmiPurposes = ReadHmiPurposes(connection, profile),
+            Fonts = ReadFonts(connection, profile),
             Signature = signature,
             Scope = ProjectVerifyScope.FromProfile(profile),
         };

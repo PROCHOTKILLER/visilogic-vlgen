@@ -113,6 +113,30 @@ vlgen xref --file projekt.vlp --operand "MI 10-14" --operand "O 3" --json
 - Dostęp `read` (styk, porównanie, wejścia matematyki, źródło MOV), `write` (cewka, cel MOV, wynik), `read-write` (INC, DEC), `call` (wywołanie). Dla nieznanego kodu elementu kierunek wynika z pinu i ma `inferred: true` (`XRF001`, jedno ustalenie na kod).
 - Ustalenia informacyjne: `XRF002` (tylko odczyt, nikt nie zapisuje), `XRF003` (tylko zapis, nikt nie czyta), `XRF004` (zapis z drabinki i z HMI), `XRF005` (kilka cewek bezpośrednich na jednym bicie). Błąd składni `--operand` to błąd użycia (kod wyjścia 1).
 
+### Co zmieniło się między dwoma projektami (`diff`)
+
+Porównanie dwóch plików `.vlp` (tylko odczyt, żaden plik nie jest zmieniany):
+
+```powershell
+vlgen diff --base stary.vlp --file nowy.vlp --json
+vlgen diff --base stary.vlp --file nowy.vlp --section operands,ladder --json
+```
+
+- `--section` przyjmuje `operands`, `ladder`, `displays`, `hardware` (po przecinku); bez niej porównywane jest wszystko. `--dry-run` to błąd użycia.
+- `data.operands` (`added[]`, `removed[]`, `changed[]` z listą pól `field/before/after`), `data.ladder` (`addedSubroutines[]`, `removedSubroutines[]`, `subroutines[]` z `added`, `removed`, `changed`, `commentChanged`, `moved`), `data.displays` (`added`, `removed`, `renamed`, `elementsAdded`, `elementsRemoved`, `elementsChanged` z listą pól), `data.hardware` (`plcModel`, elementy i przypisania Memory Linked IO).
+- Szczebel `changed` ma `linesAdded[]` i `linesRemoved[]` w postaci `E|typ|x|y|dx|dy|flow|pin=operand;...`; `moved` zmienia tylko numer szczebla (`from`, `to`).
+- `summary` zawiera liczniki per sekcja i `differences` (suma). Różnice nie są błędem (kod wyjścia 0); identyczne projekty dają `differences: 0`.
+
+Skrót kształtu odpowiedzi:
+
+```json
+{
+  "operands": { "added": [{ "type": "MB", "address": 300, "description": "Nowy" }], "removed": [], "changed": [] },
+  "ladder": { "addedSubroutines": [], "removedSubroutines": [], "subroutines": [
+    { "name": "Main", "added": [], "removed": [], "changed": [], "commentChanged": [], "moved": [{ "stripId": 100, "from": 1, "to": 2 }] } ] }
+}
+```
+
 ### Drabinka istniejącego projektu (`inspect --section ladder` i sekcja `ladder` manifestu)
 
 Przed edycją szczebli odczytaj drabinkę: numery szczebli (od 1, w kolejności wykonania, Return Strip ostatni), ich komentarze, nazwy typów elementów, pozycje (`x`, `y`) i operandy na pinach:
@@ -237,3 +261,4 @@ Zakres manifestu zależy od schematu bazy projektu (`DatabaseVersion`):
 ### Weryfikacja projektu (`verify project`)
 
 - Kody weryfikatora (`verify project`, uruchamiany także po zapisie): `PRJ100` podsumowanie, `PRJ101` nie archiwum ZIP, `PRJ102` brak bazy, `PRJ110`-`PRJ120` spójność szczebli, operandów, HMI, DLU i wywołań (`PRJ112`: podprogram i procedura główna mają dokładnie jeden Return Strip na końcu, start modułu `_Start` żadnego), `PRJ121` historia trendów, `PRJ122` podpis niezgodny ze wzorem z `ProjectTable 121` lub z CRC tabeli funkcji (VisiLogic odrzuci plik, Error 20101025), `PRJ123` podpis sprawdzony tylko ze wzorem (bez COM VisiLogic; pełna kontrola wymaga COM), `PRJ124` dwa elementy (poza liniami 100/101) w tym samym polu siatki jednego szczebla, `PRJ125` (ostrzeżenie) pionowa linia złączenia (101) bez styku z elementem lub linią sąsiedniego rzędu, `PRJ126` (informacja) schemat bazy bez rejestru `DownloadDLUs` lub kolumn GUID (rodzina legacy, DatabaseVersion 28: V120, V230, V260, V280, V290-B20, V530), więc kontrole `PRJ114`, `PRJ116`-`PRJ119` pominięto, a pozostałe (szczeble, Return Strip, operandy, wywołania, geometria, podpis) wykonano. Błąd weryfikacji po zapisie daje kod 3 i komunikat, by nie otwierać pliku w VisiLogic.
+- Kontrole układu HMI: `PRJ133` (ostrzeżenie) tekst, zmienna lub przycisk, których Dx/Dy jest mniejsze niż wymaga tekst w czcionce elementu (element 3D wymaga `+8`/`+7` px, płaski tekst statyczny `+2` px), `PRJ134` (ostrzeżenie) czcionka elementu nie występuje w `tblFonts`, `PRJ135` (ostrzeżenie) nakładające się elementy jednego ekranu, `PRJ136` (błąd) kolumny lustrzane `TouchOprndAddr` i `VisibleOpAddr` różnią się od `HMI_Operands`, `PRJ137` (błąd) ten sam bit dotyku w dwóch elementach jednego ekranu. Schemat bez potrzebnych kolumn pomija te kontrole i zgłasza `PRJ126`.

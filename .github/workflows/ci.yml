@@ -111,6 +111,8 @@ jobs:
           $edited = Join-Path $out 'demo_V350_edit.vlp'
           Invoke-VlgenCase 'demo-v350-hmi-edit' 0 @('project', '--base', $demo, '--manifest', 'examples/project-hmi-edit.json', '--output', $edited, '--sign', 'none')
           Invoke-VlgenCase 'demo-v350-hmi-edit-verify' 0 @('verify', 'project', '--file', $edited) @('PRJ100')
+          Invoke-VlgenCase 'demo-v350-diff' 0 @('diff', '--base', $demo, '--file', $edited)
+          Invoke-VlgenCase 'demo-v350-diff-same' 0 @('diff', '--base', $demo, '--file', $demo, '--section', 'operands,ladder,displays,hardware')
           $editBad = Join-Path $out 'demo_V350_edit_bad.vlp'
           Invoke-VlgenCase 'demo-v350-hmi-edit-bad-expect' 3 @('project', '--base', $demo, '--manifest', 'examples/project-hmi-edit-bad-expect.json', '--output', $editBad, '--sign', 'none') @('PRJ072')
           if (Test-Path $editBad) { $script:failures.Add('demo-v350-hmi-edit-bad-expect: output file was written') }

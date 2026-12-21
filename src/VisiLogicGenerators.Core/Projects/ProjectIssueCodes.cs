@@ -234,4 +234,19 @@ public static class ProjectIssueCodes
 
     /// <summary>Informacja: kontrole sprzętu wymagające katalogu pominięto (brak katalogu, katalog z błędem albo modele spoza katalogu).</summary>
     public const string VerifyHardwareUnchecked = "PRJ132";
+
+    /// <summary>Ostrzeżenie: tekst elementu HMI (typ 4, 5 albo 11) nie mieści się w polu według metryk czcionki projektu; etykieta wskaźnika jest liczona jako szerszy z tekstów stanów.</summary>
+    public const string VerifyHmiTextOverflow = "PRJ133";
+
+    /// <summary>Ostrzeżenie: czcionka elementu HMI nie występuje w <c>tblFonts</c> projektu, więc dopasowania tekstu nie sprawdzono.</summary>
+    public const string VerifyHmiFontUnknown = "PRJ134";
+
+    /// <summary>Ostrzeżenie: elementy tekstowe, zmienne i przyciski (typy 4, 5, 11) nakładają się na tym samym ekranie.</summary>
+    public const string VerifyHmiOverlap = "PRJ135";
+
+    /// <summary>Błąd: kolumna lustrzana elementu HMI (<c>TouchOprndAddr</c> albo <c>VisibleOpAddr</c>) różni się od operandu w <c>HMI_Operands</c>.</summary>
+    public const string VerifyHmiMirrorMismatch = "PRJ136";
+
+    /// <summary>Błąd: ten sam operand dotyku MB występuje w dwóch elementach jednego ekranu (Build All: same touch operand address).</summary>
+    public const string VerifyHmiDuplicateTouch = "PRJ137";
 }

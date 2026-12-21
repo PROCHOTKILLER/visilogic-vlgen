@@ -11,7 +11,7 @@ internal static class Program
     private const int ExitUsage = ExitCodes.Usage;
 
     private static readonly string[] KnownCommands =
-        ["operands", "subroutine", "datatable", "display", "project", "model", "hardware", "verify", "inspect", "xref", "schema", "capabilities"];
+        ["operands", "subroutine", "datatable", "display", "project", "model", "hardware", "verify", "inspect", "xref", "diff", "schema", "capabilities"];
 
     private static readonly string[] DryRunCommands = ["operands", "subroutine", "datatable", "display", "project"];
 
@@ -99,6 +99,7 @@ internal static class Program
         "verify" => VerifyCommand.Run(args, context),
         "inspect" => InspectCommand.Run(args, context),
         "xref" => XrefCommand.Run(args, context),
+        "diff" => DiffCommand.Run(args, context),
         "schema" => SchemaCommand.Run(args),
         "capabilities" => CapabilitiesCommand.Run(context),
         _ => throw new UsageException($"Nieznane polecenie: '{command}'."),
@@ -148,6 +149,8 @@ internal static class Program
                      Odczyt struktury projektu (tylko odczyt); ladder = szczeble, stripId i odcisk (poza 'all'); --display = szczegóły elementów ekranów
           xref       --file <plik.vlp|.vlx|.vld|.udb> --operand "<typ> <adres>[-<adres>]" [--operand ...]
                      Użycia operandu w drabince (odczyt/zapis), HMI i trendach oraz przypisanie sprzętowe (tylko odczyt)
+          diff       --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware]
+                     Różnice między dwoma projektami: operandy, drabinka (stripId, odcisk, linie), elementy ekranów, sprzęt (tylko odczyt)
           capabilities
                      Możliwości narzędzia i stan środowiska (architektura, provider, szablony)
           schema     <operands|subroutine|datatable|display|project>
