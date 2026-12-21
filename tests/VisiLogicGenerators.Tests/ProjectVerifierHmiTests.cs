@@ -218,9 +218,9 @@ public sealed class ProjectVerifierHmiTests
         var report = ProjectVerifier.Verify(Snapshot([]));
 
         Assert.False(report.Has(ProjectIssueCodes.VerifySchemaLimited));
-        Assert.Empty(report.Issues.Where(i => i.Code is
+        Assert.DoesNotContain(report.Issues, i => i.Code is
             ProjectIssueCodes.VerifyHmiTextOverflow or ProjectIssueCodes.VerifyHmiFontUnknown
             or ProjectIssueCodes.VerifyHmiOverlap or ProjectIssueCodes.VerifyHmiMirrorMismatch
-            or ProjectIssueCodes.VerifyHmiDuplicateTouch));
+            or ProjectIssueCodes.VerifyHmiDuplicateTouch);
     }
 }
