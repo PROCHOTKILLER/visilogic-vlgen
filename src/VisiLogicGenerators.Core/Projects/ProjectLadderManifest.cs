@@ -18,6 +18,17 @@ public sealed class RungReferenceDefinition
     public string? Comment { get; set; }
 }
 
+/// <summary>Oczekiwana tożsamość szczebla (stripId i odcisk) sprawdzana przed operacją na szczeblu.</summary>
+[Description("Oczekiwana tożsamość szczebla wskazanego polem 'rung', sprawdzana przed operacją na tym szczeblu. Co najmniej jedno z pól 'stripId' i 'fingerprint' jest wymagane (obie wartości zwraca inspect --section ladder). Niezgodność przerywa cały plan kodem PRJ043, także przy --dry-run, i plik nie powstaje.")]
+public sealed class RungExpectDefinition
+{
+    [Description("Oczekiwany StripID szczebla w bazie (liczba całkowita >= 1), taki jak w polu stripId raportu inspect --section ladder.")]
+    public int? StripId { get; set; }
+
+    [Description("Oczekiwany odcisk zawartości szczebla w formacie 'fp1:' i 16 cyfr szesnastkowych (pole fingerprint raportu inspect --section ladder). Odcisk nie zależy od komentarza, etykiety ani identyfikatorów (ElementID, StripID), a zmienia się przy zmianie operandu, wartości stałej, typu albo geometrii elementu.")]
+    public string? Fingerprint { get; set; }
+}
+
 /// <summary>Współrzędne elementu na siatce szczebla.</summary>
 [Description("Współrzędne elementu w szczeblu: kolumna x i linia prądowa y (wartości z polecenia inspect --section ladder).")]
 public sealed class ElementPositionDefinition
@@ -42,7 +53,7 @@ public sealed class ElementExpectDefinition
 }
 
 /// <summary>Pojedyncza operacja na drabince istniejącego podprogramu.</summary>
-[Description("Operacja na drabince. Pole 'op': delete (rung), move (rung + dokładnie jedno z before, after, position), insert (jedno z after, before, position + rungs), replace (rung + rungs z jednym szczeblem), comment (rung + text), rebind (from, to, opcjonalnie rung), element (rung, at, expect, action + pola akcji). Nieużywane pola są ignorowane.")]
+[Description("Operacja na drabince. Pole 'op': delete (rung), move (rung + dokładnie jedno z before, after, position, opcjonalnie toSubroutine: przeniesienie do innego podprogramu), insert (jedno z after, before, position + rungs), replace (rung + rungs z jednym szczeblem), comment (rung + text), rebind (from, to, opcjonalnie rung), element (rung, at, expect, action + pola akcji). Nieużywane pola są ignorowane.")]
 public sealed class LadderOperationDefinition
 {
     [Description("Rodzaj operacji: delete, move, insert, replace, comment, rebind albo element.")]
@@ -50,6 +61,9 @@ public sealed class LadderOperationDefinition
 
     [Description("Szczebel docelowy (delete, move, replace, comment, element; w rebind opcjonalny: brak oznacza cały podprogram). Return Strip nie może być celem.")]
     public RungReferenceDefinition? Rung { get; set; }
+
+    [Description("Opcjonalna kontrola tożsamości szczebla 'rung' (delete, move, replace, comment, element oraz rebind z polem 'rung'): stripId i/lub odcisk z inspect --section ladder. Niezgodność przerywa plan kodem PRJ043. Niedozwolone bez pola 'rung' i przy insert.")]
+    public RungExpectDefinition? RungExpect { get; set; }
 
     [Description("Kotwica 'przed szczeblem' (move, insert). Wskazanie Return Strip oznacza koniec podprogramu.")]
     public RungReferenceDefinition? Before { get; set; }
@@ -59,6 +73,9 @@ public sealed class LadderOperationDefinition
 
     [Description("Pozycja bezwzględna (move, insert): jedyna dozwolona wartość to 'end' (na końcu, przed szczeblami z sekcji append i Return Strip).")]
     public string? Position { get; set; }
+
+    [Description("Przeniesienie szczebla do innego podprogramu (move, opcjonalne): nazwa istniejącego podprogramu docelowego (FunctionType 2 lub 3, bez rozróżniania wielkości liter, nie _Start, nie nowy podprogram z sekcji subroutines i nie ten sam podprogram). Kotwice before, after i position odnoszą się wtedy do podprogramu docelowego (numery i komentarze-strażnicy z pliku źródłowego); before wskazujące Return Strip celu oznacza koniec celu. Szczebel z etykietą nie może być przeniesiony (PRJ059). Pominięte oznacza przeniesienie w obrębie podprogramu.")]
+    public string? ToSubroutine { get; set; }
 
     [Description("Szczeble do wstawienia (insert: co najmniej jeden) albo szczebel zastępujący (replace: dokładnie jeden; gdy jego 'comment' jest pominięty, zostaje stary komentarz).")]
     public List<RungDefinition>? Rungs { get; set; }
@@ -152,7 +169,9 @@ public enum ElementAction
 }
 
 /// <summary>Zwalidowane odwołanie do szczebla: numer w pliku źródłowym i komentarz-strażnik (po <c>Trim</c>).</summary>
-public sealed record ResolvedRungRef(int Number, string Comment);
+/// <param name="StripId">Oczekiwany StripID (rungExpect) albo null, gdy nie wymagany.</param>
+/// <param name="Fingerprint">Oczekiwany odcisk szczebla (małe litery) albo null, gdy nie wymagany.</param>
+public sealed record ResolvedRungRef(int Number, string Comment, int? StripId = null, string? Fingerprint = null);
 
 /// <summary>Pin elementu: wejście <c>inN</c> (<c>OprndInIdx</c> = N) albo wyjście <c>out1</c> (<c>OprndOutIdx</c> = 1).</summary>
 public sealed record LadderPin(bool IsOutput, int Index);
@@ -168,6 +187,7 @@ public sealed record ResolvedElementExpect(int TypeCode, VlxValue? Operand);
 /// <param name="UntilY">add-parallel: rząd elementu końcowego zakresu (null = zakres jednego elementu).</param>
 /// <param name="UntilExpect">add-parallel: oczekiwania wobec elementu końcowego zakresu.</param>
 /// <param name="Branch">add-parallel: elementy nowej gałęzi (tylko styki i porównania) w kolejności od lewej.</param>
+/// <param name="ToSubroutine">move: nazwa podprogramu docelowego przy przeniesieniu między podprogramami (null = przeniesienie lokalne).</param>
 public sealed record ResolvedLadderOperation(
     int Index,
     LadderOp Op,
@@ -190,7 +210,8 @@ public sealed record ResolvedLadderOperation(
     int? UntilX = null,
     int? UntilY = null,
     ResolvedElementExpect? UntilExpect = null,
-    IReadOnlyList<VlxElementSpec>? Branch = null);
+    IReadOnlyList<VlxElementSpec>? Branch = null,
+    string? ToSubroutine = null);
 
 /// <summary>Zwalidowana pozycja sekcji <c>ladder</c>: podprogram, jego opisy operandów i operacje.</summary>
 public sealed record ResolvedLadderEntry(
@@ -323,6 +344,16 @@ internal static class LadderManifestResolver
         }
 
         var before = errors.Count;
+        if (definition.RungExpect is not null && (definition.Rung is null || kind.Value == LadderOp.Insert))
+        {
+            errors.Add(location, "'rungExpect' wymaga pola 'rung' i nie dotyczy operacji insert");
+        }
+
+        if (definition.ToSubroutine is not null && kind.Value != LadderOp.Move)
+        {
+            errors.Add(location, "'toSubroutine' dotyczy wyłącznie operacji move");
+        }
+
         var context = new OperationContext(definition, index, location, subroutine, info, errors);
         var resolved = kind.Value switch
         {
@@ -377,8 +408,9 @@ internal static class LadderManifestResolver
             int? untilX = null,
             int? untilY = null,
             ResolvedElementExpect? untilExpect = null,
-            IReadOnlyList<VlxElementSpec>? branch = null) =>
-            new(index, op, rung, anchor, placement, spec, keepComment, text, from, to, x, y, expect, action, kind, operand, pin, element, untilX, untilY, untilExpect, branch);
+            IReadOnlyList<VlxElementSpec>? branch = null,
+            string? toSubroutine = null) =>
+            new(index, op, rung, anchor, placement, spec, keepComment, text, from, to, x, y, expect, action, kind, operand, pin, element, untilX, untilY, untilExpect, branch, toSubroutine);
 
         public ResolvedRungRef? RequiredRung() => ReadRung(definition.Rung, "rung", required: true);
 
@@ -386,7 +418,18 @@ internal static class LadderManifestResolver
         {
             var rung = RequiredRung();
             var (anchor, placement) = ReadPlacement();
-            return Build(LadderOp.Move, rung: rung, anchor: anchor, placement: placement);
+            string? target = null;
+            if (definition.ToSubroutine is not null)
+            {
+                target = definition.ToSubroutine.Trim();
+                if (target.Length is 0 or > SubroutineDefinition.MaxNameLength || target.Any(char.IsControl))
+                {
+                    errors.Add(location, $"'toSubroutine' musi mieć 1..{SubroutineDefinition.MaxNameLength} znaków bez znaków sterujących");
+                    target = null;
+                }
+            }
+
+            return Build(LadderOp.Move, rung: rung, anchor: anchor, placement: placement, toSubroutine: target);
         }
 
         public ResolvedLadderOperation BuildInsert()
@@ -635,7 +678,52 @@ internal static class LadderManifestResolver
                 ok = false;
             }
 
-            return ok ? new ResolvedRungRef(reference.Number!.Value, reference.Comment!.Trim()) : null;
+            if (!string.Equals(field, "rung", StringComparison.Ordinal))
+            {
+                return ok ? new ResolvedRungRef(reference.Number!.Value, reference.Comment!.Trim()) : null;
+            }
+
+            var (stripId, fingerprint, expectOk) = ReadRungExpect();
+            return ok && expectOk
+                ? new ResolvedRungRef(reference.Number!.Value, reference.Comment!.Trim(), stripId, fingerprint)
+                : null;
+        }
+
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // rungExpect bez żadnego pola, stripId < 1 albo odcisk w złym formacie to błąd manifestu (nie PRJ043), bo plan nie ma czego porównać.
+        private (int? StripId, string? Fingerprint, bool Ok) ReadRungExpect()
+        {
+            var expect = definition.RungExpect;
+            if (expect is null)
+            {
+                return (null, null, true);
+            }
+
+            var ok = true;
+            if (expect.StripId is null && expect.Fingerprint is null)
+            {
+                errors.Add(location, "'rungExpect' wymaga co najmniej jednego pola: 'stripId' albo 'fingerprint'");
+                return (null, null, false);
+            }
+
+            if (expect.StripId is < 1)
+            {
+                errors.Add(location, "'rungExpect.stripId' musi być liczbą >= 1");
+                ok = false;
+            }
+
+            string? fingerprint = null;
+            if (expect.Fingerprint is not null)
+            {
+                fingerprint = expect.Fingerprint.Trim().ToLowerInvariant();
+                if (!VisiLogicGenerators.Core.Inspection.RungFingerprint.IsValid(fingerprint))
+                {
+                    errors.Add(location, "'rungExpect.fingerprint' musi mieć format 'fp1:' i 16 cyfr szesnastkowych (wartość z inspect --section ladder)");
+                    ok = false;
+                }
+            }
+
+            return (expect.StripId, fingerprint, ok);
         }
 
         private (ResolvedRungRef? Anchor, LadderPlacement Placement) ReadPlacement()

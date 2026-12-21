@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.Projects;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
@@ -11,8 +12,44 @@ public static class InspectionReader
     private const string ExportPrefix = "expimp_";
     private const string FunctionsTable = "LdrFunctions";
 
+    // Kolumny elementu HMI czytane dla --display; brakujące w schemacie (profil) są pomijane w SELECT, a pola zostają null.
+    private static readonly string[] HmiElementDetailColumns =
+    [
+        "Type", "VarType", "Xs", "Ys", "Dx", "Dy", "OrderIndex", "Flat3D", "GUID", "FontNumber", "ColorFore", "ColorBack",
+        "ColorForeTouch", "ColorBackTouch", "Text", "Binary", "VarOprndType", "VarOprndAddr", "VarKeyPadEntry", "TouchOprndAddr", "VisibleOpAddr",
+    ];
+
+    // Dla xref wystarczy typ elementu i znacznik wpisu z klawiatury (bez bloba Binary).
+    private static readonly string[] HmiElementRefColumns = ["Type", "VarKeyPadEntry"];
+
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Operandy kolumn, których nie odzwierciedla HMI_Operands. Brak osobnej kolumny typu (TypeColumn null) oznacza typ stały FixedType.
+    private sealed record RefSpec(string Table, string Role, string IdColumn, string? PageColumn, string? TypeColumn, string AddressColumn, int FixedType, string Access);
+
+    private static readonly RefSpec[] RefSpecs =
+    [
+        new("HMI_Elements", "enabled", "ID", "DisplayID", null, "EnabledOpAddr", OperandTypeCodes.Mb, "read"),
+        new("HMI_Elements", "highlight", "ID", "DisplayID", null, "HighlightOpAddr", OperandTypeCodes.Mb, "read"),
+        new("HMI_Elements", "keypadSuccess", "ID", "DisplayID", null, "KeypadSuccessOpAddr", OperandTypeCodes.Mb, "write"),
+        new("HMI_Elements", "keypadActive", "ID", "DisplayID", null, "KeypadActiveOpAddr", OperandTypeCodes.Mb, "write"),
+        new("HMI_Elements", "textStorage", "ID", "DisplayID", "StrStorageOprndType", "StrStorageOprndAddr", 0, "write"),
+        new("Pages", "isDisplayed", "Id", "Id", "IsDisplayedOpType", "IsDisplayedOpAddress", 0, "write"),
+        new("HMIJumps", "jump", "PageNum", "PageNum", "JumpOpType", "JumpOpAddress", 0, "read"),
+        new("HMIJumps", "jumpDisplay", "PageNum", "PageNum", "DispOpType", "DispOpAddress", 0, "read"),
+        new("Trends", "eraseHistory", "TrendID", null, null, "EraseHistoryOpAddress", OperandTypeCodes.Mb, "write"),
+        new("Trends", "description", "TrendID", null, "DescriptionOperandType", "DescriptionOperandAddress", 0, "read"),
+        new("Curves", "curveLink", "CurveID", null, null, "CurveLinkOpAddess", OperandTypeCodes.Mi, "read"),
+        new("Curves", "storage", "CurveID", null, "StorageOprndType", "StorageOprndAddress", 0, "read"),
+    ];
+
     /// <param name="includeLadder">Czy dodatkowo wczytać szczeble, elementy i powiązania z geometrią (sekcja <c>ladder</c>).</param>
-    public static InspectionSnapshot Read(VisiLogicDatabaseOptions database, string udbPath, VisiLogicFileKind kind, bool includeLadder = false)
+    /// <param name="options">Opcjonalne droższe odczyty (szczegóły ekranów, operandy kolumn HMI dla xref).</param>
+    public static InspectionSnapshot Read(
+        VisiLogicDatabaseOptions database,
+        string udbPath,
+        VisiLogicFileKind kind,
+        bool includeLadder = false,
+        InspectionReadOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentException.ThrowIfNullOrWhiteSpace(udbPath);
@@ -40,10 +77,19 @@ public static class InspectionReader
         var elementOperands = ctx.Section(p + "LdrElmsOprs", $"SELECT ElmntID, Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs FROM {p}LdrElmsOprs",
             r => new ElementOperandRow(ToInt(r[0]), ToInt(r[1]), ToInt(r[2])));
         var operands = ReadOperands(ctx, p + "LdrOperands");
-        var pages = ctx.Section("Pages", "SELECT Id, Description FROM Pages ORDER BY Id",
-            r => new PageRow(ToInt(r[0]), ToText(r[1])));
-        var hmiElements = ctx.Section("HMI_Elements", "SELECT ID, DisplayID FROM HMI_Elements",
-            r => new HmiElementRow(ToInt(r[0]), ToInt(r[1])));
+        var detailed = options?.DisplayDetails == true;
+        var withRefs = options?.OperandRefs == true;
+        var profile = detailed || withRefs ? ProjectSchemaProfile.Read(connection) : null;
+
+        var pages = detailed && profile is not null && profile.HasColumn("Pages", "GUID")
+            ? ctx.Section("Pages", "SELECT Id, Description, [GUID] FROM Pages ORDER BY Id",
+                r => new PageRow(ToInt(r[0]), ToText(r[1])) { Guid = ToNullableInt(r[2]) })
+            : ctx.Section("Pages", "SELECT Id, Description FROM Pages ORDER BY Id",
+                r => new PageRow(ToInt(r[0]), ToText(r[1])));
+        var hmiElements = profile is not null
+            ? ReadHmiElements(ctx, profile, detailed)
+            : ctx.Section("HMI_Elements", "SELECT ID, DisplayID FROM HMI_Elements",
+                r => new HmiElementRow(ToInt(r[0]), ToInt(r[1])));
         var hmiOperands = ctx.Section("HMI_Operands", "SELECT ElementID, OprndType, OprndAddr, OprndPurpose FROM HMI_Operands",
             r => new HmiOperandRow(ToInt(r[0]), ToInt(r[1]), ToInt(r[2]), ToInt(r[3])));
         var jumps = ctx.Section("HMIJumps", "SELECT PageNum FROM HMIJumps",
@@ -74,8 +120,11 @@ public static class InspectionReader
                 r => new LadderBindingRow(ToInt(r[0]), ToInt(r[1]), ToInt(r[2]), ToInt(r[3]), ToInt(r[4])));
         }
 
+        var operandRefs = withRefs && profile is not null ? ReadOperandRefs(ctx, profile) : [];
+
         return new InspectionSnapshot
         {
+            OperandRefs = operandRefs,
             LadderFunctions = ladderFunctions,
             LadderStrips = ladderStrips,
             LadderElements = ladderElements,
@@ -97,6 +146,97 @@ public static class InspectionReader
             MissingTables = missing,
             ReadErrors = errors,
         };
+    }
+
+    // [ARCHITEKTURA I ADR]
+    // SELECT budowany z kolumn, które istnieją w schemacie (profil z tego samego połączenia); nazwy kolumn pochodzą ze stałych list,
+    // nigdy z danych wejściowych. Brakujące kolumny dają pola null, więc rodziny schematu bez np. OrderIndex czytają się bez błędu.
+    private static List<HmiElementRow> ReadHmiElements(Context ctx, ProjectSchemaProfile profile, bool detailed)
+    {
+        const string table = "HMI_Elements";
+        var columns = (detailed ? HmiElementDetailColumns : HmiElementRefColumns)
+            .Where(c => profile.HasColumn(table, c))
+            .ToList();
+        var sql = "SELECT [ID], [DisplayID]" + string.Concat(columns.Select(c => $", [{c}]")) + " FROM HMI_Elements";
+        return ctx.Section(table, sql, r =>
+        {
+            int? Int(string name) => IndexOf(columns, name) is var i and >= 0 ? ToNullableInt(r[2 + i]) : null;
+            string? Str(string name) => IndexOf(columns, name) is var i and >= 0 ? ToText(r[2 + i]) : null;
+            byte[]? Bytes(string name) => IndexOf(columns, name) is var i and >= 0 ? r[2 + i] as byte[] : null;
+            return new HmiElementRow(ToInt(r[0]), ToInt(r[1]))
+            {
+                Type = Int("Type"),
+                VarType = Int("VarType"),
+                Xs = Int("Xs"),
+                Ys = Int("Ys"),
+                Dx = Int("Dx"),
+                Dy = Int("Dy"),
+                OrderIndex = Int("OrderIndex"),
+                Flat3D = Int("Flat3D"),
+                Guid = Int("GUID"),
+                FontNumber = Int("FontNumber"),
+                ColorFore = Int("ColorFore"),
+                ColorBack = Int("ColorBack"),
+                ColorForeTouch = Int("ColorForeTouch"),
+                ColorBackTouch = Int("ColorBackTouch"),
+                Text = Str("Text"),
+                Binary = Bytes("Binary"),
+                VarOprndType = Int("VarOprndType"),
+                VarOprndAddr = Int("VarOprndAddr"),
+                VarKeyPadEntry = Int("VarKeyPadEntry"),
+                TouchOprndAddr = Int("TouchOprndAddr"),
+                VisibleOpAddr = Int("VisibleOpAddr"),
+            };
+        });
+    }
+
+    private static int IndexOf(List<string> columns, string name) =>
+        columns.FindIndex(c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase));
+
+    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+    // Wartość -1 (albo 0 przy typie 0) oznacza brak operandu i nie jest użyciem. Tabela lub kolumna spoza schematu jest pomijana
+    // bez błędu, bo rodziny schematu różnią się zestawem kolumn.
+    private static List<OperandRefRow> ReadOperandRefs(Context ctx, ProjectSchemaProfile profile)
+    {
+        var result = new List<OperandRefRow>();
+        foreach (var spec in RefSpecs)
+        {
+            var columns = new List<string> { spec.IdColumn, spec.AddressColumn };
+            if (spec.PageColumn is not null)
+            {
+                columns.Add(spec.PageColumn);
+            }
+
+            if (spec.TypeColumn is not null)
+            {
+                columns.Add(spec.TypeColumn);
+            }
+
+            if (!ctx.Exists(spec.Table) || !columns.All(c => profile.HasColumn(spec.Table, c)))
+            {
+                continue;
+            }
+
+            var sql = "SELECT " + string.Join(", ", columns.Select(c => $"[{c}]")) + $" FROM [{spec.Table}]";
+            var hasPage = spec.PageColumn is not null;
+            var typeIndex = spec.TypeColumn is null ? -1 : (hasPage ? 3 : 2);
+            var rows = ctx.Section(spec.Table, sql, r => (
+                Id: ToInt(r[0]),
+                Address: ToInt(r[1]),
+                Page: hasPage ? ToInt(r[2]) : (int?)null,
+                Type: typeIndex >= 0 ? ToInt(r[typeIndex]) : spec.FixedType));
+            foreach (var row in rows)
+            {
+                if (row.Address == -1 || (spec.TypeColumn is not null && OperandFormat.IsNone(row.Type, row.Address)))
+                {
+                    continue;
+                }
+
+                result.Add(new OperandRefRow(spec.Table, spec.Role, row.Id, row.Page, row.Type, row.Address, spec.Access));
+            }
+        }
+
+        return result;
     }
 
     // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
@@ -305,6 +445,9 @@ public static class InspectionReader
 
     private static int ToInt(object? value) =>
         value is null or DBNull ? 0 : Convert.ToInt32(value, CultureInfo.InvariantCulture);
+
+    private static int? ToNullableInt(object? value) =>
+        value is null or DBNull ? null : Convert.ToInt32(value, CultureInfo.InvariantCulture);
 
     private static string? ToText(object? value) =>
         value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);

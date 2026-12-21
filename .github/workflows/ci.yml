@@ -105,8 +105,19 @@ jobs:
           Invoke-VlgenCase 'demo-v350-verify' 0 @('verify', 'project', '--file', $demo) @('PRJ100')
           Invoke-VlgenCase 'demo-v350-vlx-verify' 0 @('verify', 'vlx', '--file', (Join-Path $out 'demo_V350.Symulacja.vlx'))
           Invoke-VlgenCase 'demo-v350-inspect' 0 @('inspect', '--file', $demo, '--section', 'operands,subroutines')
+          Invoke-VlgenCase 'demo-v350-xref' 0 @('xref', '--file', $demo, '--operand', 'MB 42')
+          Invoke-VlgenCase 'demo-v350-inspect-display' 0 @('inspect', '--file', $demo, '--section', 'displays', '--display', '1_Glowny')
 
-          $v130 = Join-Path $out 'legacy_V130.vlp'
+          $edited = Join-Path $out 'demo_V350_edit.vlp'
+          Invoke-VlgenCase 'demo-v350-hmi-edit' 0 @('project', '--base', $demo, '--manifest', 'examples/project-hmi-edit.json', '--output', $edited, '--sign', 'none')
+          Invoke-VlgenCase 'demo-v350-hmi-edit-verify' 0 @('verify', 'project', '--file', $edited) @('PRJ100')
+          Invoke-VlgenCase 'demo-v350-diff' 0 @('diff', '--base', $demo, '--file', $edited)
+          Invoke-VlgenCase 'demo-v350-diff-same' 0 @('diff', '--base', $demo, '--file', $demo, '--section', 'operands,ladder,displays,hardware')
+          $editBad = Join-Path $out 'demo_V350_edit_bad.vlp'
+          Invoke-VlgenCase 'demo-v350-hmi-edit-bad-expect' 3 @('project', '--base', $demo, '--manifest', 'examples/project-hmi-edit-bad-expect.json', '--output', $editBad, '--sign', 'none') @('PRJ072')
+          if (Test-Path $editBad) { $script:failures.Add('demo-v350-hmi-edit-bad-expect: output file was written') }
+
+          $v130= Join-Path $out 'legacy_V130.vlp'
           Invoke-VlgenCase 'compact-v130' 0 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/project-legacy-ladder.json', '--output', $v130, '--sign', 'none')
           Invoke-VlgenCase 'compact-v130-verify' 0 @('verify', 'project', '--file', $v130) @('PRJ100')
 

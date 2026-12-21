@@ -16,7 +16,7 @@ Every generator has a matching `verify` command, and `inspect` reads an existing
 
 | Branch | Content |
 | :--- | :--- |
-| `main` | Accepted release (currently `2.0.0-beta.12`) |
+| `main` | Accepted release (currently `2.0.0-beta.14`) |
 | `test` | Working version; changes land here first |
 | `legacy` | Previous PowerShell generators (`v1.0.0`), no longer developed |
 
@@ -36,6 +36,11 @@ The portable build (self-contained single-file `vlgen.exe` with `appsettings.jso
 vlgen capabilities --json                      # environment check: architecture, provider, templates, COM signing
 vlgen schema project                           # JSON Schema of an input file
 vlgen inspect --file project.vlp --json        # read-only structure dump
+vlgen inspect --file project.vlp --section ladder --json                      # rungs with stripId and fingerprint (for rungExpect)
+vlgen inspect --file project.vlp --section displays --display 1,Start --json  # element details of selected screens
+vlgen xref --file project.vlp --operand "MB 257" --operand "MI 10-14" --json  # where operands are used (ladder, HMI, hardware)
+vlgen diff --base old.vlp --file new.vlp --json                               # what changed between two projects (operands, ladder, screens, hardware)
+vlgen diff --base old.vlp --file new.vlp --section operands,ladder --json     # only selected sections
 vlgen subroutine --input def.json --output sub.vlx
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --dry-run --json
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --sign com --json
@@ -46,6 +51,16 @@ vlgen project --new V350-35-R34 --output new_project.vlp --json                 
 vlgen project --manifest m.json --new V350-35-R34 --output new_project.vlp --json      # new project with manifest content
 vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --json      # new project with another I/O configuration (GT2)
 ```
+
+### Inspecting screens, cross-references and rung guards
+
+- `inspect --section displays` lists screens (Id, name, element and jump counts, page GUID when the schema has the column). With `--display <id|name>[,...]` it returns only the selected screens with per-element details: type, geometry, colors, texts and format from the property bag, and the variable, touch and visibility operands. Fields missing in the schema (older families) are omitted. `INS005` (warning) means a damaged property bag, `INS006` (info) a mirror column that differs from `HMI_Operands`, `INS007` an unknown screen (usage error, exit code 1). `--display` requires the `displays` section.
+- `xref --file <project> --operand "<type> <address>[-<address>]"` (repeatable; types MB SB MI SI ML SL MF SF I O T C MDW SDW, up to 8192 addresses per query) is read-only. For each operand it returns the description, power-up value, hardware I/O assignment, ladder uses (subroutine, rung number as in `inspect --section ladder`, element, pin, access `read`/`write`/`read-write`/`call`) and HMI/trend uses. For an element code the tool does not know, the direction is inferred from the pin and marked `inferred: true` (info `XRF001`, once per code). `XRF002` and `XRF003` flag operands that are only read or only written, `XRF004` operands written by both ladder and HMI, `XRF005` several direct coils on one bit. A malformed `--operand` is a usage error (exit code 1).
+- `inspect --section ladder` adds `stripId` and `fingerprint` (`fp1:` plus 16 hex digits) to every rung. The fingerprint does not change with the comment, label or database ids, and changes with an operand, a constant value, an element type or the geometry. Put them in `rungExpect` next to `rung` in a `ladder` operation (`{ "stripId": 12, "fingerprint": "fp1:..." }`, at least one field); a mismatch rejects the whole plan with `PRJ043`, also under `--dry-run`, and nothing is written.
+- `move` in a `ladder` operation accepts an optional `toSubroutine` (an existing 00_MAIN or user subroutine): the rung keeps its StripID, elements and links and only changes owner. `before`/`after` then refer to the target subroutine's numbering, and `position: "end"` appends to it. Invalid targets (missing, `_Start`, same subroutine, a new subroutine from the manifest, a labelled rung) fail with `PRJ059`. `diff` reports such rungs as `ladder.transferred`; `--json` adds `summary.rungsTransferred`. Example: `examples/project-ladder-transfer.json`.
+
+- `diff --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware] --json` is read-only and compares two projects (neither file is modified; `--dry-run` is a usage error). Operands are matched by type and address (added, removed, changed description, power-up value, reference counts, hardware I/O). Subroutines are matched by name and rungs by `stripId`: a rung is `changed` when its fingerprint differs (with the canonical `E|type|x|y|dx|dy|flow|pin=operand;...` lines present only on one side), `commentChanged` when only the comment differs, and `moved` when its number differs. Screens are matched by Id (renames) and elements by element Id with a list of changed fields; hardware elements by type/rail/position and Memory Linked IO by element, kind and index. The summary carries per-section counters and `differences` (total); finding differences is not an error (exit code 0).
+- `verify project` also checks HMI element layout: `PRJ133` (warning) a text, variable or button whose Dx/Dy is smaller than the text in the element font needs (3D elements need `+8`/`+7` px, flat static text `+2` px), `PRJ134` (warning) a font missing from `tblFonts`, `PRJ135` (warning) overlapping elements of one screen (pairs with different visibility operands are alternatives and are skipped), `PRJ136` (error) mirror columns `TouchOprndAddr`/`VisibleOpAddr` that differ from `HMI_Operands`, `PRJ137` (error) one touch bit used by two elements of the same screen (VisiLogic rejects it on Build All). Schemas without the needed columns skip these checks and report `PRJ126`.
 
 ### Projects from scratch (`project --new`)
 
@@ -60,6 +75,17 @@ vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --jso
 - **Schema families.** The manifest scope depends on the database schema: Current (DatabaseVersion 154/156) supports everything; Compact (313, V130) and Legacy (28, V120/V230/V260/V280/V290-B20/V530) support operands, subroutines, `append` with CALL and the `ladder` section. HMI screens and trends are not supported there yet and fail with `PRJ042`; on Legacy, edge contacts (rising/falling) also fail with `PRJ042` and a `hardware` section with `PRJ036`. Example: `examples/project-legacy-ladder.json`.
 - The result is always verified (`verify project`). Open it in VisiLogic and run **Build All** before downloading to a PLC.
 - HMI screen resolution depends on the model: the display file has a `screen` field (default `320x240`): 320x240 V350/V560/V570/SM35/V-Color, 480x272 V430/SM43, 800x480 V700/SM70, 800x600 V1040/V1210. `project` compares it with the panel of the controller model (`PRJ038` error when the screens are larger than the panel, `PRJ039` warning when smaller or the model is unknown), `verify display --screen WxH` checks element bounds against that resolution, and `model list` shows the screen of each model.
+
+### Editing existing HMI screens (`displays.operations`)
+
+With `--base`, the manifest `displays.operations` list edits screens that already exist in the project: `relabel`, `rebind`, `move`, `resize`, `style`, `remove`, `clone` and `rename-display`. An element is addressed by its database `Id` (see `inspect --section displays`) or by `@alias` of an element cloned earlier in the same manifest. Every operation on an `Id` needs an `expect` guard (type, text, position, operand); a mismatch rejects the whole plan with `PRJ072`, also under `--dry-run`. Other codes: `PRJ071` target not found, `PRJ073` unsupported operation, `PRJ074` touch operand collision, `PRJ075` geometry outside the screen, `PRJ076` no free DLU slot, `PRJ077`-`PRJ080` invalid name, alias, removed element or property mismatch. All changes run in the same transaction as the rest of the manifest, pages and elements get their dirty bits, and `--dry-run` writes nothing. The `--json` summary adds `hmiElementsEdited`, `hmiElementsRemoved`, `hmiElementsCloned` and `displaysRenamed`. Example: `examples/project-hmi-edit.json`.
+
+```json
+{ "displays": { "operations": [
+  { "op": "relabel", "element": 9, "expect": { "type": "button", "text": "START" }, "text": "RUN" },
+  { "op": "move", "element": 3, "expect": { "type": "label", "x": 10, "y": 32 }, "x": 14, "y": 32 }
+] } }
+```
 
 ### Hardware catalog (`hardware`)
 

@@ -1,0 +1,12 @@
+{
+  "displays": {
+    "operations": [
+      {
+        "op": "relabel",
+        "element": 1,
+        "expect": { "type": "label", "text": "TEN TEKST NIE WYSTEPUJE W PROJEKCIE" },
+        "text": "ZBIORNIK A - EKRAN GLOWNY"
+      }
+    ]
+  }
+}

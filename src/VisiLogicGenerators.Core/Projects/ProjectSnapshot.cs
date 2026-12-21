@@ -16,6 +16,35 @@ public sealed record SnapshotPage(int Id, string Description, int Guid, int Modu
     public int ElementCount { get; init; }
 }
 
+/// <summary>
+/// Element ekranu HMI (<c>HMI_Elements</c>) z kolumnami potrzebnymi edycji ekranów; <see cref="Binary"/> to property bag (null, gdy element go nie ma).
+/// </summary>
+public sealed record SnapshotHmiElement(
+    int Id,
+    int DisplayId,
+    int Guid,
+    int Type,
+    int VarType,
+    int Xs,
+    int Ys,
+    int Dx,
+    int Dy,
+    string Text,
+    int FontNumber,
+    int ColorFore,
+    int ColorBack,
+    int ColorForeTouch,
+    int ColorBackTouch,
+    int Flat3D,
+    int TouchOprndAddr,
+    int VisibleOpAddr,
+    int VarOprndType,
+    int VarOprndAddr,
+    byte[]? Binary);
+
+/// <summary>Powiązanie elementu HMI z operandem (<c>HMI_Operands</c>); <see cref="Purpose"/> 1 = zmienna, 2 = dotyk, 5 = widoczność.</summary>
+public sealed record SnapshotHmiOperand(int ElementId, int Type, int Address, int Purpose);
+
 /// <summary>Trend istniejący w projekcie; <see cref="CurveCount"/> to liczba krzywych (grupowanie po CurveID).</summary>
 public sealed record SnapshotTrend(int TrendId, string Name, int HistoryPoints, int CurveCount);
 
@@ -109,6 +138,15 @@ public sealed class ProjectSnapshot
 
     /// <summary>Operandy (typ, adres) zapisywane już przez istniejące szczeble (<c>OprndOutIdx &gt; 0</c>).</summary>
     public IReadOnlySet<(int Type, int Address)> WrittenOperands { get; init; } = new HashSet<(int Type, int Address)>();
+
+    /// <summary>Elementy wszystkich ekranów HMI (potrzebne wyłącznie operacjom <c>displays.operations</c>; domyślnie puste).</summary>
+    public IReadOnlyList<SnapshotHmiElement> HmiElements { get; init; } = [];
+
+    /// <summary>Wiersze <c>HMI_Operands</c> (potrzebne wyłącznie operacjom <c>displays.operations</c>; domyślnie puste).</summary>
+    public IReadOnlyList<SnapshotHmiOperand> HmiOperands { get; init; } = [];
+
+    /// <summary>Czy w <c>DownloadDLUs</c> jest wolny slot (<c>TopicType</c> -1, <c>InUse</c> False) wzorcowy dla usuwanego elementu HMI.</summary>
+    public bool HasFreeDluSlot { get; init; }
 
     /// <summary>Elementy sprzętowe projektu (<c>HW_Elements</c>); puste, gdy tabeli brak.</summary>
     public IReadOnlyList<SnapshotHwElement> HwElements { get; init; } = [];

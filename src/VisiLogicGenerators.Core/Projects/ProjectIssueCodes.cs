@@ -87,6 +87,9 @@ public static class ProjectIssueCodes
     /// <summary>Błąd: manifest wymaga funkcji, której schemat bazy projektu nie obsługuje (ekrany HMI i trendy w rodzinach V130 i legacy, styki zboczowe bez tabeli <c>RiseFallTbl</c>).</summary>
     public const string SchemaFeatureUnsupported = "PRJ042";
 
+    /// <summary>Błąd: <c>rungExpect</c> operacji ladder nie zgadza się z szczeblem w projekcie (inny stripId albo odcisk zawartości); plan jest odrzucony, także przy <c>--dry-run</c>.</summary>
+    public const string RungExpectMismatch = "PRJ043";
+
     /// <summary>Błąd: numer szczebla spoza zakresu albo komentarz-strażnik niezgodny z komentarzem szczebla w projekcie.</summary>
     public const string RungGuardMismatch = "PRJ050";
 
@@ -113,6 +116,9 @@ public static class ProjectIssueCodes
 
     /// <summary>Błąd: podprogram nie istnieje albo nie jest edytowalny (<c>_Start</c> i nowe podprogramy z manifestu).</summary>
     public const string FunctionNotEditable = "PRJ058";
+
+    /// <summary>Błąd: przeniesienie szczebla do innego podprogramu (<c>toSubroutine</c>) jest niemożliwe: cel nie istnieje, jest <c>_Start</c>, nowym podprogramem z manifestu, tym samym podprogramem albo szczebel ma etykietę.</summary>
+    public const string RungTransferInvalid = "PRJ059";
 
     // Sekcja hardware manifestu (konfiguracja I/O, moduły rozszerzeń, Memory Linked IO).
 
@@ -151,6 +157,38 @@ public static class ProjectIssueCodes
     /// na tym samym fizycznym szybkim wejściu lub wyjściu (<c>DestOperand</c>) albo ten sam kanał przypisany dwa razy.
     /// </summary>
     public const string HardwareIoConflict = "PRJ070";
+
+    // Edycja istniejących ekranów HMI (displays.operations).
+
+    /// <summary>Błąd: ekran albo element HMI wskazany operacją nie istnieje w projekcie (lub jest niejednoznaczny).</summary>
+    public const string HmiTargetNotFound = "PRJ071";
+
+    /// <summary>Błąd: wartość z pola 'expect' operacji HMI różni się od stanu projektu; plan przerwany, nic nie zapisano.</summary>
+    public const string HmiExpectMismatch = "PRJ072";
+
+    /// <summary>Błąd: operacja HMI nie jest obsługiwana dla tego typu elementu albo ma niedozwoloną kombinację pól.</summary>
+    public const string HmiOperationUnsupported = "PRJ073";
+
+    /// <summary>Błąd: dwa elementy tego samego ekranu miałyby ten sam operand dotyku.</summary>
+    public const string HmiTouchCollision = "PRJ074";
+
+    /// <summary>Błąd: prostokąt elementu po operacji nie mieści się na ekranie panelu.</summary>
+    public const string HmiGeometryOutOfScreen = "PRJ075";
+
+    /// <summary>Błąd: projekt nie ma wolnego slotu DLU (TopicType -1, InUse False) potrzebnego do usunięcia elementu.</summary>
+    public const string HmiNoFreeDluSlot = "PRJ076";
+
+    /// <summary>Błąd: nowa nazwa ekranu jest pusta, zbyt długa, zawiera znaki sterujące albo powtarza nazwę innego ekranu.</summary>
+    public const string HmiDisplayNameInvalid = "PRJ077";
+
+    /// <summary>Błąd: operacja dotyczy elementu usuniętego wcześniejszą operacją manifestu.</summary>
+    public const string HmiElementRemoved = "PRJ078";
+
+    /// <summary>Błąd: alias klona jest nieznany (użyty przed klonowaniem) albo powtórzony.</summary>
+    public const string HmiAliasInvalid = "PRJ079";
+
+    /// <summary>Błąd: property bag elementu nie przechodzi kontroli (round-trip, brak klucza, zły typ wartości albo niezgodny odczyt po zmianie).</summary>
+    public const string HmiBagMismatch = "PRJ080";
 
     // Weryfikator projektu.
     public const string VerifySummary = "PRJ100";
@@ -199,4 +237,19 @@ public static class ProjectIssueCodes
 
     /// <summary>Informacja: kontrole sprzętu wymagające katalogu pominięto (brak katalogu, katalog z błędem albo modele spoza katalogu).</summary>
     public const string VerifyHardwareUnchecked = "PRJ132";
+
+    /// <summary>Ostrzeżenie: tekst elementu HMI (typ 4, 5 albo 11) nie mieści się w polu według metryk czcionki projektu; etykieta wskaźnika jest liczona jako szerszy z tekstów stanów.</summary>
+    public const string VerifyHmiTextOverflow = "PRJ133";
+
+    /// <summary>Ostrzeżenie: czcionka elementu HMI nie występuje w <c>tblFonts</c> projektu, więc dopasowania tekstu nie sprawdzono.</summary>
+    public const string VerifyHmiFontUnknown = "PRJ134";
+
+    /// <summary>Ostrzeżenie: elementy tekstowe, zmienne i przyciski (typy 4, 5, 11) nakładają się na tym samym ekranie.</summary>
+    public const string VerifyHmiOverlap = "PRJ135";
+
+    /// <summary>Błąd: kolumna lustrzana elementu HMI (<c>TouchOprndAddr</c> albo <c>VisibleOpAddr</c>) różni się od operandu w <c>HMI_Operands</c>.</summary>
+    public const string VerifyHmiMirrorMismatch = "PRJ136";
+
+    /// <summary>Błąd: ten sam operand dotyku MB występuje w dwóch elementach jednego ekranu (Build All: same touch operand address).</summary>
+    public const string VerifyHmiDuplicateTouch = "PRJ137";
 }

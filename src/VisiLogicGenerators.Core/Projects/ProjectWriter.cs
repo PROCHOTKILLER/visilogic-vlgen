@@ -84,6 +84,7 @@ public static partial class ProjectWriter
             WriteOperands(connection, transaction, plan);
             WriteFunctions(connection, transaction, plan, profile);
             WriteLadderEdits(connection, transaction, plan, profile);
+            WriteHmiEdits(connection, transaction, plan, profile);
             WriteHmi(connection, transaction, plan, bags);
             WriteTrends(connection, transaction, plan, profile);
             WriteHardware(connection, transaction, plan);

@@ -52,11 +52,15 @@ public static partial class ProjectPlanner
         private readonly List<PlannedLadderEdit> _ladderEdits = [];
         private readonly LadderStats _ladderStats = new();
         private readonly List<LadderContext> _ladderContexts = [];
+        private readonly Dictionary<int, LadderContext> _contextsByFuncId = [];
+        private readonly List<PlannedStripTransfer> _ladderTransfers = [];
 
         private ILookup<int, SnapshotElement>? _elementsByStrip;
         private ILookup<int, SnapshotBinding>? _bindingsByElement;
         private Dictionary<int, SnapshotRiseFall>? _riseByElement;
         private Dictionary<(int, int), int>? _writerCounts;
+        private Dictionary<int, string?>? _fingerprintConstants;
+        private Dictionary<int, string?>? _fingerprintNames;
 
         private ILookup<int, SnapshotElement> ElementsByStrip => _elementsByStrip ??= _snapshot.Elements.ToLookup(e => e.StripId);
 
@@ -96,6 +100,7 @@ public static partial class ProjectPlanner
             }
 
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var explicitContexts = new List<LadderContext>();
             foreach (var entry in _manifest.Ladder)
             {
                 var place = $"ladder, podprogram '{entry.Subroutine}'";
@@ -130,24 +135,106 @@ public static partial class ProjectPlanner
                 }
 
                 var context = new LadderContext(entry, function, strips);
-                ResolveLadderSteps(context);
-                if (context.Valid)
-                {
-                    ReleaseRemovedWriters(context);
-                }
-
+                _contextsByFuncId[function.FuncId] = context;
+                explicitContexts.Add(context);
                 _ladderContexts.Add(context);
+            }
+
+            // [ARCHITEKTURA I ADR]
+            // Konteksty jawne powstają wszystkie przed rozwiązywaniem kroków, więc cel przeniesienia jest znajdowany niezależnie od
+            // kolejności pozycji w manifeście. Cel bez własnej pozycji ladder dostaje kontekst niejawny (dopisany na koniec listy).
+            foreach (var context in explicitContexts)
+            {
+                ResolveLadderSteps(context);
+            }
+
+            CheckTransferAnchors();
+            foreach (var context in _ladderContexts.Where(c => c.Valid))
+            {
+                ReleaseRemovedWriters(context);
             }
         }
 
-        private SnapshotStrip? ResolveRung(LadderContext context, ResolvedRungRef reference, string place, string field)
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Cel przeniesienia musi być istniejącym podprogramem typu 2 lub 3, innym niż źródło i nie nowym z sekcji subroutines.
+        // Każde naruszenie to PRJ059 (plan odrzucony), a kontekst źródłowy zostaje unieważniony przez wywołującego.
+        private LadderContext? ResolveTransferTarget(LadderContext source, string name, string place)
         {
+            var function = _snapshot.Functions.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
+            var isNewName = _manifest.Subroutines.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (function is null || isNewName)
+            {
+                Error(ProjectIssueCodes.RungTransferInvalid, $"{place}: podprogram docelowy '{name}' nie istnieje w projekcie (nowe podprogramy z sekcji subroutines nie są celem przeniesienia).");
+                return null;
+            }
+
+            if (function.FuncId == source.Function.FuncId)
+            {
+                Error(ProjectIssueCodes.RungTransferInvalid, $"{place}: podprogram docelowy '{name}' jest tym samym podprogramem co źródło; pomiń 'toSubroutine' przy przeniesieniu w obrębie podprogramu.");
+                return null;
+            }
+
+            if (function.FunctionType is not (2 or 3))
+            {
+                Error(
+                    ProjectIssueCodes.RungTransferInvalid,
+                    $"{place}: podprogram docelowy '{name}' (typ funkcji {function.FunctionType}) nie przyjmuje szczebli; dozwolone są tylko 00_MAIN (2) i podprogramy użytkownika (3).");
+                return null;
+            }
+
+            if (_contextsByFuncId.TryGetValue(function.FuncId, out var existing))
+            {
+                return existing;
+            }
+
+            var strips = _snapshot.Strips.Where(s => s.FuncId == function.FuncId).OrderBy(s => s.SeqNum).ToList();
+            if (strips.Count == 0)
+            {
+                Error(ProjectIssueCodes.RungTransferInvalid, $"{place}: podprogram docelowy '{name}': nie odczytano żadnych szczebli (snapshot bez drabinki).");
+                return null;
+            }
+
+            var entry = new ResolvedLadderEntry(0, function.Name, new Dictionary<(int TypeCode, int Address), VlxOperandInfo>(), []);
+            var implicitContext = new LadderContext(entry, function, strips) { IsImplicit = true };
+            _contextsByFuncId[function.FuncId] = implicitContext;
+            _ladderContexts.Add(implicitContext);
+            return implicitContext;
+        }
+
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Kotwica w podprogramie docelowym nie może być tam usuwana ani przenoszona. Sprawdzenie musi wystąpić po rozwiązaniu
+        // wszystkich pozycji, bo zbiory Deleted i Moved celu powstają dopiero w jego własnym CheckLadderConflicts.
+        private void CheckTransferAnchors()
+        {
+            foreach (var context in _ladderContexts)
+            {
+                foreach (var step in context.Steps.Where(s => s.Target is not null && s.Anchor is not null))
+                {
+                    var target = step.Target!;
+                    var anchor = step.Anchor!;
+                    if (target.Deleted.Contains(anchor.StripId) || target.Moved.Contains(anchor.StripId))
+                    {
+                        LadderConflict(
+                            context,
+                            step,
+                            $"kotwica (szczebel {target.NumberOf(anchor)} podprogramu '{target.Function.Name}') jest usuwana albo przenoszona.");
+                    }
+                }
+            }
+        }
+
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // owner to kontekst, który zostaje unieważniony przy błędzie odwołania. Dla kotwicy w podprogramie docelowym jest to kontekst
+        // źródłowy, a nie cel (błąd w manifeście źródła nie może blokować edycji celu).
+        private SnapshotStrip? ResolveRung(LadderContext context, ResolvedRungRef reference, string place, string field, LadderContext? owner = null)
+        {
+            var failed = owner ?? context;
             if (reference.Number < 1 || reference.Number > context.Strips.Count)
             {
                 Error(
                     ProjectIssueCodes.RungGuardMismatch,
                     $"{place}: '{field}' wskazuje szczebel {reference.Number}, a podprogram ma szczeble 1..{context.Strips.Count}.");
-                context.Valid = false;
+                failed.Valid = false;
                 return null;
             }
 
@@ -158,11 +245,93 @@ public static partial class ProjectPlanner
                 Error(
                     ProjectIssueCodes.RungGuardMismatch,
                     $"{place}: '{field}' szczebel {reference.Number}: oczekiwano komentarza '{reference.Comment}', w projekcie jest '{actual}'.");
-                context.Valid = false;
+                failed.Valid = false;
+                return null;
+            }
+
+            if (!CheckRungExpect(failed, reference, strip, place, field))
+            {
                 return null;
             }
 
             return strip;
+        }
+
+        // [INTENCJA I POWÓD DZIAŁANIA]
+        // rungExpect (stripId i/lub odcisk z inspect) potwierdza, że numer szczebla nadal wskazuje ten sam szczebel, który agent widział.
+        // Niezgodność kończy się błędem PRJ043 (plan odrzucony także przy --dry-run), więc nic nie jest zapisywane.
+        private bool CheckRungExpect(LadderContext context, ResolvedRungRef reference, SnapshotStrip strip, string place, string field)
+        {
+            if (reference.StripId is { } expectedId && expectedId != strip.StripId)
+            {
+                Error(
+                    ProjectIssueCodes.RungExpectMismatch,
+                    $"{place}: '{field}' szczebel {reference.Number}: oczekiwano stripId {expectedId}, w projekcie jest {strip.StripId}.");
+                context.Valid = false;
+                return false;
+            }
+
+            if (reference.Fingerprint is { } expectedFingerprint)
+            {
+                var actual = FingerprintOf(strip);
+                if (!string.Equals(actual, expectedFingerprint, StringComparison.Ordinal))
+                {
+                    Error(
+                        ProjectIssueCodes.RungExpectMismatch,
+                        $"{place}: '{field}' szczebel {reference.Number}: oczekiwano odcisku {expectedFingerprint}, w projekcie jest {actual} (szczebel zmieniono od odczytu inspect albo numer wskazuje inny szczebel).");
+                    context.Valid = false;
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private string FingerprintOf(SnapshotStrip strip)
+        {
+            _fingerprintConstants ??= IndexFingerprintConstants();
+            _fingerprintNames ??= IndexFingerprintNames();
+            var constants = _fingerprintConstants;
+            var names = _fingerprintNames;
+            return Inspection.RungFingerprint.Compute(ElementsByStrip[strip.StripId].Select(e => new Inspection.FingerprintElement(
+                e.Type,
+                e.Xs,
+                e.Ys,
+                e.Dx,
+                e.Dy,
+                e.Flow,
+                BindingsByElement[e.ElementId]
+                    .Select(b => new Inspection.FingerprintPin(
+                        b.InIdx,
+                        b.OutIdx,
+                        Inspection.RungFingerprint.OperandText(
+                            b.Type,
+                            b.Address,
+                            address => constants.GetValueOrDefault(address),
+                            address => names.GetValueOrDefault(address))))
+                    .ToList())));
+        }
+
+        private Dictionary<int, string?> IndexFingerprintConstants()
+        {
+            var result = new Dictionary<int, string?>();
+            foreach (var constant in _snapshot.Constants)
+            {
+                result.TryAdd(constant.Address, Inspection.RungFingerprint.NormalizeConstant(constant.Value));
+            }
+
+            return result;
+        }
+
+        private Dictionary<int, string?> IndexFingerprintNames()
+        {
+            var result = new Dictionary<int, string?>();
+            foreach (var function in _snapshot.Functions)
+            {
+                result.TryAdd(function.FuncId, Inspection.RungFingerprint.NormalizeName(function.Name));
+            }
+
+            return result;
         }
 
         private void ResolveLadderSteps(LadderContext context)
@@ -175,10 +344,18 @@ public static partial class ProjectPlanner
                 var placement = op.Placement;
                 var ok = true;
 
+                var transfer = op.ToSubroutine is not null;
+                LadderContext? target = null;
+                if (transfer)
+                {
+                    target = ResolveTransferTarget(context, op.ToSubroutine!, place);
+                    ok = target is not null;
+                }
+
                 if (op.Rung is not null)
                 {
                     strip = ResolveRung(context, op.Rung, place, "rung");
-                    ok = strip is not null;
+                    ok = strip is not null && ok;
                     if (strip is { IsReturn: true } && op.Op != LadderOp.Rebind)
                     {
                         Error(ProjectIssueCodes.ReturnStripProtected, $"{place}: Return Strip (szczebel {op.Rung.Number}) nie może być celem operacji '{op.Op}'.");
@@ -186,9 +363,15 @@ public static partial class ProjectPlanner
                     }
                 }
 
-                if (op.Anchor is not null)
+                if (op.Anchor is not null && (!transfer || target is not null))
                 {
-                    anchor = ResolveRung(context, op.Anchor, place, placement == LadderPlacement.Before ? "before" : "after");
+                    var anchorField = placement == LadderPlacement.Before ? "before" : "after";
+                    if (target is not null)
+                    {
+                        anchorField = $"{anchorField} (podprogram docelowy '{target.Function.Name}')";
+                    }
+
+                    anchor = ResolveRung(target ?? context, op.Anchor, place, anchorField, context);
                     if (anchor is null)
                     {
                         ok = false;
@@ -214,7 +397,12 @@ public static partial class ProjectPlanner
                     continue;
                 }
 
-                context.Steps.Add(new LadderStep(op, place, strip, anchor, placement));
+                if (target is not null)
+                {
+                    target.Sources.Add(context);
+                }
+
+                context.Steps.Add(new LadderStep(op, place, strip, anchor, placement, target));
             }
 
             CheckLadderConflicts(context);
@@ -246,7 +434,14 @@ public static partial class ProjectPlanner
                 };
                 target.Add(strip.StripId);
 
-                if (!string.IsNullOrWhiteSpace(strip.Label))
+                if (!string.IsNullOrWhiteSpace(strip.Label) && step.Target is not null)
+                {
+                    Error(
+                        ProjectIssueCodes.RungTransferInvalid,
+                        $"{step.Place}: szczebel {context.NumberOf(strip)} ma etykietę '{strip.Label.Trim()}'; przeniesienie do innego podprogramu zerwałoby skoki do niej (usuń etykietę albo przenieś szczebel inaczej).");
+                    context.Valid = false;
+                }
+                else if (!string.IsNullOrWhiteSpace(strip.Label))
                 {
                     Warning(
                         ProjectIssueCodes.LabelledRungChanged,
@@ -268,7 +463,7 @@ public static partial class ProjectPlanner
                     }
                 }
 
-                if (step.Anchor is not null && (context.Deleted.Contains(step.Anchor.StripId) || context.Moved.Contains(step.Anchor.StripId)))
+                if (step.Anchor is not null && step.Target is null && (context.Deleted.Contains(step.Anchor.StripId) || context.Moved.Contains(step.Anchor.StripId)))
                 {
                     LadderConflict(context, step, $"kotwica (szczebel {context.NumberOf(step.Anchor)}) jest usuwana albo przenoszona.");
                 }
@@ -318,23 +513,70 @@ public static partial class ProjectPlanner
             }
         }
 
+        // [ARCHITEKTURA I ADR]
+        // Kroki wszystkich podprogramów są planowane przed zakończeniem edycji celu: przeniesienie wpisuje szczebel do LadderWork
+        // celu, więc CompleteLadderEdit celu może ruszyć dopiero po zaplanowaniu wszystkich jego źródeł. Bez przeniesień
+        // edycje kończą się w tej samej kolejności co kroki, więc numeracja nowych identyfikatorów jest taka jak dotąd.
         private void PlanLadder()
         {
-            foreach (var context in _ladderContexts.Where(c => c.Valid))
+            var contexts = _ladderContexts.Where(c => c.Valid).ToList();
+            var stepped = new HashSet<LadderContext>();
+            var completed = new HashSet<LadderContext>();
+            foreach (var context in contexts)
             {
-                PlanLadderFunction(context);
+                PlanLadderSteps(context);
+                stepped.Add(context);
+                CompleteReadyLadders(contexts, stepped, completed);
             }
         }
 
-        private void PlanLadderFunction(LadderContext context)
+        private void CompleteReadyLadders(List<LadderContext> contexts, HashSet<LadderContext> stepped, HashSet<LadderContext> completed)
         {
-            var work = new LadderWork();
+            foreach (var context in contexts)
+            {
+                if (completed.Contains(context) || !stepped.Contains(context) || context.Sources.Any(s => s.Valid && !stepped.Contains(s)))
+                {
+                    continue;
+                }
+
+                completed.Add(context);
+                if (context.IsImplicit && context.InboundTransfers == 0)
+                {
+                    continue;
+                }
+
+                _ladderEdits.Add(CompleteLadderEdit(context, context.Work));
+            }
+        }
+
+        private void PlanTransfer(LadderContext context, LadderStep step)
+        {
+            var target = step.Target!;
+            if (!target.Valid)
+            {
+                return;
+            }
+
+            var stripId = step.Strip!.StripId;
+            _ladderStats.Transferred++;
+            target.Work.Place(step.Placement, step.Anchor?.StripId, stripId);
+            target.Work.MarkDirty(stripId, clearCaches: true);
+            target.InboundTransfers++;
+            _ladderTransfers.Add(new PlannedStripTransfer(stripId, context.Function.FuncId, target.Function.FuncId));
+        }
+
+        private void PlanLadderSteps(LadderContext context)
+        {
+            var work = context.Work;
             foreach (var step in context.Steps)
             {
                 switch (step.Op.Op)
                 {
                     case LadderOp.Delete:
                         _ladderStats.Deleted++;
+                        break;
+                    case LadderOp.Move when step.Target is not null:
+                        PlanTransfer(context, step);
                         break;
                     case LadderOp.Move:
                         _ladderStats.Moved++;
@@ -350,6 +592,7 @@ public static partial class ProjectPlanner
                     case LadderOp.Comment:
                         work.Comments[step.Strip!.StripId] = step.Op.Text ?? string.Empty;
                         work.MarkDirty(step.Strip.StripId, clearCaches: false);
+                        _ladderStats.CommentsChanged++;
                         break;
                     case LadderOp.Rebind:
                         PlanRebind(context, step, work);
@@ -359,8 +602,6 @@ public static partial class ProjectPlanner
                         break;
                 }
             }
-
-            _ladderEdits.Add(CompleteLadderEdit(context, work));
         }
 
         private bool RejectNewSubroutineCalls(VlxSubroutineSpec spec, string place)

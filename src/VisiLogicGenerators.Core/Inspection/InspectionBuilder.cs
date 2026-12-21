@@ -5,7 +5,7 @@ using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Raport razem z ustaleniami (INS001–INS004).</summary>
+/// <summary>Raport razem z ustaleniami (INS001–INS006; INS007 to wyjątek <see cref="DisplayNotFoundException"/>).</summary>
 public sealed record InspectionResult(InspectionReport Report, IReadOnlyList<ToolIssue> Issues);
 
 /// <summary>
@@ -18,7 +18,14 @@ public sealed record InspectionResult(InspectionReport Report, IReadOnlyList<Too
 public static class InspectionBuilder
 {
     /// <param name="subroutine">Opcjonalna nazwa funkcji ograniczająca sekcję <c>ladder</c> (bez rozróżniania wielkości liter).</param>
-    public static InspectionResult Build(string file, ExtractedDatabase source, InspectionSnapshot snapshot, InspectSections sections, string? subroutine = null)
+    /// <param name="displays">Opcjonalna lista ekranów (Id albo nazwa) dla szczegółów sekcji <c>displays</c>; nieznany ekran rzuca <see cref="DisplayNotFoundException"/> (INS007).</param>
+    public static InspectionResult Build(
+        string file,
+        ExtractedDatabase source,
+        InspectionSnapshot snapshot,
+        InspectSections sections,
+        string? subroutine = null,
+        IReadOnlyList<string>? displays = null)
     {
         ArgumentNullException.ThrowIfNull(file);
         ArgumentNullException.ThrowIfNull(source);
@@ -42,7 +49,7 @@ public static class InspectionBuilder
             sections.HasFlag(InspectSections.Hardware) ? BuildHardware(snapshot) : null,
             sections.HasFlag(InspectSections.Subroutines) ? BuildSubroutines(snapshot, issues) : null,
             sections.HasFlag(InspectSections.Operands) ? BuildOperands(snapshot, issues) : null,
-            sections.HasFlag(InspectSections.Displays) ? BuildDisplays(snapshot) : null,
+            sections.HasFlag(InspectSections.Displays) ? BuildDisplays(snapshot, displays, issues) : null,
             sections.HasFlag(InspectSections.Trends) ? BuildTrends(snapshot) : null,
             sections.HasFlag(InspectSections.Tables)
                 ? snapshot.Tables.OrderBy(t => t.Name, StringComparer.Ordinal).ToList()
@@ -76,7 +83,7 @@ public static class InspectionBuilder
         return string.Join(',', parts);
     }
 
-    private static string KindName(VisiLogicFileKind kind) => kind switch
+    internal static string KindName(VisiLogicFileKind kind) => kind switch
     {
         VisiLogicFileKind.Project => "vlp",
         VisiLogicFileKind.Subroutine => "vlx",
@@ -85,7 +92,7 @@ public static class InspectionBuilder
     };
 
     // Opisy w bazie kończą się znakiem NUL: obcinamy od pierwszego \0.
-    private static string? CleanText(string? text)
+    internal static string? CleanText(string? text)
     {
         if (text is null)
         {
@@ -264,6 +271,26 @@ public static class InspectionBuilder
             .GroupBy(o => o.Address)
             .ToDictionary(g => g.Key, g => CleanText(g.First().PowerUp));
         var functionNames = snapshot.LadderFunctions.ToDictionary(f => f.Id, f => CleanText(f.Name) ?? string.Empty);
+
+        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
+        // Odcisk używa znormalizowanych wartości stałych i nazw funkcji, tak samo jak planer (patrz RungFingerprint).
+        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
+        // Planer czyta OprndPowerUp = NULL jako 0 (ProjectSnapshotReader.ToDecimal), więc pusta wartość stałej daje tu również 0;
+        // inaczej odcisk z inspect różniłby się od odcisku planera i rungExpect zgłaszałby fałszywy PRJ043.
+        var fingerprintConstants = new Dictionary<int, string?>();
+        foreach (var operand in snapshot.Operands.Where(o => o.TypeCode == ConstantOperandType))
+        {
+            fingerprintConstants.TryAdd(
+                operand.Address,
+                RungFingerprint.NormalizeConstant(CleanText(operand.PowerUp)) ?? RungFingerprint.NormalizeConstant(0m));
+        }
+
+        var fingerprintNames = new Dictionary<int, string?>();
+        foreach (var function in snapshot.LadderFunctions)
+        {
+            fingerprintNames.TryAdd(function.Id, RungFingerprint.NormalizeName(function.Name));
+        }
+
         var elementsByStrip = snapshot.LadderElements.ToLookup(e => e.StripId);
         var bindingsByElement = snapshot.LadderBindings.ToLookup(b => b.ElementId);
         var stripsByFunction = snapshot.LadderStrips.ToLookup(s => s.FuncId);
@@ -307,7 +334,28 @@ public static class InspectionBuilder
                             .Select(b => new LadderOperandInfo(PinName(b), OperandText(b, constants, functionNames)))
                             .ToList()))
                     .ToList();
-                rungs.Add(new LadderRungInfo(number, CleanText(strip.Comment), CleanText(strip.Label), strip.IsReturnStrip, strip.Height, elements));
+                var fingerprint = RungFingerprint.Compute(elementsByStrip[strip.StripId].Select(e => new FingerprintElement(
+                    e.Type,
+                    e.Xs,
+                    e.Ys,
+                    e.Dx,
+                    e.Dy,
+                    e.Flow,
+                    bindingsByElement[e.ElementId]
+                        .Select(b => new FingerprintPin(
+                            b.InIdx,
+                            b.OutIdx,
+                            RungFingerprint.OperandText(
+                                b.TypeCode,
+                                b.Address,
+                                address => fingerprintConstants.GetValueOrDefault(address),
+                                address => fingerprintNames.GetValueOrDefault(address))))
+                        .ToList())));
+                rungs.Add(new LadderRungInfo(number, CleanText(strip.Comment), CleanText(strip.Label), strip.IsReturnStrip, strip.Height, elements)
+                {
+                    StripId = strip.StripId,
+                    Fingerprint = fingerprint,
+                });
             }
 
             result.Add(new LadderSubroutineInfo(CleanText(function.Name) ?? string.Empty, function.Id, function.FunctionType, rungs));
@@ -318,7 +366,7 @@ public static class InspectionBuilder
 
     private const int ConstantOperandType = 37;
 
-    private static string PinName(LadderBindingRow binding) =>
+    internal static string PinName(LadderBindingRow binding) =>
         binding.OutIdx > 0
             ? string.Create(CultureInfo.InvariantCulture, $"out{binding.OutIdx}")
             : string.Create(CultureInfo.InvariantCulture, $"in{binding.InIdx}");
@@ -455,13 +503,57 @@ public static class InspectionBuilder
             .ToList();
     }
 
-    private static List<DisplayInfo> BuildDisplays(InspectionSnapshot snapshot)
+    // [INTENCJA I POWÓD DZIAŁANIA]
+    // Bez --display sekcja zostaje skrótem (Id, nazwa, liczby, GUID strony). Z --display zwracamy tylko wskazane ekrany
+    // wraz ze szczegółami elementów; ekran wskazany liczbą rozpoznajemy po Id, a gdy takiego Id brak, po nazwie.
+    private static List<DisplayInfo> BuildDisplays(InspectionSnapshot snapshot, IReadOnlyList<string>? displays, List<ToolIssue> issues)
     {
         var elements = snapshot.HmiElements.GroupBy(e => e.DisplayId).ToDictionary(g => g.Key, g => g.Count());
         var jumps = snapshot.HmiJumps.GroupBy(j => j.PageNum).ToDictionary(g => g.Key, g => g.Count());
-        return snapshot.Pages
-            .Select(p => new DisplayInfo(p.Id, CleanText(p.Description), elements.GetValueOrDefault(p.Id), jumps.GetValueOrDefault(p.Id)))
+        var pages = displays is { Count: > 0 } ? SelectPages(snapshot, displays) : snapshot.Pages;
+        var detailed = displays is { Count: > 0 };
+        return pages
+            .Select(p => new DisplayInfo(p.Id, CleanText(p.Description), elements.GetValueOrDefault(p.Id), jumps.GetValueOrDefault(p.Id))
+            {
+                Guid = p.Guid,
+                Details = detailed ? DisplayDetailsBuilder.Build(snapshot, p.Id, issues) : null,
+            })
             .ToList();
+    }
+
+    private static List<PageRow> SelectPages(InspectionSnapshot snapshot, IReadOnlyList<string> displays)
+    {
+        var selected = new List<PageRow>();
+        foreach (var token in displays)
+        {
+            var wanted = token.Trim();
+            var matches = int.TryParse(wanted, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)
+                ? snapshot.Pages.Where(p => p.Id == id).ToList()
+                : [];
+            if (matches.Count == 0)
+            {
+                matches = snapshot.Pages
+                    .Where(p => string.Equals(CleanText(p.Description), wanted, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+
+            if (matches.Count == 0)
+            {
+                var known = string.Join(", ", snapshot.Pages.OrderBy(p => p.Id).Select(p => $"{p.Id.ToString(CultureInfo.InvariantCulture)} {CleanText(p.Description)}".TrimEnd()));
+                throw new DisplayNotFoundException(
+                    $"{InspectionIssueCodes.UnknownDisplay}: nie ma ekranu '{wanted}' (--display przyjmuje Id albo nazwę). Ekrany w projekcie: {(known.Length == 0 ? "brak" : known)}.");
+            }
+
+            foreach (var page in matches)
+            {
+                if (selected.All(s => s.Id != page.Id))
+                {
+                    selected.Add(page);
+                }
+            }
+        }
+
+        return selected;
     }
 
     // Krzywe trendu: CurveID = (TrendID - 1) * 8 + n, n = 1..8.

@@ -4,7 +4,10 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
 
-/// <summary><c>vlgen inspect --file plik [--section hardware,subroutines,operands,displays,trends,tables,ladder] [--subroutine nazwa]</c> (tylko odczyt); sekcja <c>ladder</c> nie wchodzi do domyślnego <c>all</c>.</summary>
+/// <summary>
+/// <c>vlgen inspect --file plik [--section hardware,subroutines,operands,displays,trends,tables,ladder] [--subroutine nazwa] [--display id|nazwa[,...]]</c>
+/// (tylko odczyt); sekcja <c>ladder</c> nie wchodzi do domyślnego <c>all</c>, a <c>--display</c> wymaga sekcji <c>displays</c>.
+/// </summary>
 internal static class InspectCommand
 {
     public static ToolResult Run(string[] args, CommandContext context)
@@ -29,7 +32,34 @@ internal static class InspectCommand
             throw new UsageException("Opcja --subroutine wymaga --section ladder.");
         }
 
-        var inspection = ProjectInspector.Inspect(context.Database, file, sections, subroutine);
+        var displayOption = options.Get("--display");
+        List<string>? displays = null;
+        if (displayOption is not null)
+        {
+            if (!sections.HasFlag(InspectSections.Displays))
+            {
+                throw new UsageException("Opcja --display wymaga --section displays.");
+            }
+
+            displays = displayOption
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+            if (displays.Count == 0)
+            {
+                throw new UsageException("Opcja --display wymaga co najmniej jednego ekranu (Id albo nazwa, rozdzielone przecinkami).");
+            }
+        }
+
+        InspectionResult inspection;
+        try
+        {
+            inspection = ProjectInspector.Inspect(context.Database, file, sections, subroutine, displays);
+        }
+        catch (DisplayNotFoundException ex)
+        {
+            throw new UsageException(ex.Message);
+        }
+
         var report = inspection.Report;
 
         // Inspect nie zapisuje plików, więc --dry-run nie zmienia jego działania.
@@ -123,6 +153,10 @@ internal static class InspectCommand
             foreach (var display in report.Displays)
             {
                 messages.Add($"  {display.Id} {display.Name} (elementy {display.Elements})");
+                foreach (var detail in display.Details ?? [])
+                {
+                    messages.Add(FormatDisplayElement(detail));
+                }
             }
         }
 
@@ -243,6 +277,39 @@ internal static class InspectCommand
         return text + ": " + string.Join(", ", operands);
     }
 
+    // Jedna linia na element ekranu: id, typ, geometria, tekst i operandy według celu.
+    private static string FormatDisplayElement(DisplayElementInfo element)
+    {
+        var line = string.Create(CultureInfo.InvariantCulture, $"    Element {element.Id} {element.TypeName}");
+        if (element.X is { } x && element.Y is { } y)
+        {
+            line += string.Create(CultureInfo.InvariantCulture, $" ({x},{y})");
+        }
+
+        if (element.W is { } w && element.H is { } h)
+        {
+            line += string.Create(CultureInfo.InvariantCulture, $" {w}x{h}");
+        }
+
+        if (element.VarTypeName is not null)
+        {
+            line += " " + element.VarTypeName;
+        }
+
+        var text = element.Txt1 ?? element.Text;
+        if (text is not null)
+        {
+            line += $" '{text}'";
+        }
+
+        if (element.Operands is { Count: > 0 } operands)
+        {
+            line += " " + string.Join(", ", operands.Select(o => $"{o.Purpose}={o.Operand}"));
+        }
+
+        return line;
+    }
+
     // [INTENCJA I POWÓD DZIAŁANIA]
     // Jedna linia na element: agent widzi numer szczebla, pozycję, nazwę typu (tę samą co w 'expect.type') i operandy na pinach.
     private static void AddLadderMessages(IList<string> messages, IReadOnlyList<LadderSubroutineInfo> ladder)
@@ -253,6 +320,16 @@ internal static class InspectCommand
             foreach (var rung in sub.Rungs)
             {
                 var head = string.Create(CultureInfo.InvariantCulture, $"  Szczebel {rung.Number}");
+                if (rung.StripId is { } stripId)
+                {
+                    head += string.Create(CultureInfo.InvariantCulture, $" stripId {stripId}");
+                }
+
+                if (rung.Fingerprint is not null)
+                {
+                    head += $" odcisk {rung.Fingerprint}";
+                }
+
                 if (rung.IsReturn)
                 {
                     head += " [Return]";

@@ -21,4 +21,12 @@ public static class InspectionJson
         return JsonSerializer.SerializeToNode(report, Options)
             ?? throw new InvalidOperationException("Serializacja raportu zwróciła null.");
     }
+
+    /// <summary>Serializacja raportu <c>xref</c> tymi samymi opcjami (camelCase, bez pól null).</summary>
+    public static JsonNode ToJson(Xref.XrefReport report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return JsonSerializer.SerializeToNode(report, Options)
+            ?? throw new InvalidOperationException("Serializacja raportu zwróciła null.");
+    }
 }

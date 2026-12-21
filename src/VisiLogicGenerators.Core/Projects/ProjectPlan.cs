@@ -98,6 +98,9 @@ public sealed record PlannedLadderEdit(
     IReadOnlyList<PlannedDirtyStrip> DirtyStrips,
     IReadOnlyList<int> FinalOrder);
 
+/// <summary>Przeniesienie szczebla między podprogramami: zmiana <c>LdrStrips.FuncID</c> z <see cref="FromFuncId"/> na <see cref="ToFuncId"/>, wykonywana przed zastosowaniem kolejności w <see cref="PlannedLadderEdit.FinalOrder"/>.</summary>
+public sealed record PlannedStripTransfer(int StripId, int FromFuncId, int ToFuncId);
+
 /// <summary>Nowy wiersz <c>HW_Elements</c>; teksty PNP pochodzą z pliku ini elementu (po przycięciu).</summary>
 public sealed record PlannedHwElement(int ElementId, int GeneralType, string Model, int RailIndex, int Position, string InputsPnp, string OutputsPnp);
 
@@ -139,6 +142,54 @@ public sealed record PlannedHardware(
         RemovedOperandRows.Count == 0 && RemovedElementIds.Count == 0 && InsertedElements.Count == 0 && InsertedOperandRows.Count == 0 && RemovedLdrOperands.Count == 0;
 }
 
+/// <summary>Zmiana wiersza <c>HMI_Operands</c> elementu o celu <paramref name="Purpose"/>: <c>Type</c> null usuwa wiersz, w przeciwnym razie wiersz zastępuje poprzedni.</summary>
+public sealed record PlannedHmiOperandSet(int Purpose, int? Type, int? Address);
+
+/// <summary>
+/// Aktualizacja istniejącego elementu HMI: <paramref name="Columns"/> to wyłącznie zmienione kolumny (nazwa kolumny, wartość int, string albo byte[]);
+/// writer zawsze ustawia też bit zmian elementu i oznacza jego DLU do ponownej kompilacji.
+/// </summary>
+public sealed record PlannedHmiElementUpdate(
+    int ElementId,
+    int Guid,
+    int DisplayId,
+    IReadOnlyDictionary<string, object?> Columns,
+    IReadOnlyList<PlannedHmiOperandSet> OperandSets);
+
+/// <summary>Usunięcie elementu HMI: jego wiersze operandów i obrazów, element oraz zwolnienie slotu DLU (<c>Guid</c> zostaje jako wolny).</summary>
+public sealed record PlannedHmiRemoval(int ElementId, int Guid, int DisplayId);
+
+/// <summary>
+/// Klon elementu HMI: kopia całego wiersza <c>HMI_Elements</c> źródła z nadpisaniami <paramref name="Overrides"/>, kopia wiersza DLU źródła
+/// pod nowym <paramref name="NewGuid"/> i wiersze <paramref name="Operands"/> (docelowe, już po zmianie dotyku).
+/// </summary>
+public sealed record PlannedHmiClone(
+    int SourceId,
+    int SourceGuid,
+    int NewId,
+    int NewGuid,
+    int DisplayId,
+    IReadOnlyDictionary<string, object?> Overrides,
+    IReadOnlyList<PlannedHmiOperand> Operands);
+
+/// <summary>Zmiana nazwy istniejącego ekranu: <c>Pages.Description</c> i opis operandu strony (<c>LdrOperands</c> typ 30).</summary>
+public sealed record PlannedDisplayRename(int PageId, string Name);
+
+/// <summary>Ekran oznaczany jako wymagający kompilacji (<c>Pages.DownLoadDirtyBit</c> i DLU o <c>Pages.GUID</c>).</summary>
+public sealed record PlannedDirtyPage(int PageId, int PageGuid);
+
+/// <summary>Zmiany istniejących ekranów HMI zebrane z <c>displays.operations</c>; writer wykonuje je w kolejności: usunięcia, klony, aktualizacje, nazwy, bity zmian ekranów.</summary>
+public sealed record PlannedHmiEdits(
+    IReadOnlyList<PlannedHmiRemoval> Removals,
+    IReadOnlyList<PlannedHmiClone> Clones,
+    IReadOnlyList<PlannedHmiElementUpdate> Updates,
+    IReadOnlyList<PlannedDisplayRename> Renames,
+    IReadOnlyList<PlannedDirtyPage> DirtyPages)
+{
+    /// <summary>Czy plan nie zmienia żadnego ekranu ani elementu HMI.</summary>
+    public bool IsEmpty => Removals.Count == 0 && Clones.Count == 0 && Updates.Count == 0 && Renames.Count == 0 && DirtyPages.Count == 0;
+}
+
 /// <summary>Statystyki planu wypisywane w podsumowaniu polecenia.</summary>
 public sealed record ProjectPlanStats(
     int OperandsAdded,
@@ -160,7 +211,13 @@ public sealed record ProjectPlanStats(
     int HardwareModulesAdded = 0,
     int HardwareModulesRemoved = 0,
     int HardwareAssignmentsSet = 0,
-    int HardwareAssignmentsRemoved = 0);
+    int HardwareAssignmentsRemoved = 0,
+    int HmiElementsEdited = 0,
+    int HmiElementsRemoved = 0,
+    int HmiElementsCloned = 0,
+    int DisplaysRenamed = 0,
+    int RungCommentsChanged = 0,
+    int RungsTransferred = 0);
 
 /// <summary>Kompletny, czysty (bez bazy danych) plan zmian projektu .vlp.</summary>
 public sealed record ProjectPlan(
@@ -176,8 +233,12 @@ public sealed record ProjectPlan(
     IReadOnlyList<PlannedLadderEdit> LadderEdits,
     IReadOnlyList<ToolIssue> Issues,
     ProjectPlanStats Stats,
-    PlannedHardware? Hardware = null)
+    PlannedHardware? Hardware = null,
+    PlannedHmiEdits? HmiEdits = null)
 {
+    /// <summary>Przeniesienia szczebli między podprogramami (puste, gdy manifest nie używa <c>toSubroutine</c>).</summary>
+    public IReadOnlyList<PlannedStripTransfer> LadderTransfers { get; init; } = [];
+
     public bool HasErrors => Issues.Any(i => i.Severity == ToolIssueSeverity.Error);
 
     /// <summary>Czy plan dodaje nową funkcję (wymaga podpisu PT58, gdy tryb podpisu to COM).</summary>
