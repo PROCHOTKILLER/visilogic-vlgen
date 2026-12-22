@@ -215,7 +215,7 @@ public sealed class HmiDisplayTests
         Assert.Contains("field 'operand' is required", ex.Message, StringComparison.Ordinal);
         Assert.Contains("Komiks", ex.Message, StringComparison.Ordinal);
         Assert.Contains("99,9", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("MB bit 7", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("bit MB 7", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
