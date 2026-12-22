@@ -663,9 +663,10 @@ public static partial class ProjectVerifier
 
         PlcDbImage? dataTables = null;
         string? dataTablesProblem = null;
-        if (profile.HasDataTables)
+        if (profile.HasDataTables
+            && !ProjectDataTableRows.TryParse(ProjectDataTableRows.Read(connection), out dataTables, out _, out var problem))
         {
-            ProjectDataTableRows.TryParse(ProjectDataTableRows.Read(connection), out dataTables, out _, out dataTablesProblem);
+            dataTablesProblem = problem;
         }
 
         // [WARNINGS AND CONSEQUENCES]

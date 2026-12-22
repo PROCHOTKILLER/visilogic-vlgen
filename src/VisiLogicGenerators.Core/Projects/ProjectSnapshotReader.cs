@@ -360,9 +360,9 @@ public static class ProjectSnapshotReader
         // Data Tables problems do not abort the read; the planner reports them only when the manifest adds tables.
         PlcDbImage? dataTables = null;
         var dataTablesProblem = CoreText.PlcDb_NoTable;
-        if (profile.HasDataTables)
+        if (profile.HasDataTables
+            && !ProjectDataTableRows.TryParse(ProjectDataTableRows.Read(connection), out dataTables, out _, out var problem))
         {
-            ProjectDataTableRows.TryParse(ProjectDataTableRows.Read(connection), out dataTables, out _, out var problem);
             dataTablesProblem = problem;
         }
 
