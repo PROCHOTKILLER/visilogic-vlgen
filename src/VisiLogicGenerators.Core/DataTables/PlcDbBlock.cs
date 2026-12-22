@@ -58,6 +58,7 @@ public static class PlcDbBlock
     private const int MaxDecompressedBytes = 1024 * 1024;
     private const byte AnsiMarker = 1;
     private const int LayoutHeaderSize = 8;
+    private const int TrailerSize = 4;
 
     // [INTENT AND RATIONALE]
     // Layout entry written for every appended column (little-endian 1000), only when the existing layout has the expected length.
@@ -431,9 +432,13 @@ public static class PlcDbBlock
             throw new InvalidDataException(CoreText.PlcDb_Compressed, ex);
         }
 
-        return tooLarge
-            ? throw new InvalidDataException(Msg.Format(CoreText.PlcDb_TooLarge, MaxDecompressedBytes))
-            : output.ToArray();
+        if (tooLarge)
+        {
+            throw new InvalidDataException(Msg.Format(CoreText.PlcDb_TooLarge, MaxDecompressedBytes));
+        }
+
+        var data = output.ToArray();
+        return HasValidTrailer(stored, data) ? data : throw new InvalidDataException(CoreText.PlcDb_Compressed);
     }
 
     private static byte[] Compress(byte[] data)
@@ -445,7 +450,47 @@ public static class PlcDbBlock
             deflate.Write(data, 0, data.Length);
         }
 
+        Span<byte> trailer = stackalloc byte[TrailerSize];
+        BinaryPrimitives.WriteUInt32LittleEndian(trailer, ComputeAdler32(data));
+        output.Write(trailer);
+        if (output.Length % 2 != 0)
+        {
+            output.WriteByte(0);
+        }
+
         return output.ToArray();
+    }
+
+    // [WARNINGS AND CONSEQUENCES]
+    // Stored form: 0x00, raw deflate, Adler-32 of the decompressed data (little-endian), then one 0x00 when the length would be odd.
+    // VisiLogic rejects a block without this trailer ("Type mismatch"), although the deflate stream itself is readable.
+    private static bool HasValidTrailer(byte[] stored, byte[] data)
+    {
+        if (stored.Length % 2 != 0 || stored.Length < 1 + TrailerSize)
+        {
+            return false;
+        }
+
+        var expected = ComputeAdler32(data);
+        var end = stored.Length - TrailerSize;
+        return BinaryPrimitives.ReadUInt32LittleEndian(stored.AsSpan(end)) == expected
+            || (stored[^1] == 0 && end > 1 && BinaryPrimitives.ReadUInt32LittleEndian(stored.AsSpan(end - 1)) == expected);
+    }
+
+    // [ALGORITHM AND MATH]
+    // Adler-32 as in RFC 1950, but VisiLogic stores the value little-endian.
+    internal static uint ComputeAdler32(byte[] data)
+    {
+        const uint Modulus = 65521;
+        uint low = 1;
+        uint high = 0;
+        foreach (var value in data)
+        {
+            low = (low + value) % Modulus;
+            high = (high + low) % Modulus;
+        }
+
+        return (high << 16) | low;
     }
 
     private static ushort ReadUInt16(byte[] data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset));

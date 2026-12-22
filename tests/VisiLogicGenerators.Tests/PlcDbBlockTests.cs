@@ -41,6 +41,12 @@ public sealed class PlcDbBlockTests
             deflate.Write(data, 0, data.Length);
         }
 
+        output.Write(BitConverter.GetBytes(PlcDbBlock.ComputeAdler32(data)));
+        if (output.Length % 2 != 0)
+        {
+            output.WriteByte(0);
+        }
+
         return output.ToArray();
     }
 
@@ -77,6 +83,36 @@ public sealed class PlcDbBlockTests
         Assert.Equal(0xE38A6876u, design.ComputedCrc);
         Assert.Equal(design.ComputedCrc, design.StoredCrc);
         Assert.Equal(unchecked((int)0xE38A6876u), PlcDbImage.Empty.DesignCrc);
+    }
+
+    [Fact]
+    public void Read_EmptyBlockWrittenByVisiLogic_IsAccepted()
+    {
+        var design = PlcDbBlock.Read(Convert.FromHexString("0063E062606028CBE87ACCC0080057020D0A"));
+
+        Assert.Empty(design.Tables);
+        Assert.Equal(design.ComputedCrc, design.StoredCrc);
+        Assert.Equal(0x0A0D0257u, PlcDbBlock.ComputeAdler32(Convert.FromHexString("000A00000076688AE30001")));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void Append_StoredBlock_EndsWithAdlerAndHasEvenLength(int nameLength)
+    {
+        var stored = PlcDbBlock.Append(PlcDbImage.Empty, [Table("RecipeTable"[..nameLength])]).Design;
+
+        Assert.Equal(0, stored.Length % 2);
+        Assert.Single(PlcDbBlock.Read(stored).Tables);
+
+        byte[] damaged = [.. stored];
+        damaged[^3] ^= 0xFF;
+        Assert.Throws<InvalidDataException>(() => PlcDbBlock.Read(damaged));
+        Assert.Throws<InvalidDataException>(() => PlcDbBlock.Read(stored[..^4]));
     }
 
     [Fact]
