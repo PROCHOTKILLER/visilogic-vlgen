@@ -1,22 +1,22 @@
 namespace VisiLogicGenerators.Core.Hardware;
 
-/// <summary>Slot operandu (<c>Details of Operand n k</c>) wejścia/wyjścia powiązanego z pamięcią.</summary>
-/// <param name="Index">Numer slotu k z nagłówka sekcji.</param>
-/// <param name="OperandType">Typ operandu (<c>OperandType</c>).</param>
-/// <param name="EnableTypes">Dozwolone typy operandów (<c>OperandEnableTypes</c>).</param>
-/// <param name="CaptionType">Rodzaj opisu (<c>OperandCaptionType</c>).</param>
+/// <summary>Operand slot (<c>Details of Operand n k</c>) of a memory linked input/output.</summary>
+/// <param name="Index">Slot number k from the section header.</param>
+/// <param name="OperandType">Operand type (<c>OperandType</c>).</param>
+/// <param name="EnableTypes">Allowed operand types (<c>OperandEnableTypes</c>).</param>
+/// <param name="CaptionType">Caption kind (<c>OperandCaptionType</c>).</param>
 public sealed record HardwareOperandSlot(int Index, int OperandType, IReadOnlyList<int> EnableTypes, int CaptionType);
 
-/// <summary>Wejście/wyjście powiązane z pamięcią (<c>Details of Memory Linked IO n</c>).</summary>
-/// <param name="SectionIndex">Numer n z nagłówka sekcji (do którego przypisane są sekcje operandów).</param>
-/// <param name="IoGeneralIndex">Pole <c>IOGeneralIndex</c>.</param>
-/// <param name="GeneralType">Surowy <c>GeneralType</c>.</param>
-/// <param name="Kind">Rodzaj wyliczony z <paramref name="GeneralType"/> (znaczenia wstępne, patrz <see cref="HardwareIoKind"/>).</param>
-/// <param name="IoIndexForType">Numer wejścia/wyjścia w obrębie rodzaju (<c>IOIndexForType</c>).</param>
-/// <param name="AvailableOptions">Kody dostępnych opcji; nie mają nazw.</param>
-/// <param name="OperandsCount">Deklarowana liczba operandów (może być większa niż liczba sekcji operandów).</param>
-/// <param name="DestOperand">Pole <c>DestOperand</c>.</param>
-/// <param name="Operands">Sekcje operandów faktycznie obecne w pliku.</param>
+/// <summary>Memory linked input/output (<c>Details of Memory Linked IO n</c>).</summary>
+/// <param name="SectionIndex">Number n from the section header (operand sections are attached to it).</param>
+/// <param name="IoGeneralIndex">Field <c>IOGeneralIndex</c>.</param>
+/// <param name="GeneralType">Raw <c>GeneralType</c>.</param>
+/// <param name="Kind">Kind derived from <paramref name="GeneralType"/> (preliminary meanings, see <see cref="HardwareIoKind"/>).</param>
+/// <param name="IoIndexForType">Input/output number within the kind (<c>IOIndexForType</c>).</param>
+/// <param name="AvailableOptions">Codes of available options; they have no names.</param>
+/// <param name="OperandsCount">Declared number of operands (may exceed the number of operand sections).</param>
+/// <param name="DestOperand">Field <c>DestOperand</c>.</param>
+/// <param name="Operands">Operand sections actually present in the file.</param>
 public sealed record HardwareMemoryLinkedIo(
     int SectionIndex,
     int IoGeneralIndex,
@@ -28,30 +28,30 @@ public sealed record HardwareMemoryLinkedIo(
     int DestOperand,
     IReadOnlyList<HardwareOperandSlot> Operands);
 
-/// <summary>Element sprzętowy odczytany z jednego pliku <c>HW Cfg\*.ini</c> (sekcja <c>Details of Element</c> i podsekcje).</summary>
-/// <param name="SourceFile">Nazwa pliku albo inna nazwa źródła.</param>
-/// <param name="VersionNumber">Pole <c>VesionNumber</c> (literówka dostawcy zachowana w pliku, nie w modelu).</param>
-/// <param name="GeneralType">Surowy <c>GeneralType</c>.</param>
-/// <param name="Kind">Rodzaj wyliczony z <paramref name="GeneralType"/>.</param>
-/// <param name="ElementModel">Nazwa modelu (klucz katalogu).</param>
-/// <param name="ExpansionsPort">1, gdy element ma port rozszerzeń.</param>
-/// <param name="InternalAdapter">Pole <c>InternalAdapter</c>.</param>
-/// <param name="DigitalInputsCount">Liczba wejść cyfrowych.</param>
-/// <param name="DigitalInputsPnpStatus">Surowy tekst <c>DigitalInputsPNPStatus</c> (np. <c>12X1</c>).</param>
-/// <param name="DigitalOutputsCount">Liczba wyjść cyfrowych.</param>
-/// <param name="DigitalOutputsPnpStatus">Surowy tekst <c>DigitalOutputsPNPStatus</c> (np. <c>8X5</c>).</param>
-/// <param name="Description">Opis (może zawierać przecinki albo być pusty).</param>
-/// <param name="MemoryLinkedIosCount">Deklarowana liczba Memory Linked IO (<c>MemoryLinkedIOsCount</c>).</param>
-/// <param name="PanelVersion">Pole <c>PanelVersion</c>.</param>
-/// <param name="CompileIoType">Surowy tekst <c>CompileIOType</c> (np. <c>&amp;H75</c> albo <c>-1</c>).</param>
-/// <param name="NeedsUnits">Pole <c>NeedsUnits</c> (różne od 0).</param>
-/// <param name="NeedsFilter">Pole <c>NeedsFilter</c> (różne od 0).</param>
-/// <param name="NeedsPnp">Pole <c>NeedsPNP</c> (różne od 0).</param>
-/// <param name="PanelFamily">Rodzina panelu; 0 oznacza brak (moduły rozszerzeń).</param>
-/// <param name="Caption">Podpis wyświetlany w VisiLogic.</param>
-/// <param name="ValidImmediateInputs">Surowy ciąg szesnastkowy <c>ValidImmediateInputs</c>.</param>
-/// <param name="ValidImmediateOutputs">Surowy ciąg szesnastkowy <c>ValidImmediateOutputs</c>.</param>
-/// <param name="MemoryLinkedIos">Memory Linked IO faktycznie obecne w pliku.</param>
+/// <summary>Hardware element read from one <c>HW Cfg\*.ini</c> file (section <c>Details of Element</c> and subsections).</summary>
+/// <param name="SourceFile">File name or another source name.</param>
+/// <param name="VersionNumber">Field <c>VesionNumber</c> (the vendor typo is kept in the file, not in the model).</param>
+/// <param name="GeneralType">Raw <c>GeneralType</c>.</param>
+/// <param name="Kind">Kind derived from <paramref name="GeneralType"/>.</param>
+/// <param name="ElementModel">Model name (catalog key).</param>
+/// <param name="ExpansionsPort">1 when the element has an expansion port.</param>
+/// <param name="InternalAdapter">Field <c>InternalAdapter</c>.</param>
+/// <param name="DigitalInputsCount">Number of digital inputs.</param>
+/// <param name="DigitalInputsPnpStatus">Raw text of <c>DigitalInputsPNPStatus</c> (e.g. <c>12X1</c>).</param>
+/// <param name="DigitalOutputsCount">Number of digital outputs.</param>
+/// <param name="DigitalOutputsPnpStatus">Raw text of <c>DigitalOutputsPNPStatus</c> (e.g. <c>8X5</c>).</param>
+/// <param name="Description">Description (may contain commas or be empty).</param>
+/// <param name="MemoryLinkedIosCount">Declared number of Memory Linked IO (<c>MemoryLinkedIOsCount</c>).</param>
+/// <param name="PanelVersion">Field <c>PanelVersion</c>.</param>
+/// <param name="CompileIoType">Raw text of <c>CompileIOType</c> (e.g. <c>&amp;H75</c> or <c>-1</c>).</param>
+/// <param name="NeedsUnits">Field <c>NeedsUnits</c> (other than 0).</param>
+/// <param name="NeedsFilter">Field <c>NeedsFilter</c> (other than 0).</param>
+/// <param name="NeedsPnp">Field <c>NeedsPNP</c> (other than 0).</param>
+/// <param name="PanelFamily">Panel family; 0 means none (expansion modules).</param>
+/// <param name="Caption">Caption displayed in VisiLogic.</param>
+/// <param name="ValidImmediateInputs">Raw hexadecimal string <c>ValidImmediateInputs</c>.</param>
+/// <param name="ValidImmediateOutputs">Raw hexadecimal string <c>ValidImmediateOutputs</c>.</param>
+/// <param name="MemoryLinkedIos">Memory Linked IO actually present in the file.</param>
 public sealed record HardwareElement(
     string SourceFile,
     int VersionNumber,

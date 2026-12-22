@@ -1,40 +1,40 @@
 namespace VisiLogicGenerators.Core.Subroutines;
 
-/// <summary>Stałe geometrii siatki rungu drabinki (jednostki kolumn VisiLogic) oraz szerokości elementów.</summary>
+/// <summary>Constants of the ladder rung grid geometry (VisiLogic column units) and element widths.</summary>
 public static class VlxGeometry
 {
-    /// <summary>Wiersz siatki, w którym leżą wszystkie elementy rungu logicznego.</summary>
+    /// <summary>Grid row holding all elements of a logic rung.</summary>
     public const int RungRow = 4;
 
-    /// <summary>Wiersz elementu Return w ostatnim rungu.</summary>
+    /// <summary>Row of the Return element in the last rung.</summary>
     public const int ReturnRow = 5;
 
-    // [ARCHITEKTURA I ADR]
-    // Natywna siatka VisiLogic: elementy w szeregu stykają się (bez przewodów między nimi), cewka leży w kolumnie 30
-    // (zajmuje 30..36), a prawa krawędź rungu to kolumna 36, do której wyrównane są bloki wyjściowe.
+    // [ARCHITECTURE AND ADR]
+    // Native VisiLogic grid: series elements touch each other (no wires between them), the coil sits in column 30
+    // (occupies 30..36), and the right edge of the rung is column 36, to which output blocks are aligned.
 
-    /// <summary>Kolumna cewki wyjściowej (zajmuje kolumny 30..36).</summary>
+    /// <summary>Output coil column (occupies columns 30..36).</summary>
     public const int CoilColumn = 30;
 
-    /// <summary>Prawa krawędź rungu (koniec cewki); bloki wyjściowe są wyrównane do niej.</summary>
+    /// <summary>Right edge of the rung (end of the coil); output blocks are aligned to it.</summary>
     public const int RungEnd = 36;
 
-    /// <summary>Kolumna szyny wyjść mieszanych (cewki razem z blokami w jednym rungu).</summary>
+    /// <summary>Bus column of mixed outputs (coils together with blocks in one rung).</summary>
     public const int MixedBusColumn = 22;
 
     public const int ContactWidth = 6;
     public const int CoilWidth = 6;
     public const int BlockWidth = 13;
 
-    /// <summary>Szerokość wywołania podprogramu (CALL 601).</summary>
+    /// <summary>Width of a subroutine call (CALL 601).</summary>
     public const int CallWidth = 12;
 
     public const int LinearizeWidth = 17;
 
-    /// <summary>Wysokość rungu zapisywana w <c>Height</c>.</summary>
+    /// <summary>Rung height stored in <c>Height</c>.</summary>
     public const int StripHeight = 14;
 
-    /// <summary>Szerokość elementu o danym opcodzie; <see langword="null"/> dla przewodów i elementów bez ustalonej szerokości.</summary>
+    /// <summary>Width of the element with the given opcode; <see langword="null"/> for wires and elements without a fixed width.</summary>
     public static int? WidthOf(int opcode) => opcode switch
     {
         >= (int)VlxOpcode.ContactNo and <= (int)VlxOpcode.ContactFalling => ContactWidth,
@@ -47,42 +47,42 @@ public static class VlxGeometry
         _ => null,
     };
 
-    /// <summary>Wyjście cewkowe (cewki i timery, opcody 204..212): zawsze w kolumnie <see cref="CoilColumn"/>.</summary>
+    /// <summary>Coil output (coils and timers, opcodes 204..212): always in column <see cref="CoilColumn"/>.</summary>
     public static bool IsCoilOutput(int opcode) =>
         opcode is >= (int)VlxOpcode.CoilDirect and <= (int)VlxOpcode.CoilToggle;
 
-    /// <summary>Wyjście pudełkowe (store, inc, dec, call): blok wyrównany prawą krawędzią do <see cref="RungEnd"/>.</summary>
+    /// <summary>Box output (store, inc, dec, call): block with its right edge aligned to <see cref="RungEnd"/>.</summary>
     public static bool IsBoxOutput(int opcode) =>
         opcode is (int)VlxOpcode.Store or (int)VlxOpcode.Inc or (int)VlxOpcode.Dec or (int)VlxOpcode.CallSub;
 
-    /// <summary>Wyjście inline (matematyka, linearyzacja): element stoi tuż za warunkami, bez linii za nim.</summary>
+    /// <summary>Inline output (math, linearization): the element sits right after the conditions, with no wire after it.</summary>
     public static bool IsInlineOutput(int opcode) =>
         opcode is >= (int)VlxOpcode.MathSub and <= (int)VlxOpcode.MathMod or (int)VlxOpcode.Linearize;
 
-    /// <summary>Kolumna X wyjścia wyrównanego do prawej krawędzi: cewka 30, blok o danej szerokości w <see cref="RungEnd"/> minus szerokość.</summary>
+    /// <summary>X column of an output aligned to the right edge: coil 30, a block of the given width at <see cref="RungEnd"/> minus the width.</summary>
     public static int OutputColumnOf(int opcode, int width) =>
         IsCoilOutput(opcode) ? CoilColumn : RungEnd - width;
 
-    /// <summary>Kierunek przepływu prądu w linii pionowej: złączenie gałęzi (prąd z dolnego rzędu w górę).</summary>
+    /// <summary>Current flow direction in a vertical wire: branch join (current from the lower row upwards).</summary>
     public const int FlowJoin = 1;
 
-    /// <summary>Kierunek przepływu prądu w linii pionowej: rozgałęzienie (prąd z górnego rzędu w dół).</summary>
+    /// <summary>Current flow direction in a vertical wire: branching (current from the upper row downwards).</summary>
     public const int FlowBranch = 2;
 
-    /// <summary>Kierunek przepływu prądu w linii pionowej: oba kierunki (kilka rzędów zasilanych z lewej, wyjścia rozdzielone w tej samej kolumnie).</summary>
+    /// <summary>Current flow direction in a vertical wire: both directions (several rows fed from the left, outputs split in the same column).</summary>
     public const int FlowBoth = 5;
 
-    /// <summary>Przepływ zapisywany dla linii poziomej (100).</summary>
+    /// <summary>Flow stored for a horizontal wire (100).</summary>
     public const int FlowHorizontal = 3;
 
-    /// <summary>Zapas rzędów pod ostatnim elementem rungu liczony do <c>LdrStrips.Height</c>.</summary>
+    /// <summary>Row margin below the last rung element counted into <c>LdrStrips.Height</c>.</summary>
     public const int StripHeightMargin = 3;
 
-    /// <summary>Wysokość (liczba rzędów siatki) zajmowana przez element o danym opcodzie.</summary>
+    /// <summary>Height (number of grid rows) occupied by the element with the given opcode.</summary>
     /// <remarks>
-    /// [INTENCJA I POWÓD DZIAŁANIA]
-    /// Odstęp rzędu równoległego równa się wysokości elementów rzędu wyżej (obserwacja z K9). Dla nieznanych i dużych
-    /// elementów przyjmujemy 14: większy odstęp jest bezpieczny, a mniejszy powodowałby nakładanie elementów.
+    /// [INTENT AND RATIONALE]
+    /// The spacing of a parallel row equals the height of the elements in the row above (observation from K9). For unknown
+    /// and large elements 14 is assumed: a larger spacing is safe, a smaller one would make elements overlap.
     /// </remarks>
     public static int HeightOf(int opcode) => opcode switch
     {

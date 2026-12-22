@@ -1,8 +1,10 @@
 using System.Globalization;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Operands;
 
-/// <summary>Adres operandu VisiLogic w zapisie tekstowym: typ i numer, np. <c>MB 22</c> lub <c>MB22</c>.</summary>
+/// <summary>A VisiLogic operand address in text form: type and number, e.g. <c>MB 22</c> or <c>MB22</c>.</summary>
 public readonly record struct OperandAddress(string Type, int Index)
 {
     private const int MaxTypeLength = 3;
@@ -10,7 +12,7 @@ public readonly record struct OperandAddress(string Type, int Index)
 
     public override string ToString() => $"{Type} {Index.ToString(CultureInfo.InvariantCulture)}";
 
-    /// <summary>Rozbiera zapis „TYP numer” (spacja opcjonalna, wielkość liter dowolna); nie sprawdza zakresu ani dozwolonych typów.</summary>
+    /// <summary>Parses the "TYPE number" notation (optional space, any letter case); does not check the range or the allowed types.</summary>
     public static bool TryParse(string? text, out OperandAddress address, out string error)
     {
         address = default;
@@ -18,7 +20,7 @@ public readonly record struct OperandAddress(string Type, int Index)
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            error = "pusty adres operandu";
+            error = CoreText.Operands_AddressEmpty;
             return false;
         }
 
@@ -34,7 +36,7 @@ public readonly record struct OperandAddress(string Type, int Index)
             || digits.Length is 0 or > MaxDigits
             || !digits.All(char.IsAsciiDigit))
         {
-            error = $"niepoprawny adres '{text}' (oczekiwano zapisu typu 'MB 22')";
+            error = Msg.Format(CoreText.Operands_AddressInvalid, text);
             return false;
         }
 

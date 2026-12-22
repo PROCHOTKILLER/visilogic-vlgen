@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using VisiLogicGenerators.Core.Common;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.DataTables;
 
-/// <summary>Buduje tabelę z pliku CSV: pierwszy wiersz to nagłówki kolumn, kolejne to dane.</summary>
+/// <summary>Builds a table from a CSV file: the first row holds the column headers, the following ones the data.</summary>
 public static partial class DataTableCsvImporter
 {
     public const int DefaultStringSize = 16;
@@ -26,9 +28,9 @@ public static partial class DataTableCsvImporter
         return Parse(reader.ReadToEnd(), tableName, rows, partOfProject, readOnly, Path.GetFileName(path));
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Typ kolumny wynika z nagłówka: jawnie ("Nazwa:typ" lub "Nazwa:string:20") albo heurystycznie po słowach kluczowych
-    // (czas/suma → Long, nazwa/opis → String(16), flaga → Boolean, reszta → Integer).
+    // [INTENT AND RATIONALE]
+    // The column type follows from the header: explicitly ("Name:type" or "Name:string:20") or heuristically by keywords
+    // (time/total -> Long, name/description -> String(16), flag -> Boolean, otherwise Integer).
     public static DataTableSpec Parse(string csv, string tableName, int rows, bool partOfProject, bool readOnly, string source = "csv")
     {
         ArgumentNullException.ThrowIfNull(csv);
@@ -37,14 +39,14 @@ public static partial class DataTableCsvImporter
         var records = ReadRecords(csv, out var delimiter);
         if (records.Count == 0)
         {
-            errors.Add(source, "plik CSV jest pusty (brak wiersza nagłówków)");
+            errors.Add(source, CoreText.DataTables_CsvEmpty);
             errors.ThrowIfAny(source);
         }
 
         var columns = new List<DataTableColumnSpec>();
         for (var c = 0; c < records[0].Count; c++)
         {
-            var column = ParseHeader(records[0][c], $"nagłówek {c + 1}", errors);
+            var column = ParseHeader(records[0][c], Msg.Format(CoreText.DataTables_Header, c + 1), errors);
             if (column is not null)
             {
                 columns.Add(column);
@@ -56,14 +58,16 @@ public static partial class DataTableCsvImporter
         {
             if (records[r].Count > columns.Count)
             {
-                errors.Add($"wiersz {r + 1}", $"{records[r].Count} komórek przy {columns.Count} kolumnach (separator '{delimiter}')");
+                errors.Add(
+                    Msg.Format(CoreText.DataTables_Row, r + 1),
+                    Msg.Format(CoreText.DataTables_CsvCellCount, records[r].Count, columns.Count, delimiter));
             }
 
             dataRows.Add(records[r].Select(cell => (string?)cell).ToList());
         }
 
         var spec = new DataTableSpec(tableName.Trim(), Math.Max(rows, Math.Max(1, dataRows.Count)), partOfProject, readOnly, columns, dataRows);
-        DataTableValidation.CheckSpec(spec, "tabela 1", errors);
+        DataTableValidation.CheckSpec(spec, Msg.Format(CoreText.DataTables_Table, 1), errors);
         errors.ThrowIfAny(source);
         return spec;
     }
@@ -79,14 +83,14 @@ public static partial class DataTableCsvImporter
 
         if (!DataTableTypes.TryParse(parts[1], out var type))
         {
-            errors.Add(location, $"niepoprawny typ '{parts[1].Trim()}' w nagłówku '{header}'");
+            errors.Add(location, Msg.Format(CoreText.DataTables_HeaderBadType, parts[1].Trim(), header));
             return null;
         }
 
         var size = type == DataTableType.String ? DefaultStringSize : 1;
         if (parts.Length > 2 && !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out size))
         {
-            errors.Add(location, $"niepoprawny rozmiar '{parts[2].Trim()}' w nagłówku '{header}'");
+            errors.Add(location, Msg.Format(CoreText.DataTables_HeaderBadSize, parts[2].Trim(), header));
             return null;
         }
 
@@ -110,9 +114,9 @@ public static partial class DataTableCsvImporter
             : new DataTableColumnSpec(name, DataTableType.Integer, 1);
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Minimalny parser CSV (RFC 4180): pola w cudzysłowach mogą zawierać separator, cudzysłów podwojony ("")
-    // i znaki nowej linii. Separator (';' lub ',') wykrywany z wiersza nagłówka.
+    // [ALGORITHM AND MATH]
+    // Minimal CSV parser (RFC 4180): quoted fields may contain the separator, a doubled quote ("")
+    // and line breaks. The separator (';' or ',') is detected from the header row.
     private static List<List<string>> ReadRecords(string text, out char delimiter)
     {
         var firstLineEnd = text.IndexOfAny(['\r', '\n']);

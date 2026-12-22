@@ -1,18 +1,21 @@
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
+
 namespace VisiLogicGenerators.Core.Common;
 
-/// <summary>Ścieżki plików wskazanych w plikach wejściowych (np. pole <c>file</c> manifestu projektu).</summary>
+/// <summary>File paths referenced from input files (e.g. the <c>file</c> field of the project manifest).</summary>
 public static class InputFilePaths
 {
     private static readonly HashSet<string> ReservedDeviceNames = BuildReservedNames();
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Manifest może pochodzić od innej osoby albo agenta. Ścieżka sieciowa (\\host\udział, //host/udział) wysłałaby
-    // przy otwarciu poświadczenia NTLM bieżącego użytkownika do obcego serwera, a ścieżka urządzenia (\\?\, \\.\, CON, COM1)
-    // czytałaby z urządzenia zamiast z pliku. Dozwolone są ścieżki lokalne: względne do katalogu manifestu (także z ..\)
-    // i bezwzględne z literą dysku. Plik względny w manifeście leżącym na udziale sieciowym zostaje na tym udziale.
+    // [WARNINGS AND CONSEQUENCES]
+    // The manifest may come from another person or an agent. A network path (\\host\share, //host/share) would send the
+    // current user's NTLM credentials to a foreign server on open, and a device path (\\?\, \\.\, CON, COM1) would read
+    // from a device instead of a file. Local paths are allowed: relative to the manifest directory (also with ..\)
+    // and absolute with a drive letter. A relative file in a manifest located on a network share stays on that share.
     /// <summary>
-    /// Zwraca pełną ścieżkę <paramref name="file"/> względem <paramref name="baseDirectory"/>;
-    /// ścieżkę sieciową, urządzenia lub niepoprawną zgłasza jako <see cref="DefinitionException"/> z lokalizacją <paramref name="location"/>.
+    /// Returns the full path of <paramref name="file"/> relative to <paramref name="baseDirectory"/>;
+    /// a network, device or invalid path is reported as a <see cref="DefinitionException"/> with location <paramref name="location"/>.
     /// </summary>
     public static string ResolveRelative(string baseDirectory, string file, string location)
     {
@@ -20,7 +23,7 @@ public static class InputFilePaths
         ArgumentNullException.ThrowIfNull(location);
         if (string.IsNullOrWhiteSpace(file))
         {
-            throw Fail(location, "pusta ścieżka pliku");
+            throw Fail(location, CoreText.Common_PathEmpty);
         }
 
         string fullPath;
@@ -32,14 +35,14 @@ public static class InputFilePaths
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            throw Fail(location, $"niepoprawna ścieżka pliku '{file}': {ex.Message}");
+            throw Fail(location, Msg.Format(CoreText.Common_PathInvalid, file, ex.Message));
         }
 
         var problem = Problem(file, fullPath, fullBase);
         return problem is null ? fullPath : throw Fail(location, problem);
     }
 
-    /// <summary>Opis powodu odrzucenia ścieżki albo <see langword="null"/>, gdy ścieżka jest dozwolona.</summary>
+    /// <summary>The reason for rejecting a path, or <see langword="null"/> when the path is allowed.</summary>
     public static string? Problem(string file, string fullPath, string fullBaseDirectory)
     {
         ArgumentNullException.ThrowIfNull(file);
@@ -48,21 +51,21 @@ public static class InputFilePaths
 
         if (IsDevicePath(file) || IsDevicePath(fullPath))
         {
-            return $"ścieżka urządzenia '{file}' jest niedozwolona (\\\\?\\, \\\\.\\); podaj ścieżkę lokalną";
+            return Msg.Format(CoreText.Common_PathDevice, file);
         }
 
         if (IsNetworkPath(file) || (IsNetworkPath(fullPath) && !IsNetworkPath(fullBaseDirectory)))
         {
-            return $"ścieżka sieciowa (UNC) '{file}' jest niedozwolona; skopiuj plik na dysk lokalny i podaj ścieżkę lokalną";
+            return Msg.Format(CoreText.Common_PathUnc, file);
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Windows traktuje nazwy CON, NUL, COM1 itd. jako urządzenia także z rozszerzeniem (NUL.json), a końcowe kropki
-        // i spacje pomija, więc porównujemy nazwę bez rozszerzenia po obcięciu tych znaków.
+        // [ERROR HANDLING AND EDGE CASES]
+        // Windows treats CON, NUL, COM1 etc. as devices even with an extension (NUL.json) and ignores trailing dots
+        // and spaces, so the name without extension is compared after trimming those characters.
         var name = Path.GetFileNameWithoutExtension(fullPath.TrimEnd('.', ' ')).TrimEnd('.', ' ');
         if (ReservedDeviceNames.Contains(name))
         {
-            return $"nazwa '{name}' jest zarezerwowana dla urządzenia Windows; zmień nazwę pliku";
+            return Msg.Format(CoreText.Common_PathReservedName, name);
         }
 
         return null;
@@ -81,7 +84,7 @@ public static class InputFilePaths
         || path.StartsWith(@"/\", StringComparison.Ordinal);
 
     private static DefinitionException Fail(string location, string message) =>
-        new("Ścieżka pliku w pliku wejściowym", [new DefinitionIssue(location, message)]);
+        new(CoreText.Common_PathContext, [new DefinitionIssue(location, message)]);
 
     private static HashSet<string> BuildReservedNames()
     {

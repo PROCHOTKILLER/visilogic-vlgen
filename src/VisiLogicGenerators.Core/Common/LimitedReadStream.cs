@@ -1,6 +1,9 @@
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
+
 namespace VisiLogicGenerators.Core.Common;
 
-/// <summary>Strumień tylko do odczytu, który przerywa odczyt po przekroczeniu limitu bajtów.</summary>
+/// <summary>Read-only stream that aborts reading once the byte limit is exceeded.</summary>
 public sealed class LimitedReadStream : Stream
 {
     private readonly Stream _inner;
@@ -8,10 +11,10 @@ public sealed class LimitedReadStream : Stream
     private readonly string _what;
     private long _total;
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Limit liczony w trakcie odczytu chroni przed "bombą dekompresyjną": mały plik GZip lub wpis ZIP
-    // może rozwinąć się do gigabajtów, a nagłówki z deklarowanym rozmiarem mogą być fałszywe.
-    /// <summary>Opakowuje <paramref name="inner"/>; po przeczytaniu więcej niż <paramref name="limit"/> bajtów zgłasza <see cref="InvalidDataException"/>.</summary>
+    // [INTENT AND RATIONALE]
+    // Counting the limit while reading protects against a "decompression bomb": a small GZip file or ZIP entry
+    // can expand to gigabytes, and headers declaring the size can be forged.
+    /// <summary>Wraps <paramref name="inner"/>; throws <see cref="InvalidDataException"/> after more than <paramref name="limit"/> bytes have been read.</summary>
     public LimitedReadStream(Stream inner, long limit, string what)
     {
         ArgumentNullException.ThrowIfNull(inner);
@@ -22,7 +25,7 @@ public sealed class LimitedReadStream : Stream
         _what = what;
     }
 
-    /// <summary>Liczba bajtów przeczytanych do tej pory.</summary>
+    /// <summary>Number of bytes read so far.</summary>
     public long BytesRead => _total;
 
     /// <inheritdoc />
@@ -88,7 +91,7 @@ public sealed class LimitedReadStream : Stream
         _total += read;
         if (_total > _limit)
         {
-            throw new InvalidDataException($"{_what} przekracza dozwolone {_limit} bajtów po rozpakowaniu.");
+            throw new InvalidDataException(Msg.Format(CoreText.Common_StreamLimit, _what, _limit));
         }
 
         return read;

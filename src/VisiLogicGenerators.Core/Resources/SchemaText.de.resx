@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="OperandDefinitionEntry" xml:space="preserve">
+    <value>Beschreibung eines Operanden: Adresse und Beschreibungstext.</value>
+  </data>
+  <data name="OperandDefinitionEntry_Address" xml:space="preserve">
+    <value>Operandenadresse: Typ (MB, MI, MF, ML, MDW, I, O, T, C, XB, XI, XL, XDW) und Nummer 0..8191, z. B. 'MB 22' oder 'MB22'. Die Systemtypen SB, SI, SL, SDW werden abgelehnt.</value>
+  </data>
+  <data name="OperandDefinitionEntry_Description" xml:space="preserve">
+    <value>Operandenbeschreibung (erforderlich, nicht leer); mehr als 50 Zeichen werden abgeschnitten, ein Komma wird durch '|' ersetzt.</value>
+  </data>
+  <data name="OperandsDefinition" xml:space="preserve">
+    <value>Eingabedatei des Operandengenerators: Liste der Operandenbeschreibungen des Projekts.</value>
+  </data>
+  <data name="OperandsDefinition_Operands" xml:space="preserve">
+    <value>Nicht leere Liste von Operandenbeschreibungen; eine Adresse darf sich nicht wiederholen.</value>
+  </data>
+  <data name="DataTableColumnDefinition" xml:space="preserve">
+    <value>Tabellenspalte: Name, Typ, Größe und Format.</value>
+  </data>
+  <data name="DataTableColumnDefinition_Name" xml:space="preserve">
+    <value>Spaltenname (erforderlich, eindeutig innerhalb der Tabelle ohne Beachtung der Groß-/Kleinschreibung, ohne Steuerzeichen).</value>
+  </data>
+  <data name="DataTableColumnDefinition_Type" xml:space="preserve">
+    <value>Spaltentyp: Byte (1), Integer (2), UInt16 (3), Long (4), UInt32 (5), Float (6), Boolean (7), String (8), Timer (9); Name ohne Beachtung der Groß-/Kleinschreibung oder Nummer 1..9.</value>
+  </data>
+  <data name="DataTableColumnDefinition_Size" xml:space="preserve">
+    <value>Größe: Anzahl der Zeichen (String) oder Anzahl der Array-Elemente (übrige Typen); 1..65535, Standard 1.</value>
+  </data>
+  <data name="DataTableColumnDefinition_Format" xml:space="preserve">
+    <value>Formatcode der Spalte, der in das Feld Format im XML geschrieben wird (Ganzzahl); Standard 0.</value>
+  </data>
+  <data name="DataTableTableDefinition" xml:space="preserve">
+    <value>Data Table: Name, Zeilenanzahl, Spalten und Daten.</value>
+  </data>
+  <data name="DataTableTableDefinition_Name" xml:space="preserve">
+    <value>Tabellenname (erforderlich, eindeutig innerhalb der Datei ohne Beachtung der Groß-/Kleinschreibung, ohne Steuerzeichen).</value>
+  </data>
+  <data name="DataTableTableDefinition_Rows" xml:space="preserve">
+    <value>Anzahl der Tabellenzeilen 1..65535; Standard ist die Zeilenanzahl in 'data' (min. 1). Darf nicht kleiner als die Anzahl der angegebenen Zeilen sein.</value>
+  </data>
+  <data name="DataTableTableDefinition_PartOfProject" xml:space="preserve">
+    <value>Gibt an, ob die Tabelle Teil des Projekts ist; Standard false.</value>
+  </data>
+  <data name="DataTableTableDefinition_ReadOnly" xml:space="preserve">
+    <value>Gibt an, ob die Tabelle schreibgeschützt ist; Standard false.</value>
+  </data>
+  <data name="DataTableTableDefinition_Columns" xml:space="preserve">
+    <value>Nicht leere Liste der Spalten.</value>
+  </data>
+  <data name="DataTableTableDefinition_Data" xml:space="preserve">
+    <value>Datenzeilen: Array von Zeilen, eine Zeile ist ein Array von Zellen (Text, Zahl, boolescher Wert, null oder ein Array solcher Werte für Array-Spalten, z. B. [1,2,3]). Eine Zeile darf nicht mehr Zellen als Spalten haben.</value>
+  </data>
+  <data name="DataTableDefinition" xml:space="preserve">
+    <value>Eingabedatei des Data-Tables-Generators: Liste der Rezepturtabellen.</value>
+  </data>
+  <data name="DataTableDefinition_Tables" xml:space="preserve">
+    <value>Nicht leere Liste der Tabellen.</value>
+  </data>
+  <data name="SubroutineOperandDefinition" xml:space="preserve">
+    <value>Beschreibung eines im Unterprogramm verwendeten Operanden: Beschreibungstext und (bei einem Timer) der Sollwert.</value>
+  </data>
+  <data name="SubroutineOperandDefinition_Address" xml:space="preserve">
+    <value>Operandenadresse: Typ MB, SB, MI, SI, ML, SL, MF, I, O, T, C, MDW oder SDW und Nummer 0..8191, z. B. 'MB 20' oder 'T 1'.</value>
+  </data>
+  <data name="SubroutineOperandDefinition_Description" xml:space="preserve">
+    <value>Operandenbeschreibung, max. 50 Zeichen; leer ist zulässig.</value>
+  </data>
+  <data name="SubroutineOperandDefinition_Preset" xml:space="preserve">
+    <value>Sollwert des Timers (Zahl &gt;= 0, z. B. 50); nur für Operanden vom Typ T.</value>
+  </data>
+  <data name="ElementDefinition" xml:space="preserve">
+    <value>Element eines Strompfads; die verwendeten Felder hängen von 'type' ab. Ein konstanter Wert ist ein Text, der nicht mit einem Buchstaben beginnt (z. B. 100), und ist nur in Lesefeldern zulässig (left, right, source, x1, y1, x2, y2).</value>
+  </data>
+  <data name="ElementDefinition_Type" xml:space="preserve">
+    <value>Elementtyp: contact, compare, math, store, inc, dec, linearize, call oder parallel (Gruppe paralleler ODER-Zweige, nur unter Reihenelementen, Feld 'branches'); im Feld output: coil oder timer; im Feld outputs: coil, timer, store, math, inc, dec, call (linearize nur als einziger Ausgang).</value>
+  </data>
+  <data name="ElementDefinition_Kind" xml:space="preserve">
+    <value>Variante des Elements. contact: no (Standard), nc, rising, falling. coil: direct (Standard), inverted, set, reset, toggle. compare (erforderlich): lt, gt, eq, le, ge, ne. math (erforderlich): add, sub, mul, div, mod. Die übrigen Typen verwenden dieses Feld nicht.</value>
+  </data>
+  <data name="ElementDefinition_Operand" xml:space="preserve">
+    <value>Operand des Elements. contact: Bit MB, SB, I, O, T oder C. coil: Bit MB, SB oder O. timer: Operand T. inc und dec: numerischer Operand (kein Bit).</value>
+  </data>
+  <data name="ElementDefinition_Left" xml:space="preserve">
+    <value>compare, math: linkes Argument; numerischer Operand (kein Bit) oder numerische Konstante.</value>
+  </data>
+  <data name="ElementDefinition_Right" xml:space="preserve">
+    <value>compare, math: rechtes Argument; numerischer Operand (kein Bit) oder numerische Konstante.</value>
+  </data>
+  <data name="ElementDefinition_Source" xml:space="preserve">
+    <value>store: Quelle; numerischer Operand (kein Bit) oder numerische Konstante.</value>
+  </data>
+  <data name="ElementDefinition_Destination" xml:space="preserve">
+    <value>math, store, linearize: Schreibziel; numerischer Operand (kein Bit), keine Konstanten.</value>
+  </data>
+  <data name="ElementDefinition_Input" xml:space="preserve">
+    <value>linearize: Eingang X; numerischer Operand (kein Bit), keine Konstanten.</value>
+  </data>
+  <data name="ElementDefinition_X1" xml:space="preserve">
+    <value>linearize: X1, numerische Konstante; muss sich von x2 unterscheiden.</value>
+  </data>
+  <data name="ElementDefinition_Y1" xml:space="preserve">
+    <value>linearize: Y1, numerische Konstante.</value>
+  </data>
+  <data name="ElementDefinition_X2" xml:space="preserve">
+    <value>linearize: X2, numerische Konstante; muss sich von x1 unterscheiden.</value>
+  </data>
+  <data name="ElementDefinition_Y2" xml:space="preserve">
+    <value>linearize: Y2, numerische Konstante.</value>
+  </data>
+  <data name="ElementDefinition_Name" xml:space="preserve">
+    <value>call: Name des aufgerufenen Unterprogramms, 1..50 Zeichen ohne Steuerzeichen.</value>
+  </data>
+  <data name="ElementDefinition_Branches" xml:space="preserve">
+    <value>parallel: mindestens 2 parallele (ODER-)Zweige. Der erste Zweig liegt in der Hauptzeile, die folgenden darunter. Ein Zweig darf nur contact- und compare-Elemente enthalten; verschachtelte Zweige werden nicht unterstützt.</value>
+  </data>
+  <data name="BranchDefinition" xml:space="preserve">
+    <value>Zweig einer Parallelgruppe: mindestens ein contact- oder compare-Element, in Reihe geschaltet.</value>
+  </data>
+  <data name="BranchDefinition_Elements" xml:space="preserve">
+    <value>Elemente des Zweigs (contact, compare), von links nach rechts; mindestens eines ist erforderlich.</value>
+  </data>
+  <data name="RungDefinition" xml:space="preserve">
+    <value>Strompfad des Kontaktplans: Kommentar, Reihenelemente vor der Spule (auch parallel-Gruppen) und ein Ausgang ('output') oder mehrere parallele Ausgänge ('outputs').</value>
+  </data>
+  <data name="RungDefinition_Comment" xml:space="preserve">
+    <value>Kommentar des Strompfads, max. 255 Zeichen.</value>
+  </data>
+  <data name="RungDefinition_Elements" xml:space="preserve">
+    <value>Reihenelemente (Kontakte, Blöcke und Parallelgruppen vom type 'parallel') vor dem Ausgang; sie müssen vor die Spulenspalte passen (eine Gruppe belegt die Breite ihres breitesten Zweigs). Darf leer sein.</value>
+  </data>
+  <data name="RungDefinition_Output" xml:space="preserve">
+    <value>Ausgangselement des Strompfads: type 'coil' oder 'timer'. Geben Sie genau eines der Felder 'output' und 'outputs' an.</value>
+  </data>
+  <data name="RungDefinition_Outputs" xml:space="preserve">
+    <value>Parallele Ausgänge des Strompfads (untereinander in der Spulenspalte): coil, timer, store, math, inc, dec, call; linearize nur als einziger Ausgang. Geben Sie genau eines der Felder 'output' und 'outputs' an; 'outputs' mit einem Eintrag entspricht 'output'.</value>
+  </data>
+  <data name="SubroutineDefinition" xml:space="preserve">
+    <value>Eingabedatei des Generators für LAD-Unterprogramme (.vlx): Name, Operandenbeschreibungen und Strompfade.</value>
+  </data>
+  <data name="SubroutineDefinition_Name" xml:space="preserve">
+    <value>Name des Unterprogramms (erforderlich), max. 50 Zeichen, ohne Steuerzeichen.</value>
+  </data>
+  <data name="SubroutineDefinition_Operands" xml:space="preserve">
+    <value>Beschreibungen der im Unterprogramm verwendeten Operanden (optional); eine Adresse darf sich nicht wiederholen.</value>
+  </data>
+  <data name="SubroutineDefinition_Rungs" xml:space="preserve">
+    <value>Nicht leere Liste der Strompfade (in Fehlermeldungen ab 1 nummeriert).</value>
+  </data>
+</root>

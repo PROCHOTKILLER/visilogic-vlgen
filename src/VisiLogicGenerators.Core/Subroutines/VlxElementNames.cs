@@ -1,6 +1,6 @@
 namespace VisiLogicGenerators.Core.Subroutines;
 
-/// <summary>Rodzina elementu drabinki: zmiana odmiany (<c>set-kind</c>) jest dozwolona tylko w obrębie jednej rodziny.</summary>
+/// <summary>Ladder element family: changing the variant (<c>set-kind</c>) is allowed only within one family.</summary>
 public enum VlxElementFamily
 {
     None,
@@ -10,12 +10,12 @@ public enum VlxElementFamily
     Math,
 }
 
-/// <summary>Wspólna mapa nazw typów elementów drabinki (raport <c>inspect</c> i oczekiwania <c>expect.type</c> manifestu).</summary>
+/// <summary>Shared map of ladder element type names (<c>inspect</c> report and manifest <c>expect.type</c> expectations).</summary>
 public static class VlxElementNames
 {
-    // [ARCHITEKTURA I ADR]
-    // Jedna mapa kod <-> nazwa dla inspekcji i edycji drabinki, żeby nazwa widoczna w raporcie była dokładnie tą, której
-    // agent użyje w 'expect.type'. Nieznany kod (np. blok funkcyjny) ma nazwę zastępczą 'fb-<kod>' i jest rozpoznawany z powrotem.
+    // [ARCHITECTURE AND ADR]
+    // One code <-> name map for ladder inspection and editing, so that the name shown in the report is exactly the one
+    // an agent uses in 'expect.type'. An unknown code (e.g. a function block) gets the fallback name 'fb-<code>' and is recognized back.
     private const string FallbackPrefix = "fb-";
 
     private static readonly (int Code, string Name)[] Known =
@@ -79,14 +79,14 @@ public static class VlxElementNames
         ["mod"] = VlxOpcode.MathMod,
     };
 
-    /// <summary>Dozwolone wartości pola <c>kind</c> (wszystkie rodziny).</summary>
+    /// <summary>Allowed values of the <c>kind</c> field (all families).</summary>
     public static IEnumerable<string> KindNames => Kinds.Keys;
 
-    /// <summary>Nazwa typu elementu; nieznany kod daje <c>fb-&lt;kod&gt;</c>.</summary>
+    /// <summary>Element type name; an unknown code gives <c>fb-&lt;code&gt;</c>.</summary>
     public static string NameOf(int code) =>
         NamesByCode.TryGetValue(code, out var name) ? name : $"{FallbackPrefix}{code}";
 
-    /// <summary>Kod typu z nazwy (wielkość liter bez znaczenia); obsługuje także nazwy zastępcze <c>fb-&lt;kod&gt;</c>.</summary>
+    /// <summary>Type code from a name (letter case ignored); also handles the fallback names <c>fb-&lt;code&gt;</c>.</summary>
     public static bool TryGetCode(string? name, out int code)
     {
         code = 0;
@@ -105,7 +105,7 @@ public static class VlxElementNames
             && int.TryParse(trimmed[FallbackPrefix.Length..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out code);
     }
 
-    /// <summary>Opcode z nazwy odmiany (<c>no</c>, <c>nc</c>, <c>rising</c>, <c>toggle</c>, <c>lt</c>, <c>add</c> itd.).</summary>
+    /// <summary>Opcode from a variant name (<c>no</c>, <c>nc</c>, <c>rising</c>, <c>toggle</c>, <c>lt</c>, <c>add</c> etc.).</summary>
     public static bool TryGetKind(string? kind, out VlxOpcode opcode)
     {
         opcode = default;
@@ -121,12 +121,12 @@ public static class VlxElementNames
         _ => VlxElementFamily.None,
     };
 
-    /// <summary>Linia pozioma (100) albo pionowa (101).</summary>
+    /// <summary>Horizontal (100) or vertical (101) wire.</summary>
     public static bool IsWire(int code) => code is (int)VlxOpcode.WireHorizontal or (int)VlxOpcode.WireVertical;
 
-    /// <summary>Styk zboczowy (202, 203): wymaga wiersza w <c>RiseFallTbl</c>.</summary>
+    /// <summary>Edge contact (202, 203): requires a row in <c>RiseFallTbl</c>.</summary>
     public static bool IsEdgeContact(int code) => code is (int)VlxOpcode.ContactRising or (int)VlxOpcode.ContactFalling;
 
-    /// <summary>Wysokość elementu w wierszach siatki: porównanie 10, pozostałe elementy jednowierszowe 7.</summary>
+    /// <summary>Element height in grid rows: compare 10, other single-row elements 7.</summary>
     public static int HeightOf(int code) => FamilyOf(code) == VlxElementFamily.Compare ? 10 : 7;
 }

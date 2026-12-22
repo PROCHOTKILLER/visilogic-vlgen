@@ -18,4 +18,421 @@
   <data name="Reporting_VerifyFailed" xml:space="preserve">
     <value>Weryfikacja nieudana: błędów {0}, ostrzeżeń {1} ({2}).</value>
   </data>
+  <data name="Common_DefinitionErrorSummary" xml:space="preserve">
+    <value>{0}: wykryto błędów: {1}.</value>
+  </data>
+  <data name="Common_JsonEmpty" xml:space="preserve">
+    <value>{0}: plik JSON jest pusty.</value>
+  </data>
+  <data name="Common_JsonLine" xml:space="preserve">
+    <value> (linia {0})</value>
+  </data>
+  <data name="Common_JsonInvalid" xml:space="preserve">
+    <value>{0}: niepoprawny JSON{1}: {2}</value>
+  </data>
+  <data name="Common_JsonTextOrNumberExpected" xml:space="preserve">
+    <value>Oczekiwano tekstu lub liczby.</value>
+  </data>
+  <data name="Common_UnknownSchema" xml:space="preserve">
+    <value>Nieznany schemat '{0}' (dozwolone: {1}).</value>
+  </data>
+  <data name="Common_PathEmpty" xml:space="preserve">
+    <value>pusta ścieżka pliku</value>
+  </data>
+  <data name="Common_PathInvalid" xml:space="preserve">
+    <value>niepoprawna ścieżka pliku '{0}': {1}</value>
+  </data>
+  <data name="Common_PathDevice" xml:space="preserve">
+    <value>ścieżka urządzenia '{0}' jest niedozwolona (\\?\, \\.\); podaj ścieżkę lokalną</value>
+  </data>
+  <data name="Common_PathUnc" xml:space="preserve">
+    <value>ścieżka sieciowa (UNC) '{0}' jest niedozwolona; skopiuj plik na dysk lokalny i podaj ścieżkę lokalną</value>
+  </data>
+  <data name="Common_PathReservedName" xml:space="preserve">
+    <value>nazwa '{0}' jest zarezerwowana dla urządzenia Windows; zmień nazwę pliku</value>
+  </data>
+  <data name="Common_PathContext" xml:space="preserve">
+    <value>Ścieżka pliku w pliku wejściowym</value>
+  </data>
+  <data name="Common_StreamLimit" xml:space="preserve">
+    <value>{0} przekracza dozwolone {1} bajtów po rozpakowaniu.</value>
+  </data>
+  <data name="Database_X86Only" xml:space="preserve">
+    <value>vlgen działa tylko jako proces x86 (Jet 4.0); użyj vlgen-x86-portable\vlgen.exe.</value>
+  </data>
+  <data name="Database_ProviderNotSupported" xml:space="preserve">
+    <value>Provider '{0}' nie jest obsługiwany: zapis przez ACE psuje projekty VisiLogic (Compile 34), dozwolony jest tylko {1}.</value>
+  </data>
+  <data name="Database_ProviderNotRegistered" xml:space="preserve">
+    <value>Provider '{0}' nie jest zarejestrowany dla tego procesu. Jet 4.0 jest wbudowany w Windows tylko jako 32-bit; uruchom wersję x86 programu (vlgen-x86-portable\vlgen.exe).</value>
+  </data>
+  <data name="Operands_AddressEmpty" xml:space="preserve">
+    <value>pusty adres operandu</value>
+  </data>
+  <data name="Operands_AddressInvalid" xml:space="preserve">
+    <value>niepoprawny adres '{0}' (oczekiwano zapisu typu 'MB 22')</value>
+  </data>
+  <data name="Operands_NoEntries" xml:space="preserve">
+    <value>brak pozycji (oczekiwano niepustej tablicy 'operands')</value>
+  </data>
+  <data name="Operands_Position" xml:space="preserve">
+    <value>pozycja {0}</value>
+  </data>
+  <data name="Operands_EntryEmpty" xml:space="preserve">
+    <value>pusta pozycja</value>
+  </data>
+  <data name="Operands_SystemType" xml:space="preserve">
+    <value>typ {0} jest systemowy (opisy fabryczne z szablonu) i nie podlega edycji</value>
+  </data>
+  <data name="Operands_UnsupportedType" xml:space="preserve">
+    <value>nieobsługiwany typ '{0}' (dozwolone: {1})</value>
+  </data>
+  <data name="Operands_NumberRange" xml:space="preserve">
+    <value>{0}: dozwolony zakres numerów 0..{1}</value>
+  </data>
+  <data name="Operands_DescriptionMissing" xml:space="preserve">
+    <value>{0}: brak opisu</value>
+  </data>
+  <data name="Operands_AddressDuplicate" xml:space="preserve">
+    <value>{0}: adres podany więcej niż raz</value>
+  </data>
+  <data name="Operands_CsvHeader" xml:space="preserve">
+    <value>Nagłówek CSV niezgodny ze specyfikacją: '{0}'.</value>
+  </data>
+  <data name="Operands_CsvLine" xml:space="preserve">
+    <value>Wiersz {0}: niepoprawny format lub adres.</value>
+  </data>
+  <data name="Operands_SheetUnsupportedType" xml:space="preserve">
+    <value>Nieobsługiwany typ operandu: '{0}'.</value>
+  </data>
+  <data name="Operands_SheetRange" xml:space="preserve">
+    <value>{0}: dozwolony zakres 0..{1}.</value>
+  </data>
+  <data name="Operands_VlxPathNotFound" xml:space="preserve">
+    <value>Nie znaleziono pliku ani katalogu .vlx: {0}</value>
+  </data>
+  <data name="DataTables_CsvEmpty" xml:space="preserve">
+    <value>plik CSV jest pusty (brak wiersza nagłówków)</value>
+  </data>
+  <data name="DataTables_Header" xml:space="preserve">
+    <value>nagłówek {0}</value>
+  </data>
+  <data name="DataTables_Row" xml:space="preserve">
+    <value>wiersz {0}</value>
+  </data>
+  <data name="DataTables_CsvCellCount" xml:space="preserve">
+    <value>{0} komórek przy {1} kolumnach (separator '{2}')</value>
+  </data>
+  <data name="DataTables_Table" xml:space="preserve">
+    <value>tabela {0}</value>
+  </data>
+  <data name="DataTables_HeaderBadType" xml:space="preserve">
+    <value>niepoprawny typ '{0}' w nagłówku '{1}'</value>
+  </data>
+  <data name="DataTables_HeaderBadSize" xml:space="preserve">
+    <value>niepoprawny rozmiar '{0}' w nagłówku '{1}'</value>
+  </data>
+  <data name="DataTables_NoTables" xml:space="preserve">
+    <value>brak tabel (oczekiwano niepustej tablicy 'tables')</value>
+  </data>
+  <data name="DataTables_NameDuplicate" xml:space="preserve">
+    <value>nazwa '{0}' powtarza się</value>
+  </data>
+  <data name="DataTables_TableEmpty" xml:space="preserve">
+    <value>pusta tabela</value>
+  </data>
+  <data name="DataTables_RowCountMismatch" xml:space="preserve">
+    <value>podano {0} wierszy danych, a 'rows' wynosi {1}</value>
+  </data>
+  <data name="DataTables_LocationColumn" xml:space="preserve">
+    <value>{0}, kolumna {1}</value>
+  </data>
+  <data name="DataTables_ColumnEmpty" xml:space="preserve">
+    <value>pusta kolumna</value>
+  </data>
+  <data name="DataTables_BadColumnType" xml:space="preserve">
+    <value>niepoprawny typ '{0}' (dozwolone: {1} lub 1..9)</value>
+  </data>
+  <data name="DataTables_LocationCell" xml:space="preserve">
+    <value>{0}, wiersz {1}, komórka {2}</value>
+  </data>
+  <data name="DataTables_CellKind" xml:space="preserve">
+    <value>komórka musi być tekstem, liczbą, wartością logiczną, null albo tablicą takich wartości</value>
+  </data>
+  <data name="DataTables_TableName" xml:space="preserve">
+    <value>brak nazwy tabeli lub nazwa zawiera znaki sterujące</value>
+  </data>
+  <data name="DataTables_RowCountRange" xml:space="preserve">
+    <value>liczba wierszy {0} poza zakresem 1..{1}</value>
+  </data>
+  <data name="DataTables_NoColumns" xml:space="preserve">
+    <value>tabela nie ma kolumn</value>
+  </data>
+  <data name="DataTables_ColumnName" xml:space="preserve">
+    <value>brak nazwy kolumny lub nazwa zawiera znaki sterujące</value>
+  </data>
+  <data name="DataTables_ColumnNameDuplicate" xml:space="preserve">
+    <value>nazwa kolumny '{0}' powtarza się</value>
+  </data>
+  <data name="DataTables_SizeRange" xml:space="preserve">
+    <value>rozmiar {0} poza zakresem 1..{1}</value>
+  </data>
+  <data name="DataTables_ImageTooLarge" xml:space="preserve">
+    <value>obraz danych przekracza {0} bajtów</value>
+  </data>
+  <data name="DataTables_CellCount" xml:space="preserve">
+    <value>{0} komórek przy {1} kolumnach</value>
+  </data>
+  <data name="DataTables_LocationRow" xml:space="preserve">
+    <value>{0}, wiersz {1}</value>
+  </data>
+  <data name="DataTables_LocationColumnName" xml:space="preserve">
+    <value>{0}, wiersz {1}, kolumna '{2}'</value>
+  </data>
+  <data name="DataTables_UnsupportedColumnType" xml:space="preserve">
+    <value>Nieobsługiwany typ kolumny.</value>
+  </data>
+  <data name="DataTables_TextTooLong" xml:space="preserve">
+    <value>tekst ma {0} znaków, kolumna pozwala na {1}</value>
+  </data>
+  <data name="DataTables_TextNotCp1250" xml:space="preserve">
+    <value>tekst zawiera znak spoza strony kodowej Windows-1250</value>
+  </data>
+  <data name="DataTables_ValueCount" xml:space="preserve">
+    <value>podano {0} wartości, kolumna ma {1} elementów</value>
+  </data>
+  <data name="DataTables_UnsupportedType" xml:space="preserve">
+    <value>nieobsługiwany typ kolumny {0}</value>
+  </data>
+  <data name="DataTables_NotInteger" xml:space="preserve">
+    <value>'{0}' nie jest liczbą całkowitą</value>
+  </data>
+  <data name="DataTables_OutOfRange" xml:space="preserve">
+    <value>wartość {0} poza zakresem {1}..{2}</value>
+  </data>
+  <data name="DataTables_NotFloat" xml:space="preserve">
+    <value>'{0}' nie jest liczbą zmiennoprzecinkową</value>
+  </data>
+  <data name="DataTables_OutOfFloatRange" xml:space="preserve">
+    <value>wartość {0} poza zakresem typu Float</value>
+  </data>
+  <data name="DataTables_NotBoolean" xml:space="preserve">
+    <value>'{0}' nie jest wartością logiczną (dozwolone: 1/0, TRUE/FALSE, YES/NO, ON/OFF, T/F)</value>
+  </data>
+  <data name="DataTables_NoTableDefined" xml:space="preserve">
+    <value>Nie zdefiniowano żadnej tabeli Data Tables.</value>
+  </data>
+  <data name="Subroutines_NoRungs" xml:space="preserve">
+    <value>brak rungów (oczekiwano niepustej tablicy 'rungs')</value>
+  </data>
+  <data name="Subroutines_NameMissing" xml:space="preserve">
+    <value>brak nazwy podprogramu</value>
+  </data>
+  <data name="Subroutines_NameInvalid" xml:space="preserve">
+    <value>nazwa '{0}' jest za długa (maks. {1}) lub zawiera znaki sterujące</value>
+  </data>
+  <data name="Subroutines_LocationOperand" xml:space="preserve">
+    <value>operands, pozycja {0}</value>
+  </data>
+  <data name="Subroutines_EntryEmpty" xml:space="preserve">
+    <value>pusta pozycja</value>
+  </data>
+  <data name="Subroutines_DescriptionTooLong" xml:space="preserve">
+    <value>opis dłuższy niż {0} znaków</value>
+  </data>
+  <data name="Subroutines_PresetTimerOnly" xml:space="preserve">
+    <value>'preset' dotyczy tylko timerów (typ T)</value>
+  </data>
+  <data name="Subroutines_PresetInvalid" xml:space="preserve">
+    <value>niepoprawny 'preset': '{0}'</value>
+  </data>
+  <data name="Subroutines_OperandDuplicate" xml:space="preserve">
+    <value>operand '{0}' podany więcej niż raz</value>
+  </data>
+  <data name="Subroutines_LocationRung" xml:space="preserve">
+    <value>rung {0}</value>
+  </data>
+  <data name="Subroutines_RungEmpty" xml:space="preserve">
+    <value>pusty rung</value>
+  </data>
+  <data name="Subroutines_CommentTooLong" xml:space="preserve">
+    <value>komentarz dłuższy niż {0} znaków</value>
+  </data>
+  <data name="Subroutines_LocationElement" xml:space="preserve">
+    <value>{0}, element {1}</value>
+  </data>
+  <data name="Subroutines_DoesNotFit" xml:space="preserve">
+    <value>elementy nie mieszczą się przed wyjściem: {0}</value>
+  </data>
+  <data name="Subroutines_BranchTooFew" xml:space="preserve">
+    <value>'parallel' wymaga co najmniej 2 gałęzi w polu 'branches'</value>
+  </data>
+  <data name="Subroutines_LocationBranch" xml:space="preserve">
+    <value>{0}, branch {1}</value>
+  </data>
+  <data name="Subroutines_BranchEmpty" xml:space="preserve">
+    <value>pusta gałąź (wymagany co najmniej jeden element contact albo compare)</value>
+  </data>
+  <data name="Subroutines_ElementEmpty" xml:space="preserve">
+    <value>pusty element</value>
+  </data>
+  <data name="Subroutines_BranchNested" xml:space="preserve">
+    <value>zagnieżdżone gałęzie nieobsługiwane (w gałęzi dozwolone tylko 'contact' i 'compare')</value>
+  </data>
+  <data name="Subroutines_BranchElementType" xml:space="preserve">
+    <value>w gałęzi dozwolone tylko elementy 'contact' i 'compare' (podano '{0}')</value>
+  </data>
+  <data name="Subroutines_OutputExclusive" xml:space="preserve">
+    <value>podaj dokładnie jedno z pól 'output' i 'outputs'</value>
+  </data>
+  <data name="Subroutines_LocationOutput" xml:space="preserve">
+    <value>{0}, wyjście</value>
+  </data>
+  <data name="Subroutines_LocationOutputNumber" xml:space="preserve">
+    <value>{0}, wyjście {1}</value>
+  </data>
+  <data name="Subroutines_OutputsEmpty" xml:space="preserve">
+    <value>brak wyjścia rungu ('outputs' jest puste)</value>
+  </data>
+  <data name="Subroutines_OutputEntryEmpty" xml:space="preserve">
+    <value>pusta pozycja wyjścia</value>
+  </data>
+  <data name="Subroutines_OutputTypeNotAllowed" xml:space="preserve">
+    <value>wyjście w 'outputs' ma niedozwolony typ '{0}' (dozwolone: coil, timer, store, math, inc, dec, call; linearize tylko jako jedyne wyjście)</value>
+  </data>
+  <data name="Subroutines_OutputMissing" xml:space="preserve">
+    <value>brak wyjścia rungu ('output' albo 'outputs')</value>
+  </data>
+  <data name="Subroutines_OutputMustBeCoilOrTimer" xml:space="preserve">
+    <value>wyjście rungu musi mieć typ 'coil' lub 'timer' (podano '{0}')</value>
+  </data>
+  <data name="Subroutines_ParallelOnlySeries" xml:space="preserve">
+    <value>grupa 'parallel' jest dozwolona tylko wśród elementów szeregowych rungu</value>
+  </data>
+  <data name="Subroutines_UnknownElementType" xml:space="preserve">
+    <value>nieznany typ elementu '{0}'</value>
+  </data>
+  <data name="Subroutines_LinearizeX" xml:space="preserve">
+    <value>x1 i x2 muszą się różnić (dzielenie przez zero w skalowaniu)</value>
+  </data>
+  <data name="Subroutines_CallName" xml:space="preserve">
+    <value>wywołanie podprogramu wymaga pola 'name' (1..{0} znaków, bez znaków sterujących)</value>
+  </data>
+  <data name="Subroutines_KindInvalid" xml:space="preserve">
+    <value>niepoprawne 'kind' '{0}' (dozwolone: {1})</value>
+  </data>
+  <data name="Subroutines_FieldMissing" xml:space="preserve">
+    <value>brak pola '{0}'</value>
+  </data>
+  <data name="Subroutines_FieldMustBeConstant" xml:space="preserve">
+    <value>'{0}' musi być stałą liczbową (podano '{1}')</value>
+  </data>
+  <data name="Subroutines_TimerNeedsT" xml:space="preserve">
+    <value>timer wymaga operandu typu T (np. 'T 3')</value>
+  </data>
+  <data name="Subroutines_OperandTypeMismatch" xml:space="preserve">
+    <value>'{0}': operand {1} nie pasuje do tej pozycji elementu</value>
+  </data>
+  <data name="Subroutines_ConstantNotAllowed" xml:space="preserve">
+    <value>'{0}': stała '{1}' jest niedozwolona w tej pozycji</value>
+  </data>
+  <data name="Subroutines_NotAddressOrNumber" xml:space="preserve">
+    <value>'{0}': '{1}' nie jest ani adresem operandu, ani liczbą</value>
+  </data>
+  <data name="Subroutines_FieldError" xml:space="preserve">
+    <value>'{0}': {1}</value>
+  </data>
+  <data name="Subroutines_FieldUnsupportedType" xml:space="preserve">
+    <value>'{0}': nieobsługiwany typ '{1}' (dozwolone: {2})</value>
+  </data>
+  <data name="Subroutines_FieldRange" xml:space="preserve">
+    <value>'{0}': {1} poza zakresem 0..{2}</value>
+  </data>
+  <data name="Subroutines_TemplateMissing" xml:space="preserve">
+    <value>Brak szablonu .vlx: {0}</value>
+  </data>
+  <data name="Subroutines_OutputIsTemplate" xml:space="preserve">
+    <value>Plik wynikowy nie może być szablonem.</value>
+  </data>
+  <data name="Subroutines_TemplateWithoutFunction" xml:space="preserve">
+    <value>Szablon .vlx nie zawiera rekordu w expimp_LdrFunctions.</value>
+  </data>
+  <data name="Subroutines_LinearizeOnlyOutput" xml:space="preserve">
+    <value>linearyzacja może być tylko jedynym wyjściem rungu</value>
+  </data>
+  <data name="Subroutines_ConditionsTooWide" xml:space="preserve">
+    <value>warunki zajmują {0} kolumn, limit {1} ({2})</value>
+  </data>
+  <data name="Subroutines_GroupEndsAtBus" xml:space="preserve">
+    <value>grupa OR kończy się w kolumnie {0}, w której leży szyna wyjść ({1}); odcinki złączenia i rozgałęzienia nachodzą na siebie. Skróć warunki o jedną pozycję albo rozdziel wyjścia na osobne szczeble</value>
+  </data>
+  <data name="Subroutines_LimitCoil" xml:space="preserve">
+    <value>cewka X {0}</value>
+  </data>
+  <data name="Subroutines_LimitMixedBus" xml:space="preserve">
+    <value>szyna mieszana X {0}</value>
+  </data>
+  <data name="Subroutines_LimitInline" xml:space="preserve">
+    <value>blok inline do X {0}</value>
+  </data>
+  <data name="Subroutines_LimitCall" xml:space="preserve">
+    <value>CALL w X {0}</value>
+  </data>
+  <data name="Subroutines_LimitBox" xml:space="preserve">
+    <value>blok w X {0}</value>
+  </data>
+  <data name="Subroutines_UnknownItem" xml:space="preserve">
+    <value>Nieznany rodzaj pozycji rungu.</value>
+  </data>
+  <data name="Subroutines_PlanNoOutput" xml:space="preserve">
+    <value>Rung '{0}': brak elementu wyjściowego.</value>
+  </data>
+  <data name="Subroutines_PlanFit" xml:space="preserve">
+    <value>Rung '{0}': {1}.</value>
+  </data>
+  <data name="Hardware_CatalogMissing" xml:space="preserve">
+    <value>Katalog sprzętu nie istnieje: {0}</value>
+  </data>
+  <data name="Hardware_CatalogUnreadable" xml:space="preserve">
+    <value>Nie udało się odczytać katalogu sprzętu {0}: {1}</value>
+  </data>
+  <data name="Hardware_FileUnreadable" xml:space="preserve">
+    <value>Nie udało się odczytać pliku: {0}</value>
+  </data>
+  <data name="Hardware_DuplicateModel" xml:space="preserve">
+    <value>ElementModel '{0}' występuje też w pliku {1}; plik pominięto.</value>
+  </data>
+  <data name="Hardware_MemoryLinkedCountMismatch" xml:space="preserve">
+    <value>MemoryLinkedIOsCount = {0}, a w pliku jest sekcji Memory Linked IO: {1}.</value>
+  </data>
+  <data name="Hardware_LineNotKeyValue" xml:space="preserve">
+    <value>linia {0}: oczekiwano 'klucz=wartość', pominięto '{1}'</value>
+  </data>
+  <data name="Hardware_LineOutsideSection" xml:space="preserve">
+    <value>linia {0}: wartość poza sekcją, pominięto '{1}'</value>
+  </data>
+  <data name="Hardware_SectionUnclosed" xml:space="preserve">
+    <value>linia {0}: nagłówek sekcji bez zamykającego ']' ('{1}'), przyjęto '{2}'</value>
+  </data>
+  <data name="Hardware_SectionUnknown" xml:space="preserve">
+    <value>linia {0}: nieznana sekcja '{1}', jej wartości pominięto</value>
+  </data>
+  <data name="Hardware_ModelKeyMissing" xml:space="preserve">
+    <value>brak klucza ElementModel w sekcji 'Details of Element'; plik pominięto</value>
+  </data>
+  <data name="Hardware_GeneralTypeMissing" xml:space="preserve">
+    <value>element {0}: brak klucza GeneralType, rodzaj nieznany</value>
+  </data>
+  <data name="Hardware_ElementContext" xml:space="preserve">
+    <value>element {0}</value>
+  </data>
+  <data name="Hardware_OrphanOperandSection" xml:space="preserve">
+    <value>sekcja operandu {0} {1} nie ma odpowiadającej sekcji Memory Linked IO {0}</value>
+  </data>
+  <data name="Hardware_ValueNotInteger" xml:space="preserve">
+    <value>{0}: wartość '{1}' klucza {2} nie jest liczbą całkowitą, przyjęto 0</value>
+  </data>
+  <data name="Hardware_ListItemNotInteger" xml:space="preserve">
+    <value>{0}: element '{1}' listy {2} nie jest liczbą całkowitą, pominięto</value>
+  </data>
 </root>

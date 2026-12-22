@@ -1,26 +1,29 @@
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
+
 namespace VisiLogicGenerators.Core.Subroutines;
 
-/// <summary>Czysta geometria rungów: z zwalidowanego podprogramu buduje plan wierszy tabel <c>expimp_Ldr*</c> bez dostępu do bazy.</summary>
+/// <summary>Pure rung geometry: builds the row plan of the <c>expimp_Ldr*</c> tables from a validated subroutine without database access.</summary>
 public static class VlxLayoutPlanner
 {
-    // [ARCHITEKTURA I ADR]
-    // Planowanie oddzielone od zapisu Jet: geometria (Xs, Ys, przewody, numeracja) jest deterministyczna i testowalna
-    // bez providera OLE DB; VlxDatabaseWriter tylko przenosi gotowy plan do kopii szablonu .vlx.
+    // [ARCHITECTURE AND ADR]
+    // Planning is separated from the Jet write: the geometry (Xs, Ys, wires, numbering) is deterministic and testable
+    // without an OLE DB provider; VlxDatabaseWriter only transfers the finished plan into a copy of the .vlx template.
     private const int FirstId = 1;
 
-    /// <summary>Kolumna końca ostatniej pozycji szeregowej (<c>ce</c>); elementy stykają się, więc to suma szerokości pozycji (grupa OR zajmuje szerokość najszerszej gałęzi).</summary>
+    /// <summary>End column of the last series position (<c>ce</c>); elements touch each other, so it is the sum of position widths (an OR group takes the width of its widest branch).</summary>
     public static int MeasureRungEnd(IReadOnlyList<VlxSeriesItem> items)
     {
         ArgumentNullException.ThrowIfNull(items);
         return items.Sum(item => WidthOfItem(item));
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Limit zajętości zależy od rodzaju wyjść: cewka X 30 (ce <= 30), blok pudełkowy w X = 36 - szerokość (store/inc/dec 23,
-    // CALL 24), blok inline kończy się najdalej w kolumnie 36 (ce + szerokość <= 36), a kilka wyjść z blokiem używa szyny X 22.
-    // Kilka wyjść wyłącznie cewkowych ma szynę w kolumnie cewki (30).
+    // [ALGORITHM AND MATH]
+    // The width limit depends on the output kind: coil at X 30 (ce <= 30), box block at X = 36 - width (store/inc/dec 23,
+    // CALL 24), an inline block ends at column 36 at the latest (ce + width <= 36), and several outputs with a block use
+    // the bus at X 22. Several coil-only outputs have the bus in the coil column (30).
 
-    /// <summary>Sprawdza, czy warunki rungu mieszczą się przed wyjściami; zwraca komunikat po polsku albo <see langword="null"/>, gdy układ jest poprawny.</summary>
+    /// <summary>Checks whether the rung conditions fit before the outputs; returns a localized message or <see langword="null"/> when the layout is valid.</summary>
     public static string? CheckFit(IReadOnlyList<VlxSeriesItem> items, IReadOnlyList<VlxElementSpec> outputs)
     {
         ArgumentNullException.ThrowIfNull(items);
@@ -28,23 +31,22 @@ public static class VlxLayoutPlanner
 
         if (outputs.Count > 1 && outputs.Any(o => o.Opcode == VlxOpcode.Linearize))
         {
-            return "linearyzacja może być tylko jedynym wyjściem rungu";
+            return CoreText.Subroutines_LinearizeOnlyOutput;
         }
 
         var end = MeasureRungEnd(items);
         var (limit, description) = DescribeLimit(outputs);
         if (end > limit)
         {
-            return $"warunki zajmują {end} kolumn, limit {limit} ({description})";
+            return Msg.Format(CoreText.Subroutines_ConditionsTooWide, end, limit, description);
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Grupa OR kończąca się dokładnie w kolumnie szyny wyjść: odcinek złączenia (flow 1) i odcinek rozgałęzienia wyjść (flow 2)
-        // leżałyby w tej samej kolumnie i nachodziły na siebie.
+        // [ERROR HANDLING AND EDGE CASES]
+        // An OR group ending exactly in the output bus column: the join segment (flow 1) and the output branching segment
+        // (flow 2) would lie in the same column and overlap.
         if (outputs.Count > 1 && end == limit && items.Count > 0 && items[^1] is VlxParallelSpec)
         {
-            return $"grupa OR kończy się w kolumnie {end}, w której leży szyna wyjść ({description}); odcinki złączenia i rozgałęzienia nachodzą na siebie. "
-                + "Skróć warunki o jedną pozycję albo rozdziel wyjścia na osobne szczeble";
+            return Msg.Format(CoreText.Subroutines_GroupEndsAtBus, end, description);
         }
 
         return null;
@@ -55,41 +57,41 @@ public static class VlxLayoutPlanner
         if (outputs.Count > 1)
         {
             return outputs.All(o => VlxGeometry.IsCoilOutput((int)o.Opcode))
-                ? (VlxGeometry.CoilColumn, $"cewka X {VlxGeometry.CoilColumn}")
-                : (VlxGeometry.MixedBusColumn, $"szyna mieszana X {VlxGeometry.MixedBusColumn}");
+                ? (VlxGeometry.CoilColumn, Msg.Format(CoreText.Subroutines_LimitCoil, VlxGeometry.CoilColumn))
+                : (VlxGeometry.MixedBusColumn, Msg.Format(CoreText.Subroutines_LimitMixedBus, VlxGeometry.MixedBusColumn));
         }
 
         if (outputs.Count == 0)
         {
-            return (VlxGeometry.CoilColumn, $"cewka X {VlxGeometry.CoilColumn}");
+            return (VlxGeometry.CoilColumn, Msg.Format(CoreText.Subroutines_LimitCoil, VlxGeometry.CoilColumn));
         }
 
         var output = outputs[0];
         var opcode = (int)output.Opcode;
         if (VlxGeometry.IsCoilOutput(opcode))
         {
-            return (VlxGeometry.CoilColumn, $"cewka X {VlxGeometry.CoilColumn}");
+            return (VlxGeometry.CoilColumn, Msg.Format(CoreText.Subroutines_LimitCoil, VlxGeometry.CoilColumn));
         }
 
         var column = VlxGeometry.RungEnd - output.Width;
         if (VlxGeometry.IsInlineOutput(opcode))
         {
-            return (column, $"blok inline do X {VlxGeometry.RungEnd}");
+            return (column, Msg.Format(CoreText.Subroutines_LimitInline, VlxGeometry.RungEnd));
         }
 
         return opcode == (int)VlxOpcode.CallSub
-            ? (column, $"CALL w X {column}")
-            : (column, $"blok w X {column}");
+            ? (column, Msg.Format(CoreText.Subroutines_LimitCall, column))
+            : (column, Msg.Format(CoreText.Subroutines_LimitBox, column));
     }
 
-    /// <summary>Szerokość jednej gałęzi: elementy stykają się, więc to suma ich szerokości.</summary>
+    /// <summary>Width of one branch: the elements touch each other, so it is the sum of their widths.</summary>
     public static int MeasureBranch(IReadOnlyList<VlxElementSpec> branch)
     {
         ArgumentNullException.ThrowIfNull(branch);
         return branch.Sum(e => e.Width);
     }
 
-    /// <summary>Szerokość pozycji szeregowej: element albo najszersza gałąź grupy równoległej.</summary>
+    /// <summary>Width of a series position: an element or the widest branch of a parallel group.</summary>
     public static int WidthOfItem(VlxSeriesItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -97,18 +99,18 @@ public static class VlxLayoutPlanner
         {
             VlxSingleItem single => single.Element.Width,
             VlxParallelSpec parallel => parallel.Branches.Count == 0 ? 0 : parallel.Branches.Max(branch => MeasureBranch(branch)),
-            _ => throw new ArgumentOutOfRangeException(nameof(item), item, "Nieznany rodzaj pozycji rungu."),
+            _ => throw new ArgumentOutOfRangeException(nameof(item), item, CoreText.Subroutines_UnknownItem),
         };
     }
 
-    /// <summary>Wysokość rungu zapisywana w <c>LdrStrips.Height</c>: maksimum z <see cref="VlxGeometry.StripHeight"/> i dolnego brzegu elementów + zapas.</summary>
+    /// <summary>Rung height stored in <c>LdrStrips.Height</c>: the maximum of <see cref="VlxGeometry.StripHeight"/> and the bottom edge of the elements plus a margin.</summary>
     public static int ComputeStripHeight(IEnumerable<PlannedElement> elements)
     {
         ArgumentNullException.ThrowIfNull(elements);
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Linie 100/101 nie mają własnej wysokości; liczą się tylko elementy: wysokość = max(14, max(Ys + HeightOf) + zapas).
-        // Porównanie w rzędzie 4 (wysokość 10) daje więc 17, a elementy o wysokości 7 w rzędzie 4 mieszczą się w minimum 14.
+        // [ALGORITHM AND MATH]
+        // Wires 100/101 have no height of their own; only elements count: height = max(14, max(Ys + HeightOf) + margin).
+        // A compare in row 4 (height 10) therefore gives 17, while elements of height 7 in row 4 fit in the minimum of 14.
         var real = elements
             .Where(e => e.ElementType != (int)VlxOpcode.WireHorizontal && e.ElementType != (int)VlxOpcode.WireVertical)
             .ToList();
@@ -141,13 +143,13 @@ public static class VlxLayoutPlanner
     {
         if (rung.Outputs.Count == 0)
         {
-            throw new InvalidDataException($"Rung '{rung.Comment}': brak elementu wyjściowego.");
+            throw new InvalidDataException(Msg.Format(CoreText.Subroutines_PlanNoOutput, rung.Comment));
         }
 
         var fitError = CheckFit(rung.Items, rung.Outputs);
         if (fitError is not null)
         {
-            throw new InvalidDataException($"Rung '{rung.Comment}': {fitError}.");
+            throw new InvalidDataException(Msg.Format(CoreText.Subroutines_PlanFit, rung.Comment, fitError));
         }
 
         var stripId = state.NextStripId++;
@@ -168,8 +170,8 @@ public static class VlxLayoutPlanner
                     break;
             }
 
-            // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-            // Pozycje szeregowe stykają się (bez przewodów między nimi); kolejna zaczyna się dokładnie w kolumnie końca poprzedniej.
+            // [ALGORITHM AND MATH]
+            // Series positions touch each other (no wires between them); the next one starts exactly in the end column of the previous one.
             x = end;
         }
 
@@ -177,10 +179,10 @@ public static class VlxLayoutPlanner
         return new PlannedStrip(stripId, sequence, rung.Comment, IsReturn: false, elements, ComputeStripHeight(elements));
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Grupa OR w kolumnie s kończy się w kolumnie e = s + najszersza gałąź. Gałąź 0 leży w rzędzie głównym, gałąź k o wysokość
-    // elementów gałęzi k-1 niżej. Krótsza gałąź jest dopełniana linią 100 do kolumny złączenia. Odcinki 101 łączą sąsiednie rzędy:
-    // w kolumnie e z flow 1 (złączenie), a przy s > 0 także w kolumnie s z flow 2 (rozgałęzienie w środku szczebla).
+    // [ALGORITHM AND MATH]
+    // An OR group in column s ends in column e = s + widest branch. Branch 0 lies in the main row, branch k is placed below
+    // branch k-1 by the height of its elements. A shorter branch is padded with a wire 100 up to the join column. Segments 101
+    // connect adjacent rows: in column e with flow 1 (join), and for s > 0 also in column s with flow 2 (branching mid-rung).
     private static void PlanGroup(PlanState state, int stripId, VlxParallelSpec group, int start, int end, List<PlannedElement> elements)
     {
         var rows = new List<int>(group.Branches.Count);
@@ -217,10 +219,11 @@ public static class VlxLayoutPlanner
         }
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Jedno wyjście: cewkowe w X 30 i pudełkowe w X = 36 - szerokość poprzedza linia 100 od końca warunków (ce), a blok inline
-    // stoi w kolumnie ce i nie ma linii za sobą. Kilka wyjść: szyna w kolumnie 30 (same cewki) albo 22 (mieszane); od szyny
-    // do każdego wyjścia prowadzi linia 100 (gdy wyjście leży za szyną), a odcinki 101 flow 2 łączą kolejne rzędy w kolumnie szyny.
+    // [ALGORITHM AND MATH]
+    // Single output: a coil at X 30 and a box block at X = 36 - width are preceded by a wire 100 from the end of the
+    // conditions (ce); an inline block sits in column ce with no wire after it. Several outputs: bus in column 30 (coils only)
+    // or 22 (mixed); a wire 100 leads from the bus to each output (when the output lies beyond the bus), and segments 101
+    // with flow 2 connect consecutive rows in the bus column.
     private static void PlanOutputs(PlanState state, int stripId, IReadOnlyList<VlxElementSpec> outputs, int conditionsEnd, List<PlannedElement> elements)
     {
         if (outputs.Count == 1)
@@ -320,8 +323,8 @@ public static class VlxLayoutPlanner
             return new PlannedElement(elementId, stripId, (int)spec.Opcode, xs, ys, 0, 0, spec.MoreParamsText, bindings);
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Stałe są deduplikowane po wartości i numerowane od 0 w kolejności pierwszego użycia (typ operandu 37).
+        // [INTENT AND RATIONALE]
+        // Constants are deduplicated by value and numbered from 0 in order of first use (operand type 37).
         private int ConstantIndex(decimal value)
         {
             if (_constants.TryGetValue(value, out var existing))
@@ -354,8 +357,8 @@ public static class VlxLayoutPlanner
             {
                 description = known.Description;
 
-                // [INTENCJA I POWÓD DZIAŁANIA]
-                // Wartość początkowa dotyczy wyłącznie timerów (typ 11).
+                // [INTENT AND RATIONALE]
+                // The power-up value applies to timers only (type 11).
                 preset = typeCode == 11 ? known.PresetValue : 0m;
             }
 

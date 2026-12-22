@@ -94,10 +94,10 @@ public sealed class DataTableTests
 
         var ex = Assert.Throws<DefinitionException>(() => DataTableDefinition.Parse(json).Resolve());
 
-        Assert.Contains("niepoprawny typ 'Bogus'", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("nazwa 'A' powtarza się", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("nazwa kolumny 'x' powtarza się", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("podano 2 wierszy danych", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("invalid type 'Bogus'", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("name 'A' is repeated", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("column name 'x' is repeated", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("2 data rows were given", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -105,29 +105,29 @@ public sealed class DataTableTests
     {
         var ex = Assert.Throws<DefinitionException>(() => DataTableDefinition.Parse("""{"tables":[]}""").Resolve());
 
-        Assert.Contains("brak tabel", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("no tables", ex.Message, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("Byte", 1, "256", "poza zakresem")]
-    [InlineData("Byte", 1, "-1", "poza zakresem")]
-    [InlineData("Integer", 1, "40000", "poza zakresem")]
-    [InlineData("UInt16", 1, "-5", "poza zakresem")]
-    [InlineData("Long", 1, "3000000000", "poza zakresem")]
-    [InlineData("UInt32", 1, "4294967296", "poza zakresem")]
-    [InlineData("Timer", 1, "-1", "poza zakresem")]
-    [InlineData("Integer", 1, "1.5", "nie jest liczbą całkowitą")]
-    [InlineData("Float", 1, "\"abc\"", "nie jest liczbą zmiennoprzecinkową")]
-    [InlineData("Boolean", 1, "\"maybe\"", "nie jest wartością logiczną")]
-    [InlineData("Integer", 2, "[1,2,3]", "podano 3 wartości")]
-    [InlineData("String", 4, "\"abcde\"", "tekst ma 5 znaków")]
-    [InlineData("String", 8, "\"Привет\"", "spoza strony kodowej Windows-1250")]
+    [InlineData("Byte", 1, "256", "is outside the range")]
+    [InlineData("Byte", 1, "-1", "is outside the range")]
+    [InlineData("Integer", 1, "40000", "is outside the range")]
+    [InlineData("UInt16", 1, "-5", "is outside the range")]
+    [InlineData("Long", 1, "3000000000", "is outside the range")]
+    [InlineData("UInt32", 1, "4294967296", "is outside the range")]
+    [InlineData("Timer", 1, "-1", "is outside the range")]
+    [InlineData("Integer", 1, "1.5", "is not an integer")]
+    [InlineData("Float", 1, "\"abc\"", "is not a floating-point number")]
+    [InlineData("Boolean", 1, "\"maybe\"", "is not a Boolean value")]
+    [InlineData("Integer", 2, "[1,2,3]", "3 values were given")]
+    [InlineData("String", 4, "\"abcde\"", "the text has 5 characters")]
+    [InlineData("String", 8, "\"Привет\"", "outside the Windows-1250 code page")]
     public void Resolve_RejectsInvalidCellValues(string type, int size, string cell, string expectedFragment)
     {
         var ex = Assert.Throws<DefinitionException>(() => DataTableDefinition.Parse(SingleColumnJson(type, size, cell)).Resolve());
 
         Assert.Contains(expectedFragment, ex.Message, StringComparison.Ordinal);
-        Assert.Contains("wiersz 1", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("row 1", ex.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -410,14 +410,14 @@ public sealed class DataTableTests
     }
 
     [Theory]
-    [InlineData("", "pusty")]
-    [InlineData("A:foo\r\n1", "niepoprawny typ 'foo'")]
-    [InlineData("A:string:x\r\nabc", "niepoprawny rozmiar 'x'")]
-    [InlineData("Level:integer\r\n99999", "poza zakresem")]
-    [InlineData("Name:string:3\r\nabcd", "tekst ma 4 znaków")]
-    [InlineData("A:integer,B:integer\r\n1,2,3", "komórek przy 2 kolumnach")]
-    [InlineData("A:integer\r\nabc", "nie jest liczbą całkowitą")]
-    [InlineData("Name:string:10\r\nПривет", "spoza strony kodowej Windows-1250")]
+    [InlineData("", "is empty")]
+    [InlineData("A:foo\r\n1", "invalid type 'foo'")]
+    [InlineData("A:string:x\r\nabc", "invalid size 'x'")]
+    [InlineData("Level:integer\r\n99999", "is outside the range")]
+    [InlineData("Name:string:3\r\nabcd", "the text has 4 characters")]
+    [InlineData("A:integer,B:integer\r\n1,2,3", "cells for 2 columns")]
+    [InlineData("A:integer\r\nabc", "is not an integer")]
+    [InlineData("Name:string:10\r\nПривет", "outside the Windows-1250 code page")]
     public void Csv_ReportsErrors(string csv, string expectedFragment)
     {
         var ex = Assert.Throws<DefinitionException>(() => DataTableCsvImporter.Parse(csv, "T", 1, false, false));

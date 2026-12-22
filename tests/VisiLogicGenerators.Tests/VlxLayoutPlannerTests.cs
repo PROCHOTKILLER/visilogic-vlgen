@@ -419,8 +419,8 @@ public sealed class VlxLayoutPlannerTests
 
         var ex = Assert.Throws<DefinitionException>(() => PlanFirstRung(rung));
 
-        Assert.Contains("nie mieszczą się", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("Skróć warunki o jedną pozycję", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("do not fit before the output", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Shorten the conditions by one item", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -446,23 +446,23 @@ public sealed class VlxLayoutPlannerTests
         var message = VlxLayoutPlanner.CheckFit([group], outputs);
 
         Assert.NotNull(message);
-        Assert.Contains("szyna mieszana X 22", message, StringComparison.Ordinal);
-        Assert.Contains("Skróć warunki o jedną pozycję", message, StringComparison.Ordinal);
+        Assert.Contains("mixed bus X 22", message, StringComparison.Ordinal);
+        Assert.Contains("Shorten the conditions by one item", message, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData(VlxOpcode.CoilDirect, 6, 30, true, "cewka X 30")]
-    [InlineData(VlxOpcode.CoilDirect, 6, 31, false, "cewka X 30")]
-    [InlineData(VlxOpcode.Store, 13, 23, true, "blok w X 23")]
-    [InlineData(VlxOpcode.Store, 13, 24, false, "blok w X 23")]
-    [InlineData(VlxOpcode.Inc, 13, 23, true, "blok w X 23")]
-    [InlineData(VlxOpcode.Dec, 13, 24, false, "blok w X 23")]
-    [InlineData(VlxOpcode.CallSub, 12, 24, true, "CALL w X 24")]
-    [InlineData(VlxOpcode.CallSub, 12, 25, false, "CALL w X 24")]
-    [InlineData(VlxOpcode.MathAdd, 13, 23, true, "blok inline do X 36")]
-    [InlineData(VlxOpcode.MathAdd, 13, 24, false, "blok inline do X 36")]
-    [InlineData(VlxOpcode.Linearize, 17, 19, true, "blok inline do X 36")]
-    [InlineData(VlxOpcode.Linearize, 17, 20, false, "blok inline do X 36")]
+    [InlineData(VlxOpcode.CoilDirect, 6, 30, true, "coil X 30")]
+    [InlineData(VlxOpcode.CoilDirect, 6, 31, false, "coil X 30")]
+    [InlineData(VlxOpcode.Store, 13, 23, true, "block at X 23")]
+    [InlineData(VlxOpcode.Store, 13, 24, false, "block at X 23")]
+    [InlineData(VlxOpcode.Inc, 13, 23, true, "block at X 23")]
+    [InlineData(VlxOpcode.Dec, 13, 24, false, "block at X 23")]
+    [InlineData(VlxOpcode.CallSub, 12, 24, true, "CALL at X 24")]
+    [InlineData(VlxOpcode.CallSub, 12, 25, false, "CALL at X 24")]
+    [InlineData(VlxOpcode.MathAdd, 13, 23, true, "inline block up to X 36")]
+    [InlineData(VlxOpcode.MathAdd, 13, 24, false, "inline block up to X 36")]
+    [InlineData(VlxOpcode.Linearize, 17, 19, true, "inline block up to X 36")]
+    [InlineData(VlxOpcode.Linearize, 17, 20, false, "inline block up to X 36")]
     public void CheckFit_SingleOutputLimits(VlxOpcode opcode, int width, int conditionsEnd, bool fits, string description)
     {
         var items = new VlxSeriesItem[] { Spec(VlxOpcode.ContactNo, conditionsEnd) };
@@ -476,7 +476,7 @@ public sealed class VlxLayoutPlannerTests
         else
         {
             Assert.NotNull(message);
-            Assert.Contains($"warunki zajmują {conditionsEnd} kolumn", message, StringComparison.Ordinal);
+            Assert.Contains($"the conditions occupy {conditionsEnd} columns", message, StringComparison.Ordinal);
             Assert.Contains(description, message, StringComparison.Ordinal);
         }
     }
@@ -494,7 +494,7 @@ public sealed class VlxLayoutPlannerTests
         Assert.Equal(fits, message is null);
         if (!fits)
         {
-            Assert.Contains("szyna mieszana X 22", message, StringComparison.Ordinal);
+            Assert.Contains("mixed bus X 22", message, StringComparison.Ordinal);
         }
     }
 

@@ -1,38 +1,38 @@
 namespace VisiLogicGenerators.Core.Hardware;
 
-/// <summary>Rodzaj wejścia/wyjścia powiązanego z pamięcią (<c>Memory Linked IO</c>, pole <c>GeneralType</c> sekcji).</summary>
+/// <summary>Kind of a memory linked input/output (<c>Memory Linked IO</c>, field <c>GeneralType</c> of the section).</summary>
 /// <remarks>
-/// [OSTRZEŻENIA I KONSEKWENCJE]
-/// Znaczenia 6 (Temperature), 9 (LoadCell) i 11 (FastOutput) są wstępne: wynikają z nazw modułów i komentarzy w plikach ini
-/// i wymagają potwierdzenia na plikach REF_HW. Tak samo kody <see cref="HardwareMemoryLinkedIo.AvailableOptions"/>:
-/// nie mają nazw i pozostają liczbami. Surowy <c>GeneralType</c> jest zawsze zachowany w <see cref="HardwareMemoryLinkedIo.GeneralType"/>.
+/// [WARNINGS AND CONSEQUENCES]
+/// The meanings of 6 (Temperature), 9 (LoadCell) and 11 (FastOutput) are preliminary: they follow from module names and comments
+/// in ini files and need confirmation on the REF_HW files. The same applies to the <see cref="HardwareMemoryLinkedIo.AvailableOptions"/>
+/// codes: they have no names and stay numbers. The raw <c>GeneralType</c> is always kept in <see cref="HardwareMemoryLinkedIo.GeneralType"/>.
 /// </remarks>
 public enum HardwareIoKind
 {
-    /// <summary>Wartość spoza znanej tabeli.</summary>
+    /// <summary>Value outside the known table.</summary>
     Unknown = 0,
 
-    /// <summary>Wejście analogowe, 3.</summary>
+    /// <summary>Analog input, 3.</summary>
     AnalogInput,
 
-    /// <summary>Wyjście analogowe, 4.</summary>
+    /// <summary>Analog output, 4.</summary>
     AnalogOutput,
 
-    /// <summary>Wejście szybkie (licznik HSC, częstotliwość), 5.</summary>
+    /// <summary>High speed input (HSC counter, frequency), 5.</summary>
     HighSpeedInput,
 
-    /// <summary>Wejście temperaturowe (wstępnie), 6.</summary>
+    /// <summary>Temperature input (preliminary), 6.</summary>
     Temperature,
 
-    /// <summary>Licznik z przeładowaniem (Reload), 7.</summary>
+    /// <summary>Counter with reload (Reload), 7.</summary>
     CounterReload,
 
-    /// <summary>Wyjście PWM (HSO), 8.</summary>
+    /// <summary>PWM output (HSO), 8.</summary>
     Pwm,
 
-    /// <summary>Wejście tensometryczne (wstępnie), 9.</summary>
+    /// <summary>Load cell input (preliminary), 9.</summary>
     LoadCell,
 
-    /// <summary>Szybkie wyjście, np. krokowe (wstępnie), 11.</summary>
+    /// <summary>High speed output, e.g. stepper (preliminary), 11.</summary>
     FastOutput,
 }

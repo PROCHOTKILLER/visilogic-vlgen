@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="OperandDefinitionEntry" xml:space="preserve">
+    <value>Opis jednego operandu: adres i tekst opisu.</value>
+  </data>
+  <data name="OperandDefinitionEntry_Address" xml:space="preserve">
+    <value>Adres operandu: typ (MB, MI, MF, ML, MDW, I, O, T, C, XB, XI, XL, XDW) i numer 0..8191, np. 'MB 22' lub 'MB22'. Typy systemowe SB, SI, SL, SDW są odrzucane.</value>
+  </data>
+  <data name="OperandDefinitionEntry_Description" xml:space="preserve">
+    <value>Opis operandu (wymagany, niepusty); dłuższy niż 50 znaków jest przycinany, przecinek zamieniany na '|'.</value>
+  </data>
+  <data name="OperandsDefinition" xml:space="preserve">
+    <value>Plik wejściowy generatora operandów: lista opisów operandów projektu.</value>
+  </data>
+  <data name="OperandsDefinition_Operands" xml:space="preserve">
+    <value>Niepusta lista opisów operandów; adres nie może się powtarzać.</value>
+  </data>
+  <data name="DataTableColumnDefinition" xml:space="preserve">
+    <value>Kolumna tabeli: nazwa, typ, rozmiar i format.</value>
+  </data>
+  <data name="DataTableColumnDefinition_Name" xml:space="preserve">
+    <value>Nazwa kolumny (wymagana, unikalna w tabeli bez względu na wielkość liter, bez znaków sterujących).</value>
+  </data>
+  <data name="DataTableColumnDefinition_Type" xml:space="preserve">
+    <value>Typ kolumny: Byte (1), Integer (2), UInt16 (3), Long (4), UInt32 (5), Float (6), Boolean (7), String (8), Timer (9); nazwa bez względu na wielkość liter albo numer 1..9.</value>
+  </data>
+  <data name="DataTableColumnDefinition_Size" xml:space="preserve">
+    <value>Rozmiar: liczba znaków (String) albo liczba elementów tablicy (pozostałe typy); 1..65535, domyślnie 1.</value>
+  </data>
+  <data name="DataTableColumnDefinition_Format" xml:space="preserve">
+    <value>Kod formatu kolumny zapisywany do pola Format w XML (liczba całkowita); domyślnie 0.</value>
+  </data>
+  <data name="DataTableTableDefinition" xml:space="preserve">
+    <value>Tabela Data Table: nazwa, liczba wierszy, kolumny i dane.</value>
+  </data>
+  <data name="DataTableTableDefinition_Name" xml:space="preserve">
+    <value>Nazwa tabeli (wymagana, unikalna w pliku bez względu na wielkość liter, bez znaków sterujących).</value>
+  </data>
+  <data name="DataTableTableDefinition_Rows" xml:space="preserve">
+    <value>Liczba wierszy tabeli 1..65535; domyślnie liczba wierszy w 'data' (min. 1). Nie może być mniejsza niż liczba podanych wierszy.</value>
+  </data>
+  <data name="DataTableTableDefinition_PartOfProject" xml:space="preserve">
+    <value>Czy tabela jest częścią projektu; domyślnie false.</value>
+  </data>
+  <data name="DataTableTableDefinition_ReadOnly" xml:space="preserve">
+    <value>Czy tabela jest tylko do odczytu; domyślnie false.</value>
+  </data>
+  <data name="DataTableTableDefinition_Columns" xml:space="preserve">
+    <value>Niepusta lista kolumn.</value>
+  </data>
+  <data name="DataTableTableDefinition_Data" xml:space="preserve">
+    <value>Wiersze danych: tablica wierszy, wiersz to tablica komórek (tekst, liczba, wartość logiczna, null albo tablica takich wartości dla kolumn tablicowych, np. [1,2,3]). Wiersz nie może mieć więcej komórek niż kolumn.</value>
+  </data>
+  <data name="DataTableDefinition" xml:space="preserve">
+    <value>Plik wejściowy generatora Data Tables: lista tabel receptur.</value>
+  </data>
+  <data name="DataTableDefinition_Tables" xml:space="preserve">
+    <value>Niepusta lista tabel.</value>
+  </data>
+  <data name="SubroutineOperandDefinition" xml:space="preserve">
+    <value>Opis operandu użytego w podprogramie: opis tekstowy i (dla timera) wartość zadana.</value>
+  </data>
+  <data name="SubroutineOperandDefinition_Address" xml:space="preserve">
+    <value>Adres operandu: typ MB, SB, MI, SI, ML, SL, MF, I, O, T, C, MDW lub SDW i numer 0..8191, np. 'MB 20' lub 'T 1'.</value>
+  </data>
+  <data name="SubroutineOperandDefinition_Description" xml:space="preserve">
+    <value>Opis operandu, maks. 50 znaków; pusty jest dozwolony.</value>
+  </data>
+  <data name="SubroutineOperandDefinition_Preset" xml:space="preserve">
+    <value>Wartość zadana timera (liczba &gt;= 0, np. 50); tylko dla operandów typu T.</value>
+  </data>
+  <data name="ElementDefinition" xml:space="preserve">
+    <value>Element rungu; użyte pola zależą od 'type'. Wartość stała to tekst niezaczynający się od litery (np. 100) i jest dozwolona tylko w polach odczytu (left, right, source, x1, y1, x2, y2).</value>
+  </data>
+  <data name="ElementDefinition_Type" xml:space="preserve">
+    <value>Typ elementu: contact, compare, math, store, inc, dec, linearize, call albo parallel (grupa gałęzi równoległych OR, tylko wśród elementów szeregowych, pola 'branches'); w polu output: coil lub timer; w polu outputs: coil, timer, store, math, inc, dec, call (linearize tylko jako jedyne wyjście).</value>
+  </data>
+  <data name="ElementDefinition_Kind" xml:space="preserve">
+    <value>Odmiana elementu. contact: no (domyślnie), nc, rising, falling. coil: direct (domyślnie), inverted, set, reset, toggle. compare (wymagane): lt, gt, eq, le, ge, ne. math (wymagane): add, sub, mul, div, mod. Pozostałe typy nie używają tego pola.</value>
+  </data>
+  <data name="ElementDefinition_Operand" xml:space="preserve">
+    <value>Operand elementu. contact: bit MB, SB, I, O, T lub C. coil: bit MB, SB lub O. timer: operand T. inc i dec: operand liczbowy (nie bit).</value>
+  </data>
+  <data name="ElementDefinition_Left" xml:space="preserve">
+    <value>compare, math: lewy argument; operand liczbowy (nie bit) albo stała liczbowa.</value>
+  </data>
+  <data name="ElementDefinition_Right" xml:space="preserve">
+    <value>compare, math: prawy argument; operand liczbowy (nie bit) albo stała liczbowa.</value>
+  </data>
+  <data name="ElementDefinition_Source" xml:space="preserve">
+    <value>store: źródło; operand liczbowy (nie bit) albo stała liczbowa.</value>
+  </data>
+  <data name="ElementDefinition_Destination" xml:space="preserve">
+    <value>math, store, linearize: cel zapisu; operand liczbowy (nie bit), bez stałych.</value>
+  </data>
+  <data name="ElementDefinition_Input" xml:space="preserve">
+    <value>linearize: wejście X; operand liczbowy (nie bit), bez stałych.</value>
+  </data>
+  <data name="ElementDefinition_X1" xml:space="preserve">
+    <value>linearize: X1, stała liczbowa; musi różnić się od x2.</value>
+  </data>
+  <data name="ElementDefinition_Y1" xml:space="preserve">
+    <value>linearize: Y1, stała liczbowa.</value>
+  </data>
+  <data name="ElementDefinition_X2" xml:space="preserve">
+    <value>linearize: X2, stała liczbowa; musi różnić się od x1.</value>
+  </data>
+  <data name="ElementDefinition_Y2" xml:space="preserve">
+    <value>linearize: Y2, stała liczbowa.</value>
+  </data>
+  <data name="ElementDefinition_Name" xml:space="preserve">
+    <value>call: nazwa wywoływanego podprogramu, 1..50 znaków bez znaków sterujących.</value>
+  </data>
+  <data name="ElementDefinition_Branches" xml:space="preserve">
+    <value>parallel: co najmniej 2 gałęzie równoległe (OR). Pierwsza gałąź leży w rzędzie głównym, kolejne poniżej. Gałąź może zawierać tylko elementy contact i compare; zagnieżdżone gałęzie nie są obsługiwane.</value>
+  </data>
+  <data name="BranchDefinition" xml:space="preserve">
+    <value>Gałąź grupy równoległej: co najmniej jeden element contact albo compare, połączone szeregowo.</value>
+  </data>
+  <data name="BranchDefinition_Elements" xml:space="preserve">
+    <value>Elementy gałęzi (contact, compare), od lewej do prawej; wymagany co najmniej jeden.</value>
+  </data>
+  <data name="RungDefinition" xml:space="preserve">
+    <value>Rung drabinki: komentarz, elementy szeregowe przed cewką (także grupy parallel) i wyjście ('output') albo kilka wyjść równoległych ('outputs').</value>
+  </data>
+  <data name="RungDefinition_Comment" xml:space="preserve">
+    <value>Komentarz rungu, maks. 255 znaków.</value>
+  </data>
+  <data name="RungDefinition_Elements" xml:space="preserve">
+    <value>Elementy szeregowe (styki, bloki i grupy równoległe type 'parallel') przed wyjściem; muszą mieścić się przed kolumną cewki (grupa zajmuje szerokość najszerszej gałęzi). Może być pusta.</value>
+  </data>
+  <data name="RungDefinition_Output" xml:space="preserve">
+    <value>Element wyjściowy rungu: type 'coil' albo 'timer'. Podaj dokładnie jedno z pól 'output' i 'outputs'.</value>
+  </data>
+  <data name="RungDefinition_Outputs" xml:space="preserve">
+    <value>Wyjścia równoległe rungu (jedno pod drugim w kolumnie cewki): coil, timer, store, math, inc, dec, call; linearize tylko jako jedyne wyjście. Podaj dokładnie jedno z pól 'output' i 'outputs'; 'outputs' z jedną pozycją jest równoważne 'output'.</value>
+  </data>
+  <data name="SubroutineDefinition" xml:space="preserve">
+    <value>Plik wejściowy generatora podprogramu LAD (.vlx): nazwa, opisy operandów i rungi.</value>
+  </data>
+  <data name="SubroutineDefinition_Name" xml:space="preserve">
+    <value>Nazwa podprogramu (wymagana), maks. 50 znaków, bez znaków sterujących.</value>
+  </data>
+  <data name="SubroutineDefinition_Operands" xml:space="preserve">
+    <value>Opisy operandów użytych w podprogramie (opcjonalne); adres nie może się powtarzać.</value>
+  </data>
+  <data name="SubroutineDefinition_Rungs" xml:space="preserve">
+    <value>Niepusta lista rungów (numerowanych od 1 w komunikatach błędów).</value>
+  </data>
+</root>

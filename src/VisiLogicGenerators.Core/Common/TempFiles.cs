@@ -1,23 +1,23 @@
 namespace VisiLogicGenerators.Core.Common;
 
-/// <summary>Pliki tymczasowe zapisu atomowego: plik roboczy obok celu, potem <see cref="File.Move(string, string, bool)"/>.</summary>
+/// <summary>Temporary files for atomic writes: a working file next to the target, then <see cref="File.Move(string, string, bool)"/>.</summary>
 public static class TempFiles
 {
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Nazwa jest losowa, a plik otwiera się wyłącznie przez FileMode.CreateNew. Przewidywalna nazwa "<cel>.tmp"
-    // otwierana przez FileMode.Create pozwalała innemu procesowi podstawić wcześniej plik lub dowiązanie o tej nazwie
-    // (CWE-377), a dwa równoległe zapisy do tego samego celu nadpisywały sobie nawzajem plik roboczy.
-    /// <summary>Zwraca losową ścieżkę pliku roboczego w katalogu pliku <paramref name="fullPath"/>.</summary>
+    // [WARNINGS AND CONSEQUENCES]
+    // The name is random and the file is opened only with FileMode.CreateNew. A predictable "<target>.tmp" name
+    // opened with FileMode.Create let another process plant a file or link of that name beforehand
+    // (CWE-377), and two parallel writes to the same target overwrote each other's working file.
+    /// <summary>Returns a random working file path in the directory of <paramref name="fullPath"/>.</summary>
     public static string SiblingPath(string fullPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fullPath);
         return fullPath + "." + Path.GetRandomFileName() + ".tmp";
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Plik, który już istnieje, kończy się IOException i nie jest ani nadpisywany, ani usuwany przez wywołującego,
-    // bo strumień powstaje przed blokiem try, w którym sprząta się plik roboczy.
-    /// <summary>Tworzy nowy plik roboczy obok <paramref name="fullPath"/>; zwraca strumień zapisu i ścieżkę pliku.</summary>
+    // [ERROR HANDLING AND EDGE CASES]
+    // An already existing file ends in IOException and is neither overwritten nor deleted by the caller,
+    // because the stream is created before the try block that cleans up the working file.
+    /// <summary>Creates a new working file next to <paramref name="fullPath"/>; returns the write stream and the file path.</summary>
     public static (FileStream Stream, string Path) CreateSibling(string fullPath)
     {
         var path = SiblingPath(fullPath);
@@ -25,7 +25,7 @@ public static class TempFiles
         return (stream, path);
     }
 
-    /// <summary>Usuwa plik roboczy po błędzie, nie zastępując pierwotnego wyjątku.</summary>
+    /// <summary>Deletes the working file after an error without replacing the original exception.</summary>
     public static void TryDelete(string path)
     {
         try
@@ -34,13 +34,13 @@ public static class TempFiles
         }
         catch (IOException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Zablokowanego pliku roboczego nie da się teraz usunąć; pierwotny błąd jest ważniejszy.
+            // [ERROR HANDLING AND EDGE CASES]
+            // A locked working file cannot be removed now; the original error matters more.
         }
         catch (UnauthorizedAccessException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Brak uprawnień do usunięcia pliku roboczego nie może zastąpić pierwotnego błędu.
+            // [ERROR HANDLING AND EDGE CASES]
+            // Missing permission to delete the working file must not replace the original error.
         }
     }
 }

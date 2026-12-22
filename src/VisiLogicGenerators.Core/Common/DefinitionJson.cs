@@ -1,9 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Common;
 
-/// <summary>Wspólne wczytywanie plików definicji JSON (komentarze i końcowe przecinki dozwolone, literówki w nazwach pól są błędem).</summary>
+/// <summary>Shared loading of JSON definition files (comments and trailing commas allowed, misspelled field names are an error).</summary>
 public static class DefinitionJson
 {
     public static JsonSerializerOptions Options { get; } = new()
@@ -28,19 +30,19 @@ public static class DefinitionJson
         try
         {
             return JsonSerializer.Deserialize<T>(json, Options)
-                ?? throw new InvalidDataException($"{sourceName}: plik JSON jest pusty.");
+                ?? throw new InvalidDataException(Msg.Format(CoreText.Common_JsonEmpty, sourceName));
         }
         catch (JsonException ex)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Numery linii z System.Text.Json liczone są od zera; użytkownikowi podajemy numer od jedynki.
-            var line = ex.LineNumber is { } n ? $" (linia {n + 1})" : string.Empty;
-            throw new InvalidDataException($"{sourceName}: niepoprawny JSON{line}: {ex.Message}", ex);
+            // [ERROR HANDLING AND EDGE CASES]
+            // System.Text.Json line numbers are zero based; the user gets one based numbers.
+            var line = ex.LineNumber is { } n ? Msg.Format(CoreText.Common_JsonLine, n + 1) : string.Empty;
+            throw new InvalidDataException(Msg.Format(CoreText.Common_JsonInvalid, sourceName, line, ex.Message), ex);
         }
     }
 }
 
-/// <summary>Akceptuje tekst albo liczbę JSON jako tekst (np. stała <c>50</c> i <c>"50"</c>).</summary>
+/// <summary>Accepts a JSON string or number as text (e.g. the constant <c>50</c> and <c>"50"</c>).</summary>
 public sealed class FlexibleTextConverter : JsonConverter<string>
 {
     public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
@@ -49,7 +51,7 @@ public sealed class FlexibleTextConverter : JsonConverter<string>
             JsonTokenType.String => reader.GetString(),
             JsonTokenType.Number => System.Text.Encoding.UTF8.GetString(reader.ValueSpan),
             JsonTokenType.Null => null,
-            _ => throw new JsonException("Oczekiwano tekstu lub liczby."),
+            _ => throw new JsonException(CoreText.Common_JsonTextOrNumberExpected),
         };
 
     public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)

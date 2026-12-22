@@ -1,11 +1,13 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Operands;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.DataTables;
 
-/// <summary>Typy kolumn Data Tables zapisywane w <c>&lt;DataType&gt;</c> (1..9).</summary>
+/// <summary>Data Tables column types written to <c>&lt;DataType&gt;</c> (1..9).</summary>
 public enum DataTableType
 {
     Byte = 1,
@@ -19,10 +21,10 @@ public enum DataTableType
     Timer = 9,
 }
 
-/// <summary>Szerokości elementów i rozpoznawanie nazw typów.</summary>
+/// <summary>Element widths and type name recognition.</summary>
 public static class DataTableTypes
 {
-    /// <summary>Szerokość jednego elementu w bajtach (dla String: jeden znak).</summary>
+    /// <summary>Width of one element in bytes (for String: one character).</summary>
     public static int ElementWidth(DataTableType type) => type switch
     {
         DataTableType.Byte => 1,
@@ -34,12 +36,12 @@ public static class DataTableTypes
         DataTableType.Boolean => 2,
         DataTableType.String => 1,
         DataTableType.Timer => 4,
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Nieobsługiwany typ kolumny."),
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, CoreText.DataTables_UnsupportedColumnType),
     };
 
     public static bool IsKnown(int code) => Enum.IsDefined(typeof(DataTableType), code);
 
-    /// <summary>Akceptuje nazwę (bez względu na wielkość liter) lub numer typu 1..9.</summary>
+    /// <summary>Accepts a name (any letter case) or a type number 1..9.</summary>
     public static bool TryParse(string? text, out DataTableType type)
     {
         type = default;
@@ -64,13 +66,13 @@ public static class DataTableTypes
     }
 }
 
-/// <summary>Definicja kolumny. Rozmiar to liczba znaków (String) lub liczba elementów tablicy (pozostałe typy).</summary>
+/// <summary>Column definition. Size is the number of characters (String) or of array elements (other types).</summary>
 public sealed record DataTableColumnSpec(string Description, DataTableType Type, int Size, int Format = 0)
 {
     public int ByteWidth => DataTableTypes.ElementWidth(Type) * Size;
 }
 
-/// <summary>Zwalidowana tabela: komórki trzymane jako tekst (elementy tablicy rozdzielone średnikiem).</summary>
+/// <summary>A validated table: cells are kept as text (array elements separated by semicolons).</summary>
 public sealed record DataTableSpec(
     string Name,
     int NumOfRows,
@@ -81,9 +83,9 @@ public sealed record DataTableSpec(
 {
     public int RowByteSize => Columns.Sum(c => c.ByteWidth);
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // VisiLogic wymaga, by CellsData pokrywało całą zadeklarowaną macierz (NumOfRows * rozmiar wiersza);
-    // wiersze bez danych są wypełniane zerami (liczby) lub spacjami (tekst).
+    // [INTENT AND RATIONALE]
+    // VisiLogic requires CellsData to cover the whole declared matrix (NumOfRows * row size);
+    // rows without data are filled with zeros (numbers) or spaces (text).
     public byte[] BuildCellsData()
     {
         var buffer = new byte[checked(NumOfRows * RowByteSize)];
@@ -104,7 +106,7 @@ public sealed record DataTableSpec(
     }
 }
 
-/// <summary>Kodowanie komórek do binarnego obrazu VisiLogic (little-endian).</summary>
+/// <summary>Encoding of cells into the VisiLogic binary image (little-endian).</summary>
 public static class DataTableEncoder
 {
     private const char ArraySeparator = ';';
@@ -112,8 +114,8 @@ public static class DataTableEncoder
     private static readonly string[] TrueTexts = ["1", "TRUE", "YES", "ON", "T"];
     private static readonly string[] FalseTexts = ["0", "FALSE", "NO", "OFF", "F"];
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Tekst koduje się w Windows-1250; znak spoza strony kodowej jest błędem, a nie cichym '?'.
+    // [ERROR HANDLING AND EDGE CASES]
+    // Text is encoded in Windows-1250; a character outside the code page is an error, not a silent '?'.
     private static Encoding StrictEncoding
     {
         get
@@ -123,7 +125,7 @@ public static class DataTableEncoder
         }
     }
 
-    /// <summary>Koduje komórkę; zgłasza <see cref="FormatException"/> z opisem problemu przy wartości niepoprawnej.</summary>
+    /// <summary>Encodes a cell; an invalid value throws <see cref="FormatException"/> describing the problem.</summary>
     public static byte[] Encode(DataTableColumnSpec column, string? text)
     {
         ArgumentNullException.ThrowIfNull(column);
@@ -134,7 +136,7 @@ public static class DataTableEncoder
             var value = text ?? string.Empty;
             if (value.Length > column.Size)
             {
-                throw new FormatException($"tekst ma {value.Length} znaków, kolumna pozwala na {column.Size}");
+                throw new FormatException(Msg.Format(CoreText.DataTables_TextTooLong, value.Length, column.Size));
             }
 
             try
@@ -143,7 +145,7 @@ public static class DataTableEncoder
             }
             catch (EncoderFallbackException)
             {
-                throw new FormatException("tekst zawiera znak spoza strony kodowej Windows-1250");
+                throw new FormatException(CoreText.DataTables_TextNotCp1250);
             }
 
             return buffer;
@@ -152,7 +154,7 @@ public static class DataTableEncoder
         string[] items = string.IsNullOrWhiteSpace(text) ? [] : text.Split(ArraySeparator);
         if (items.Length > column.Size)
         {
-            throw new FormatException($"podano {items.Length} wartości, kolumna ma {column.Size} elementów");
+            throw new FormatException(Msg.Format(CoreText.DataTables_ValueCount, items.Length, column.Size));
         }
 
         var width = DataTableTypes.ElementWidth(column.Type);
@@ -196,7 +198,7 @@ public static class DataTableEncoder
                 BinaryPrimitives.WriteInt16LittleEndian(destination, ParseBoolean(text) ? (short)1 : (short)0);
                 break;
             default:
-                throw new FormatException($"nieobsługiwany typ kolumny {type}");
+                throw new FormatException(Msg.Format(CoreText.DataTables_UnsupportedType, type));
         }
     }
 
@@ -205,12 +207,12 @@ public static class DataTableEncoder
         if (!decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
             || value != decimal.Truncate(value))
         {
-            throw new FormatException($"'{text}' nie jest liczbą całkowitą");
+            throw new FormatException(Msg.Format(CoreText.DataTables_NotInteger, text));
         }
 
         if (value < min || value > max)
         {
-            throw new FormatException($"wartość {text} poza zakresem {min}..{max}");
+            throw new FormatException(Msg.Format(CoreText.DataTables_OutOfRange, text, min, max));
         }
 
         return (long)value;
@@ -220,11 +222,11 @@ public static class DataTableEncoder
     {
         if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value))
         {
-            throw new FormatException($"'{text}' nie jest liczbą zmiennoprzecinkową");
+            throw new FormatException(Msg.Format(CoreText.DataTables_NotFloat, text));
         }
 
         var single = (float)value;
-        return float.IsFinite(single) ? single : throw new FormatException($"wartość {text} poza zakresem typu Float");
+        return float.IsFinite(single) ? single : throw new FormatException(Msg.Format(CoreText.DataTables_OutOfFloatRange, text));
     }
 
     private static bool ParseBoolean(string text)
@@ -237,6 +239,6 @@ public static class DataTableEncoder
 
         return FalseTexts.Contains(upper)
             ? false
-            : throw new FormatException($"'{text}' nie jest wartością logiczną (dozwolone: 1/0, TRUE/FALSE, YES/NO, ON/OFF, T/F)");
+            : throw new FormatException(Msg.Format(CoreText.DataTables_NotBoolean, text));
     }
 }

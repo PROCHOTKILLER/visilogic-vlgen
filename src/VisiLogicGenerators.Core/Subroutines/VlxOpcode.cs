@@ -1,6 +1,6 @@
 namespace VisiLogicGenerators.Core.Subroutines;
 
-/// <summary>Kody elementów drabinki zapisywane w <c>expimp_LdrElements.ElmntType</c>.</summary>
+/// <summary>Ladder element codes stored in <c>expimp_LdrElements.ElmntType</c>.</summary>
 public enum VlxOpcode
 {
     WireHorizontal = 100,
@@ -17,9 +17,9 @@ public enum VlxOpcode
     CoilReset = 207,
     CoilToggle = 212,
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Kolejność kodów 300..305 wg VisiLogic: GT, GE, EQ, NE, LE, LT (do 2.0.0-beta.12 błędnie LT, GT, EQ, LE, GE, NE).
-    // Pierwszy i ostatni kod zakresu to CompareGt i CompareLt; sprawdzenia rodziny używają FirstCompare/LastCompare.
+    // [WARNINGS AND CONSEQUENCES]
+    // Order of codes 300..305 per VisiLogic: GT, GE, EQ, NE, LE, LT (up to 2.0.0-beta.12 wrongly LT, GT, EQ, LE, GE, NE).
+    // The first and last codes of the range are CompareGt and CompareLt; family checks use FirstCompare/LastCompare.
     CompareGt = 300,
     CompareGe = 301,
     CompareEq = 302,
@@ -41,7 +41,7 @@ public enum VlxOpcode
     Dec = 1501,
 }
 
-/// <summary>Granice zakresu kodów porównań (300..305).</summary>
+/// <summary>Bounds of the compare code range (300..305).</summary>
 public static class VlxCompareRange
 {
     public const int FirstCompare = (int)VlxOpcode.CompareGt;
@@ -50,13 +50,13 @@ public static class VlxCompareRange
     public static bool Contains(int code) => code is >= FirstCompare and <= LastCompare;
 }
 
-/// <summary>Kody typów operandów (<c>Elmnt_Oprnd_Type</c>, <c>OprndType</c>) używane przez generator podprogramów.</summary>
+/// <summary>Operand type codes (<c>Elmnt_Oprnd_Type</c>, <c>OprndType</c>) used by the subroutine generator.</summary>
 public static class VlxOperandTypes
 {
     public const int SubroutineCall = 31;
     public const int Constant = 37;
 
-    /// <summary>Adres zastępczy operandu wywołania podprogramu (podprogram uzupełnia się w VisiLogic).</summary>
+    /// <summary>Placeholder address of the subroutine call operand (the subroutine is completed in VisiLogic).</summary>
     public const int SubroutineCallAddress = 32000;
 
     private static readonly Dictionary<string, int> Codes = new(StringComparer.Ordinal)
@@ -82,7 +82,7 @@ public static class VlxOperandTypes
 
     public static IEnumerable<string> KnownTypes => Codes.Keys;
 
-    /// <summary>Typ bitowy (MB, SB, I, O); T i C występują zarówno jako styk, jak i wartość liczbowa.</summary>
+    /// <summary>Bit type (MB, SB, I, O); T and C occur both as a contact and as a numeric value.</summary>
     public static bool IsBit(string type) => BitTypes.Contains(type);
 
     public static bool IsKnownCode(int code) => code is SubroutineCall or Constant || Codes.ContainsValue(code);

@@ -45,22 +45,22 @@ public sealed class SubroutineTests
         var ex = Assert.Throws<DefinitionException>(() => SubroutineDefinition.Parse(json).Resolve());
 
         Assert.Equal(4, ex.Errors.Count);
-        Assert.Contains("brak nazwy podprogramu", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("the subroutine name is missing", ex.Message, StringComparison.Ordinal);
         Assert.Contains("rung 1, element 1", ex.Message, StringComparison.Ordinal);
         Assert.Contains("rung 1, element 2", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("nieznany typ elementu 'hologram'", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("rung 2, wyjście", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("unknown element type 'hologram'", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("rung 2, output", ex.Message, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("""{"elements":[{"type":"linearize","input":"MI 1","destination":"MI 2","x1":5,"y1":0,"x2":5,"y2":1}],"output":{"type":"coil","operand":"MB 1"}}""", "x1 i x2 muszą się różnić")]
-    [InlineData("""{"elements":[],"output":{"type":"timer","operand":"MB 1"}}""", "timer wymaga operandu typu T")]
-    [InlineData("""{"elements":[],"output":{"type":"coil","operand":"5"}}""", "stała '5' jest niedozwolona")]
-    [InlineData("""{"elements":[{"type":"contact","operand":"MI 1"}],"output":{"type":"coil","operand":"MB 1"}}""", "nie pasuje do tej pozycji")]
-    [InlineData("""{"elements":[{"type":"compare","kind":"xx","left":"MI 1","right":"2"}],"output":{"type":"coil","operand":"MB 1"}}""", "niepoprawne 'kind'")]
-    [InlineData("""{"elements":[{"type":"call"}],"output":{"type":"coil","operand":"MB 1"}}""", "wymaga pola 'name'")]
-    [InlineData("""{"elements":[{"type":"store","source":"MI 1","destination":"5"}],"output":{"type":"coil","operand":"MB 1"}}""", "niedozwolona")]
-    [InlineData("""{"elements":[{"type":"contact","operand":"MB 1"}]}""", "brak wyjścia rungu")]
+    [InlineData("""{"elements":[{"type":"linearize","input":"MI 1","destination":"MI 2","x1":5,"y1":0,"x2":5,"y2":1}],"output":{"type":"coil","operand":"MB 1"}}""", "x1 and x2 must differ")]
+    [InlineData("""{"elements":[],"output":{"type":"timer","operand":"MB 1"}}""", "a timer requires an operand of type T")]
+    [InlineData("""{"elements":[],"output":{"type":"coil","operand":"5"}}""", "constant '5' is not allowed")]
+    [InlineData("""{"elements":[{"type":"contact","operand":"MI 1"}],"output":{"type":"coil","operand":"MB 1"}}""", "does not fit this element position")]
+    [InlineData("""{"elements":[{"type":"compare","kind":"xx","left":"MI 1","right":"2"}],"output":{"type":"coil","operand":"MB 1"}}""", "invalid 'kind'")]
+    [InlineData("""{"elements":[{"type":"call"}],"output":{"type":"coil","operand":"MB 1"}}""", "requires the 'name' field")]
+    [InlineData("""{"elements":[{"type":"store","source":"MI 1","destination":"5"}],"output":{"type":"coil","operand":"MB 1"}}""", "is not allowed in this position")]
+    [InlineData("""{"elements":[{"type":"contact","operand":"MB 1"}]}""", "the rung has no output")]
     public void Resolve_RejectsInvalidElements(string rungJson, string expectedFragment)
     {
         var json = $$$"""{"name":"X","rungs":[{{{rungJson}}}]}""";
@@ -75,7 +75,7 @@ public sealed class SubroutineTests
     {
         var ex = Assert.Throws<DefinitionException>(() => SubroutineDefinition.Parse("""{"name":"Pusty","rungs":[]}""").Resolve());
 
-        Assert.Contains("brak rungów", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("no rungs", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -87,8 +87,8 @@ public sealed class SubroutineTests
 
         var ex = Assert.Throws<DefinitionException>(() => SubroutineDefinition.Parse(json).Resolve());
 
-        Assert.Contains("jest za długa", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("komentarz dłuższy", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("is too long", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("comment longer than", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class SubroutineTests
 
         var ex = Assert.Throws<DefinitionException>(() => SubroutineDefinition.Parse(json).Resolve());
 
-        Assert.Contains("nie mieszczą się", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("do not fit before the output", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -116,9 +116,9 @@ public sealed class SubroutineTests
 
         var ex = Assert.Throws<DefinitionException>(() => SubroutineDefinition.Parse(json).Resolve());
 
-        Assert.Contains("dotyczy tylko timerów", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("niepoprawny 'preset'", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("podany więcej niż raz", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("applies only to timers", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("invalid 'preset'", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("specified more than once", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -362,7 +362,7 @@ public sealed class SubroutineTests
 
         var message = VlxLayoutPlanner.CheckFit(spec.Rungs[0].Items, spec.Rungs[0].Outputs);
         Assert.NotNull(message);
-        Assert.Contains("warunki zajmują 65 kolumn, limit 30", message, StringComparison.Ordinal);
+        Assert.Contains("the conditions occupy 65 columns, limit 30", message, StringComparison.Ordinal);
         Assert.DoesNotContain("74", message, StringComparison.Ordinal);
         var ex = Assert.Throws<InvalidDataException>(() => VlxLayoutPlanner.Plan(spec));
         Assert.DoesNotContain("74", ex.Message, StringComparison.Ordinal);
@@ -431,15 +431,15 @@ public sealed class SubroutineTests
     }
 
     [Theory]
-    [InlineData("""{"elements":[{"type":"parallel","branches":[{"elements":[{"type":"contact","operand":"MB 1"}]}]}],"output":{"type":"coil","operand":"MB 2"}}""", "wymaga co najmniej 2 gałęzi")]
-    [InlineData("""{"elements":[{"type":"parallel"}],"output":{"type":"coil","operand":"MB 2"}}""", "wymaga co najmniej 2 gałęzi")]
-    [InlineData("""{"elements":[{"type":"parallel","branches":[{"elements":[{"type":"contact","operand":"MB 1"}]},{"elements":[]}]}],"output":{"type":"coil","operand":"MB 2"}}""", "pusta gałąź")]
-    [InlineData("""{"elements":[{"type":"parallel","branches":[{"elements":[{"type":"contact","operand":"MB 1"}]},{"elements":[{"type":"coil","operand":"MB 3"}]}]}],"output":{"type":"coil","operand":"MB 2"}}""", "w gałęzi dozwolone tylko elementy 'contact' i 'compare'")]
-    [InlineData("""{"elements":[{"type":"parallel","branches":[{"elements":[{"type":"contact","operand":"MB 1"}]},{"elements":[{"type":"parallel","branches":[]}]}]}],"output":{"type":"coil","operand":"MB 2"}}""", "zagnieżdżone gałęzie nieobsługiwane")]
-    [InlineData("""{"elements":[],"output":{"type":"coil","operand":"MB 2"},"outputs":[{"type":"coil","operand":"MB 3"}]}""", "podaj dokładnie jedno z pól 'output' i 'outputs'")]
-    [InlineData("""{"elements":[],"outputs":[]}""", "brak wyjścia rungu")]
-    [InlineData("""{"elements":[],"outputs":[{"type":"contact","operand":"MB 3"},{"type":"coil","operand":"MB 4"}]}""", "niedozwolony typ 'contact'")]
-    [InlineData("""{"elements":[],"outputs":[{"type":"linearize","input":"MI 1","destination":"MI 2","x1":0,"y1":0,"x2":1,"y2":1},{"type":"coil","operand":"MB 4"}]}""", "linearize tylko jako jedyne wyjście")]
+    [InlineData("""{"elements":[{"type":"parallel","branches":[{"elements":[{"type":"contact","operand":"MB 1"}]}]}],"output":{"type":"coil","operand":"MB 2"}}""", "requires at least 2 branches")]
+    [InlineData("""{"elements":[{"type":"parallel"}],"output":{"type":"coil","operand":"MB 2"}}""", "requires at least 2 branches")]
+    [InlineData("""{"elements":[{"type":"parallel","branches":[{"elements":[{"type":"contact","operand":"MB 1"}]},{"elements":[]}]}],"output":{"type":"coil","operand":"MB 2"}}""", "empty branch")]
+    [InlineData("""{"elements":[{"type":"parallel","branches":[{"elements":[{"type":"contact","operand":"MB 1"}]},{"elements":[{"type":"coil","operand":"MB 3"}]}]}],"output":{"type":"coil","operand":"MB 2"}}""", "only 'contact' and 'compare' elements are allowed in a branch")]
+    [InlineData("""{"elements":[{"type":"parallel","branches":[{"elements":[{"type":"contact","operand":"MB 1"}]},{"elements":[{"type":"parallel","branches":[]}]}]}],"output":{"type":"coil","operand":"MB 2"}}""", "nested branches are not supported")]
+    [InlineData("""{"elements":[],"output":{"type":"coil","operand":"MB 2"},"outputs":[{"type":"coil","operand":"MB 3"}]}""", "specify exactly one of the fields 'output' and 'outputs'")]
+    [InlineData("""{"elements":[],"outputs":[]}""", "the rung has no output")]
+    [InlineData("""{"elements":[],"outputs":[{"type":"contact","operand":"MB 3"},{"type":"coil","operand":"MB 4"}]}""", "disallowed type 'contact'")]
+    [InlineData("""{"elements":[],"outputs":[{"type":"linearize","input":"MI 1","destination":"MI 2","x1":0,"y1":0,"x2":1,"y2":1},{"type":"coil","operand":"MB 4"}]}""", "linearize only as the sole output")]
     public void Resolve_RejectsInvalidParallelAndOutputs(string rungJson, string expectedFragment)
     {
         var json = $$$"""{"name":"X","rungs":[{{{rungJson}}}]}""";
@@ -464,7 +464,7 @@ public sealed class SubroutineTests
 
         var ex = Assert.Throws<DefinitionException>(() => SubroutineDefinition.Parse(json).Resolve());
 
-        Assert.Contains("nie mieszczą się", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("do not fit before the output", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

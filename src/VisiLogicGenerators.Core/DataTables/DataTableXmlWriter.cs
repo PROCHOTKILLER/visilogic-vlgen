@@ -2,10 +2,11 @@ using System.Globalization;
 using System.Security;
 using System.Text;
 using VisiLogicGenerators.Core.Common;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.DataTables;
 
-/// <summary>Zapis tabel do pliku XML <c>&lt;DataTables&gt;</c> importowanego przez VisiLogic.</summary>
+/// <summary>Writes tables to the <c>&lt;DataTables&gt;</c> XML file imported by VisiLogic.</summary>
 public static class DataTableXmlWriter
 {
     public static string Build(IReadOnlyList<DataTableSpec> tables)
@@ -13,7 +14,7 @@ public static class DataTableXmlWriter
         ArgumentNullException.ThrowIfNull(tables);
         if (tables.Count == 0)
         {
-            throw new InvalidDataException("Nie zdefiniowano żadnej tabeli Data Tables.");
+            throw new InvalidDataException(CoreText.DataTables_NoTableDefined);
         }
 
         var xml = new StringBuilder();

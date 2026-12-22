@@ -1,11 +1,11 @@
 namespace VisiLogicGenerators.Core.Hardware;
 
-/// <summary>Rodzaj konfliktu przypisań Memory Linked IO w jednym elemencie sprzętowym.</summary>
+/// <summary>Kind of a Memory Linked IO assignment conflict within one hardware element.</summary>
 public enum HardwareIoConflictKind
 {
-    /// <summary>Ten sam kanał (<c>IOgeneralIndex</c>) ma więcej niż jedno przypisanie.</summary>
+    /// <summary>The same channel (<c>IOgeneralIndex</c>) has more than one assignment.</summary>
     DuplicateChannel,
 
-    /// <summary>Kilka różnych kanałów używa tego samego fizycznego szybkiego wejścia lub wyjścia (ten sam <c>DestOperand</c>).</summary>
+    /// <summary>Several different channels use the same physical high speed input or output (same <c>DestOperand</c>).</summary>
     SharedPhysicalPoint,
 }

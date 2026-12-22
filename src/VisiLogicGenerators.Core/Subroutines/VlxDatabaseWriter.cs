@@ -1,16 +1,18 @@
 using System.Data.OleDb;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Subroutines;
 
-/// <summary>Zapisuje plan <see cref="VlxPlan"/> do kopii szablonu .vlx (baza Jet, tabele <c>expimp_Ldr*</c>).</summary>
+/// <summary>Writes a <see cref="VlxPlan"/> into a copy of the .vlx template (Jet database, <c>expimp_Ldr*</c> tables).</summary>
 public static class VlxDatabaseWriter
 {
-    // [ARCHITEKTURA I ADR]
-    // Szablon .vlx (z VisiLogic) zawiera schemat i rekord expimp_LdrFunctions; generator czyści tabele rungów
-    // i wstawia nowe wiersze jednym zapisem transakcyjnym. Zero SQL sklejanego z danych: wszystko parametry '?'.
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Kompaktowanie bazy (JRO) jest pominięte: wymaga COM tylko dla Jet 4.0 x86, a nieskompaktowany plik jest poprawny.
+    // [ARCHITECTURE AND ADR]
+    // The .vlx template (from VisiLogic) holds the schema and the expimp_LdrFunctions record; the generator clears the rung
+    // tables and inserts new rows in one transaction. No SQL concatenated from data: everything is a '?' parameter.
+    // [WARNINGS AND CONSEQUENCES]
+    // Database compaction (JRO) is skipped: it needs COM available only for Jet 4.0 x86, and an uncompacted file is valid.
     private static readonly byte[] SingleByteZero = [0x00];
     private static readonly byte[] TwoBytesZero = new byte[2];
     private static readonly byte[] FourBytesZero = new byte[4];
@@ -25,7 +27,7 @@ public static class VlxDatabaseWriter
     private const int NormalTokensAmount = 0;
     private const int ReturnTokensAmount = 4;
 
-    /// <summary>Kopiuje szablon do <paramref name="outputPath"/> i zapisuje plan; przy błędzie usuwa niekompletny plik wynikowy.</summary>
+    /// <summary>Copies the template to <paramref name="outputPath"/> and writes the plan; on error the incomplete output file is deleted.</summary>
     public static void Write(VisiLogicDatabaseOptions database, string templatePath, string outputPath, VlxPlan plan)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -35,13 +37,13 @@ public static class VlxDatabaseWriter
 
         if (!File.Exists(templatePath))
         {
-            throw new FileNotFoundException($"Brak szablonu .vlx: {templatePath}", templatePath);
+            throw new FileNotFoundException(Msg.Format(CoreText.Subroutines_TemplateMissing, templatePath), templatePath);
         }
 
         var fullOutput = Path.GetFullPath(outputPath);
         if (string.Equals(Path.GetFullPath(templatePath), fullOutput, StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("Plik wynikowy nie może być szablonem.", nameof(outputPath));
+            throw new ArgumentException(CoreText.Subroutines_OutputIsTemplate, nameof(outputPath));
         }
 
         var directory = Path.GetDirectoryName(fullOutput);
@@ -62,8 +64,8 @@ public static class VlxDatabaseWriter
         {
             if (!succeeded)
             {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Połączenie jest już zamknięte (using w WriteCore), więc niekompletny plik można usunąć.
+                // [ERROR HANDLING AND EDGE CASES]
+                // The connection is already closed (using in WriteCore), so the incomplete file can be deleted.
                 TryDelete(fullOutput);
             }
         }
@@ -76,8 +78,8 @@ public static class VlxDatabaseWriter
 
         foreach (var table in ClearedTables)
         {
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Nazwy tabel pochodzą ze stałej tablicy powyżej, nigdy z danych wejściowych.
+            // [WARNINGS AND CONSEQUENCES]
+            // Table names come from the constant array above, never from input data.
 #pragma warning disable CA2100
             using var delete = new OleDbCommand($"DELETE FROM {table}", connection, transaction);
 #pragma warning restore CA2100
@@ -89,7 +91,7 @@ public static class VlxDatabaseWriter
         {
             functionId = select.ExecuteScalar() is { } value and not DBNull
                 ? Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture)
-                : throw new InvalidDataException("Szablon .vlx nie zawiera rekordu w expimp_LdrFunctions.");
+                : throw new InvalidDataException(CoreText.Subroutines_TemplateWithoutFunction);
         }
 
         using (var rename = new OleDbCommand("UPDATE expimp_LdrFunctions SET FuncName = ?, VscrlPos = 0", connection, transaction))
@@ -177,8 +179,8 @@ public static class VlxDatabaseWriter
                 Int(element.Ys),
                 Int(element.Dx),
                 Int(element.Dy),
-                // [OSTRZEŻENIA I KONSEKWENCJE]
-                // Linie 100 w .vlx zostają z flow 0 jak do beta.9 (import potwierdzony w VisiLogic); kierunek z planu tylko dla linii 101.
+                // [WARNINGS AND CONSEQUENCES]
+                // Wires 100 in .vlx keep flow 0 as up to beta.9 (import confirmed in VisiLogic); the planned direction applies to wires 101 only.
                 Int(element.ElementType == (int)VlxOpcode.WireVertical ? element.Flow : 0),
                 Int(0),
                 Int(0),
@@ -236,8 +238,8 @@ public static class VlxDatabaseWriter
         command.ExecuteNonQuery();
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Parametry OLE DB są pozycyjne ('?'): kolejność w tablicy musi odpowiadać kolejności kolumn w poleceniu.
+    // [WARNINGS AND CONSEQUENCES]
+    // OLE DB parameters are positional ('?'): the order in the array must match the column order in the command.
     private static void Fill(OleDbCommand command, OleDbParameter[] parameters)
     {
         foreach (var parameter in parameters)
@@ -260,13 +262,13 @@ public static class VlxDatabaseWriter
         }
         catch (IOException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Nie maskujemy pierwotnego błędu zapisu: zablokowanego pliku niekompletnego wyniku nie da się teraz usunąć.
+            // [ERROR HANDLING AND EDGE CASES]
+            // The original write error is not masked: a locked incomplete output file cannot be deleted now.
         }
         catch (UnauthorizedAccessException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Brak uprawnień do usunięcia niekompletnego pliku nie może zastąpić pierwotnego błędu zapisu.
+            // [ERROR HANDLING AND EDGE CASES]
+            // Missing permission to delete the incomplete file must not replace the original write error.
         }
     }
 }
