@@ -109,6 +109,11 @@ internal static class InspectCommand
             result.Summary["tables"] = report.Tables.Count;
         }
 
+        if (report.DataTables is not null)
+        {
+            result.Summary["dataTables"] = report.DataTables.Count;
+        }
+
         if (report.Ladder is not null)
         {
             result.Summary["ladderSubroutines"] = report.Ladder.Count;
@@ -178,6 +183,18 @@ internal static class InspectCommand
         if (report.Tables is not null)
         {
             messages.Add(Msg.Format(CliText.Inspect_Tables, report.Tables.Count));
+        }
+
+        if (report.DataTables is { } dataTables)
+        {
+            messages.Add(Msg.Format(CliText.Inspect_DataTables, dataTables.Count));
+            foreach (var table in dataTables)
+            {
+                var columns = string.Join(", ", table.Columns.Select(c => string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{c.Name} {c.Type}{(c.Elements > 1 ? $" x{c.Elements}" : string.Empty)}")));
+                messages.Add(Msg.Format(CliText.Inspect_DataTableRow, table.Id, table.Name, table.Rows, columns));
+            }
         }
 
         if (report.Ladder is not null)

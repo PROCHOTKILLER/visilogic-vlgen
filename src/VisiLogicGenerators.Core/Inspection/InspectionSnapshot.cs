@@ -1,3 +1,5 @@
+using VisiLogicGenerators.Core.DataTables;
+
 namespace VisiLogicGenerators.Core.Inspection;
 
 /// <summary>A database table with its row count.</summary>
@@ -182,6 +184,9 @@ public sealed record InspectionSnapshot
 
     /// <summary>Operands from HMI, trend and curve columns outside <c>HMI_Operands</c>; filled only for <c>xref</c>.</summary>
     public IReadOnlyList<OperandRefRow> OperandRefs { get; init; } = [];
+
+    /// <summary>Data Tables decoded from <c>PLC_DB_Blocks</c>; null when the table is absent or unreadable (then see <see cref="ReadErrors"/>).</summary>
+    public IReadOnlyList<PlcDbTable>? DataTables { get; init; }
 
     public IReadOnlyList<string> MissingTables { get; init; } = [];
 

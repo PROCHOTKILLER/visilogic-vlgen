@@ -239,6 +239,12 @@ public sealed record ProjectPlan(
     /// <summary>Rung transfers between subroutines (empty when the manifest does not use <c>toSubroutine</c>).</summary>
     public IReadOnlyList<PlannedStripTransfer> LadderTransfers { get; init; } = [];
 
+    /// <summary>New contents of <c>PLC_DB_Blocks</c>; null = Data Tables unchanged.</summary>
+    public PlcDbImage? DataTablesImage { get; init; }
+
+    /// <summary>Whether the cells of "part of project" columns (row 3) differ from the project.</summary>
+    public bool DataTablesProjectCellsChanged { get; init; }
+
     public bool HasErrors => Issues.Any(i => i.Severity == ToolIssueSeverity.Error);
 
     /// <summary>Whether the plan adds a new function (requires the PT58 signature when the signature mode is COM).</summary>

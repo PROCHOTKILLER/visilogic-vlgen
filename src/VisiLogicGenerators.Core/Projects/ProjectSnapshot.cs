@@ -1,3 +1,5 @@
+using VisiLogicGenerators.Core.DataTables;
+
 namespace VisiLogicGenerators.Core.Projects;
 
 /// <summary>Function (subroutine) existing in the project; <see cref="FunctionType"/> 3 denotes a user subroutine.</summary>
@@ -162,4 +164,13 @@ public sealed class ProjectSnapshot
 
     /// <summary>Length of the ProjectTable 58 value (0 = none); it depends on the signature date, correctness is judged by <see cref="ProjectSignature"/>.</summary>
     public int Pt58Length { get; init; }
+
+    /// <summary>
+    /// Data Tables rows of <c>PLC_DB_Blocks</c>; null when the table is missing or the block cannot be read
+    /// (the reason is in <see cref="DataTablesProblem"/>). Default: a project without tables.
+    /// </summary>
+    public PlcDbImage? DataTables { get; init; } = PlcDbImage.Empty;
+
+    /// <summary>Why <see cref="DataTables"/> is null.</summary>
+    public string? DataTablesProblem { get; init; }
 }

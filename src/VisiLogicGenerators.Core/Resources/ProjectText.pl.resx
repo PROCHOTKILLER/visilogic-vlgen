@@ -51,6 +51,27 @@
   <data name="Writer_PlanHasErrors" xml:space="preserve">
     <value>Nie można zapisać planu zawierającego błędy.</value>
   </data>
+  <data name="Writer_DataTableRowMissing" xml:space="preserve">
+    <value>Nie zaktualizowano wiersza {0} tabeli PLC_DB_Blocks (oczekiwano dokładnie jednego wiersza).</value>
+  </data>
+  <data name="Planner_DataTablesUnreadable" xml:space="preserve">
+    <value>Nie można odczytać Data Tables projektu, więc nie da się dodać tabel: {0}</value>
+  </data>
+  <data name="Planner_DataTablesWritten" xml:space="preserve">
+    <value>Tabele Data Tables zapisywane do projektu ({0}): {1}.</value>
+  </data>
+  <data name="Planner_DataTableNameExists" xml:space="preserve">
+    <value>Tabela Data Table '{0}' już istnieje w projekcie lub w manifeście.</value>
+  </data>
+  <data name="Planner_DataTableUInt16" xml:space="preserve">
+    <value>Kolumna '{0}': format projektu nie ma typu UInt16; użyj Integer lub UInt32.</value>
+  </data>
+  <data name="Planner_DataTableReadOnly" xml:space="preserve">
+    <value>VisiLogic ustawia razem opcje „tylko do odczytu” i „część projektu”; użyto wartości 'partOfProject'.</value>
+  </data>
+  <data name="Planner_DataTableTimerValues" xml:space="preserve">
+    <value>Z wartości Timer zapisywana jest tylko nastawa; sprawdź wartości w VisiLogic.</value>
+  </data>
   <data name="Writer_RungNotEmpty" xml:space="preserve">
     <value>Szczebel {0} funkcji '{1}' ma elementy, a plan zakładał, że jest pusty (stan bazy niezgodny z planem).</value>
   </data>

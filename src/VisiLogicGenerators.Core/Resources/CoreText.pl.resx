@@ -222,6 +222,57 @@
   <data name="DataTables_NoTableDefined" xml:space="preserve">
     <value>Nie zdefiniowano żadnej tabeli Data Tables.</value>
   </data>
+  <data name="DataTables_ColumnBytes" xml:space="preserve">
+    <value>kolumna zajmuje {0} B, limit to {1}</value>
+  </data>
+  <data name="DataTables_FormatRange" xml:space="preserve">
+    <value>format {0} jest poza zakresem 0..{1}</value>
+  </data>
+  <data name="DataTables_NotTimer" xml:space="preserve">
+    <value>'{0}' nie jest wartością Timer (liczba całkowita w jednostkach 10 ms, hh:mm:ss lub hh:mm:ss.cc, najwyżej 99:59:59.99)</value>
+  </data>
+  <data name="DataTables_XmlArrayColumn" xml:space="preserve">
+    <value>kolumny-tablicy nie można przenieść przez XML (po takim imporcie VisiLogic nie otwiera tabel); kolumny-tablice zapisuje polecenie project</value>
+  </data>
+  <data name="DataTables_XmlUnsupportedType" xml:space="preserve">
+    <value>import XML w VisiLogic nie przyjmuje typu kolumny {0}; kolumny Float i Timer zapisuje polecenie project</value>
+  </data>
+  <data name="PlcDb_Compressed" xml:space="preserve">
+    <value>Blok Data Tables nie jest poprawnym blokiem skompresowanym.</value>
+  </data>
+  <data name="PlcDb_TooLarge" xml:space="preserve">
+    <value>Rozpakowany blok Data Tables przekracza {0} B.</value>
+  </data>
+  <data name="PlcDb_Header" xml:space="preserve">
+    <value>Nagłówek bloku Data Tables jest niepoprawny.</value>
+  </data>
+  <data name="PlcDb_TableRecord" xml:space="preserve">
+    <value>Rekord tabeli {0} w bloku Data Tables jest niepoprawny.</value>
+  </data>
+  <data name="PlcDb_Length" xml:space="preserve">
+    <value>Długość bloku Data Tables nie zgadza się z jego nagłówkiem.</value>
+  </data>
+  <data name="PlcDb_Texts" xml:space="preserve">
+    <value>Teksty bloku Data Tables nie zgadzają się z rekordami tabel.</value>
+  </data>
+  <data name="PlcDb_CrcMismatch" xml:space="preserve">
+    <value>Suma CRC bloku Data Tables nie zgadza się.</value>
+  </data>
+  <data name="PlcDb_CellsMismatch" xml:space="preserve">
+    <value>Rozmiar danych komórek Data Tables nie zgadza się z definicjami tabel.</value>
+  </data>
+  <data name="PlcDb_Limit" xml:space="preserve">
+    <value>Przekroczony limit formatu Data Tables: {0} (maksimum {1}).</value>
+  </data>
+  <data name="PlcDb_TextNotEncodable" xml:space="preserve">
+    <value>Tekstu '{0}' nie da się zapisać w kodowaniu tekstów istniejącego bloku Data Tables.</value>
+  </data>
+  <data name="PlcDb_NoTable" xml:space="preserve">
+    <value>Baza projektu nie ma tabeli PLC_DB_Blocks z oczekiwanymi kolumnami.</value>
+  </data>
+  <data name="PlcDb_Rows" xml:space="preserve">
+    <value>Tabela PLC_DB_Blocks musi mieć 4 wiersze o kluczach 1..4 (znalezionych wierszy: {0}).</value>
+  </data>
   <data name="Subroutines_NoRungs" xml:space="preserve">
     <value>brak rungów (oczekiwano niepustej tablicy 'rungs')</value>
   </data>
@@ -865,10 +916,10 @@
     <value>Niepoprawny XML: {0}</value>
   </data>
   <data name="Verification_DtRootElement" xml:space="preserve">
-    <value>Elementem głównym musi być &lt;DataTables&gt;.</value>
+    <value>Elementem głównym musi być &lt;PLC_DB&gt;. Pliki w starym formacie &lt;DataTables&gt; trzeba wygenerować ponownie poleceniem datatable.</value>
   </data>
   <data name="Verification_DtNoTables" xml:space="preserve">
-    <value>Brak elementów &lt;DataTable&gt;.</value>
+    <value>Brak elementów &lt;Table&gt;.</value>
   </data>
   <data name="Verification_DtTablePlace" xml:space="preserve">
     <value>tabela {0}</value>
@@ -883,7 +934,7 @@
     <value>Nazwa tabeli '{0}' powtarza się.</value>
   </data>
   <data name="Verification_DtNumOfRows" xml:space="preserve">
-    <value>NumOfRows musi być liczbą dodatnią.</value>
+    <value>RowsCount musi być liczbą dodatnią.</value>
   </data>
   <data name="Verification_DtNoColumns" xml:space="preserve">
     <value>Tabela nie ma kolumn.</value>
@@ -895,19 +946,25 @@
     <value>Brak opisu kolumny.</value>
   </data>
   <data name="Verification_DtBadTypeOrSize" xml:space="preserve">
-    <value>DataType (1..9) lub Size (&gt;= 1) niepoprawne.</value>
+    <value>Niepoprawny FieldType (1..6) albo Size i ElementsCount niezgodne z typem.</value>
   </data>
-  <data name="Verification_DtCellsDataEmpty" xml:space="preserve">
-    <value>CellsData jest puste.</value>
+  <data name="Verification_DtFieldsCount" xml:space="preserve">
+    <value>FieldsCount różni się od liczby kolumn ({0}).</value>
   </data>
-  <data name="Verification_DtCellsDataNotBase64" xml:space="preserve">
-    <value>CellsData nie jest poprawnym Base64.</value>
+  <data name="Verification_DtArrayColumn" xml:space="preserve">
+    <value>Kolumna-tablica (liczba elementów: {0}): po jej imporcie z XML VisiLogic nie otwiera tabel.</value>
   </data>
-  <data name="Verification_DtCellsDataSize" xml:space="preserve">
-    <value>CellsData ma {0} B, oczekiwano {1} B (wiersze x szerokość wiersza).</value>
+  <data name="Verification_PlcDbUnreadable" xml:space="preserve">
+    <value>Nie można odczytać bloku Data Tables: {0}</value>
   </data>
-  <data name="Verification_DtRowCount" xml:space="preserve">
-    <value>Liczba &lt;Row&gt; ({0}) różni się od NumOfRows ({1}).</value>
+  <data name="Verification_PlcDbCrcField" xml:space="preserve">
+    <value>Suma CRC zapisana w bloku Data Tables nie zgadza się z jego zawartością.</value>
+  </data>
+  <data name="Verification_PlcDbCrcColumn" xml:space="preserve">
+    <value>Kolumna DB_Block_CRC nie zgadza się z zawartością bloku Data Tables.</value>
+  </data>
+  <data name="Verification_PlcDbCells" xml:space="preserve">
+    <value>Wiersz {0} tabeli PLC_DB_Blocks ma {1} B danych komórek, definicje tabel wymagają {2} B.</value>
   </data>
   <data name="Verification_JunctionSegmentEnd" xml:space="preserve">
     <value>odcinek 101 w kolumnie {0}: koniec w rzędzie {1} nie dotyka końca linii 100 ani krawędzi elementu</value>

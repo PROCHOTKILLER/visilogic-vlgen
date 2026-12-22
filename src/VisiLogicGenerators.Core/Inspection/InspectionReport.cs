@@ -13,7 +13,17 @@ public sealed record InspectionReport(
     IReadOnlyList<DisplayInfo>? Displays,
     IReadOnlyList<TrendInfo>? Trends,
     IReadOnlyList<DatabaseTableInfo>? Tables,
-    IReadOnlyList<LadderSubroutineInfo>? Ladder = null);
+    IReadOnlyList<LadderSubroutineInfo>? Ladder = null)
+{
+    /// <summary>Data Tables of the <c>tables</c> section (structure only, no cell data); null when the section is skipped or the data cannot be read.</summary>
+    public IReadOnlyList<DataTableInfo>? DataTables { get; init; }
+}
+
+/// <summary>One Data Table of the project; <see cref="Rows"/> is the row count.</summary>
+public sealed record DataTableInfo(int Id, string Name, long Rows, bool PartOfProject, IReadOnlyList<DataTableColumnInfo> Columns);
+
+/// <summary>A Data Table column; <see cref="Type"/> is the type name or <c>type n</c>, <see cref="Bytes"/> the width in one row.</summary>
+public sealed record DataTableColumnInfo(int Id, string Name, string Type, int Elements, int Bytes);
 
 /// <summary>Ladder of one function (<c>ladder</c> section): rungs numbered from 1 in execution order.</summary>
 public sealed record LadderSubroutineInfo(string Name, int FuncId, int FunctionType, IReadOnlyList<LadderRungInfo> Rungs);

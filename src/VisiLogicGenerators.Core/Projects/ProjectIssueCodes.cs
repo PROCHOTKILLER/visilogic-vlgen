@@ -78,8 +78,8 @@ public static class ProjectIssueCodes
     /// <summary>Warning: the screen resolution differs from the panel (smaller) or the controller model has no known resolution; screens were not compared with the panel.</summary>
     public const string PanelScreenNotChecked = "PRJ039";
 
-    /// <summary>Information: Data Tables saved to a separate XML file.</summary>
-    public const string DataTablesExported = "PRJ040";
+    /// <summary>Information: Data Tables written into the project.</summary>
+    public const string DataTablesWritten = "PRJ040";
 
     /// <summary>Warning: the trend uses the deprecated 'run' field instead of 'eraseHistory' (MB bit for erasing history).</summary>
     public const string TrendLegacyRunKey = "PRJ041";
@@ -89,6 +89,15 @@ public static class ProjectIssueCodes
 
     /// <summary>Error: the <c>rungExpect</c> of a ladder operation does not match the rung in the project (different stripId or content fingerprint); the plan is rejected, also with <c>--dry-run</c>.</summary>
     public const string RungExpectMismatch = "PRJ043";
+
+    /// <summary>Error: the project already has a Data Table with this name (also twice in the manifest).</summary>
+    public const string DataTableNameExists = "PRJ044";
+
+    /// <summary>Error: the Data Tables of the manifest cannot be written (no readable <c>PLC_DB_Blocks</c>, UInt16 column, format limit, text outside the code page).</summary>
+    public const string DataTablesNotWritable = "PRJ045";
+
+    /// <summary>Warning: a Data Table setting is stored differently than given (read-only flag) or must be checked in VisiLogic (Timer values).</summary>
+    public const string DataTableSettingAdjusted = "PRJ046";
 
     /// <summary>Error: rung number out of range or the guard comment does not match the rung comment in the project.</summary>
     public const string RungGuardMismatch = "PRJ050";
@@ -252,4 +261,7 @@ public static class ProjectIssueCodes
 
     /// <summary>Error: the same MB touch operand occurs in two elements of one screen (Build All: same touch operand address).</summary>
     public const string VerifyHmiDuplicateTouch = "PRJ137";
+
+    /// <summary>Error: the Data Tables block is damaged (unreadable, wrong checksum, cell data of a wrong size).</summary>
+    public const string VerifyDataTables = "PRJ138";
 }

@@ -79,6 +79,11 @@ public sealed class ProjectSchemaProfile
         && HasColumn("HW_Elements_Operands", "HW_Elmnt_Oprnd_Type") && HasColumn("HW_Elements_Operands", "HW_Elmnt_Oprnd_Adrs")
         && HasColumn("HW_Elements_Operands", "FilterType") && HasColumn("HW_Elements_Operands", "Units");
 
+    /// <summary>The Data Tables table <c>PLC_DB_Blocks</c>.</summary>
+    public bool HasDataTables =>
+        HasColumn("PLC_DB_Blocks", "Key") && HasColumn("PLC_DB_Blocks", "DB_Block")
+        && HasColumn("PLC_DB_Blocks", "DB_Block_CRC") && HasColumn("PLC_DB_Blocks", "DB_Block_Layout");
+
     public bool HasTable(string table) => _columns.ContainsKey(table);
 
     public bool HasColumn(string table, string column) =>

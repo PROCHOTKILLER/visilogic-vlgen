@@ -40,7 +40,7 @@
     <value>Rozmiar: liczba znaków (String) albo liczba elementów tablicy (pozostałe typy); 1..65535, domyślnie 1.</value>
   </data>
   <data name="DataTableColumnDefinition_Format" xml:space="preserve">
-    <value>Kod formatu kolumny zapisywany do pola Format w XML (liczba całkowita); domyślnie 0.</value>
+    <value>Kod formatu wyświetlania kolumny w VisiLogic (liczba całkowita 0..65535); domyślnie 1.</value>
   </data>
   <data name="DataTableTableDefinition" xml:space="preserve">
     <value>Tabela Data Table: nazwa, liczba wierszy, kolumny i dane.</value>
@@ -520,7 +520,7 @@
     <value>Definicja ekranów wbudowana w manifest.</value>
   </data>
   <data name="ProjectDataTablesEntry" xml:space="preserve">
-    <value>Data Tables: dokładnie jedno z pól file (ścieżka względna do katalogu manifestu) albo definition (jak plik wejściowy polecenia datatable). Wynik trafia do osobnego pliku XML do importu w VisiLogic.</value>
+    <value>Data Tables: dokładnie jedno z pól file (ścieżka względna do katalogu manifestu) albo definition (jak plik wejściowy polecenia datatable). Tabele są zapisywane do projektu .vlp; istniejące tabele pozostają bez zmian.</value>
   </data>
   <data name="ProjectDataTablesEntry_File" xml:space="preserve">
     <value>Ścieżka pliku JSON z tabelami, względna do katalogu manifestu (dozwolone ..\) albo bezwzględna lokalna z literą dysku; ścieżki sieciowe (\\host\udział, //host) i urządzeń (\\?\, \\.\, CON, NUL, COM1...) są odrzucane.</value>
@@ -640,7 +640,7 @@
     <value>Trendy dodawane do projektu.</value>
   </data>
   <data name="ProjectManifest_DataTables" xml:space="preserve">
-    <value>Data Tables zapisywane do osobnego pliku XML.</value>
+    <value>Data Tables zapisywane do projektu .vlp.</value>
   </data>
   <data name="ProjectManifest_Hardware" xml:space="preserve">
     <value>Sprzęt: zmiana konfiguracji I/O, modułów rozszerzeń EX-A2X i przypisań Memory Linked IO (tabele HW_Elements, HW_Elements_Operands). Wymaga katalogu sprzętu (templates\hwcfg).</value>

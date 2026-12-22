@@ -41,6 +41,12 @@ public static class ToolIssueCodes
     public const string InvalidData = "INVALID_DATA";
     public const string InvalidArgument = "INVALID_ARGUMENT";
     public const string UnknownCommand = "UNKNOWN_COMMAND";
+
+    /// <summary>The Data Tables XML carries definitions only; cell values of the definition are not in it.</summary>
+    public const string DataTableXmlNoData = "DATATABLE_XML_NO_DATA";
+
+    /// <summary>VisiLogic imports non-ASCII characters of the Data Tables XML as '?'.</summary>
+    public const string DataTableXmlNonAscii = "DATATABLE_XML_NON_ASCII";
 }
 
 /// <summary>

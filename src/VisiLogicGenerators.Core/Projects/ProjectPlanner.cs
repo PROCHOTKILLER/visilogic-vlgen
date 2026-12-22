@@ -136,6 +136,7 @@ public static partial class ProjectPlanner
             PlanDisplayOperations();
             PlanDisplays();
             PlanTrends();
+            PlanDataTables();
             FinalizeHardware();
             CheckIdRanges();
             CheckSchemaFeatures();
@@ -178,6 +179,8 @@ public static partial class ProjectPlanner
                 operands, _functions, _displays, _elements, _hmiOperands, _jumps, _trends, _manifest.DataTables, _exports, _ladderEdits, _issues, stats, _hwPlan, _hmiEdits)
             {
                 LadderTransfers = _ladderTransfers,
+                DataTablesImage = _dataTablesImage,
+                DataTablesProjectCellsChanged = _dataTablesProjectCellsChanged,
             };
         }
 

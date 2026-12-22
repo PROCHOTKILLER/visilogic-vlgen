@@ -89,6 +89,7 @@ public static partial class ProjectWriter
             WriteHmiEdits(connection, transaction, plan, profile);
             WriteHmi(connection, transaction, plan, bags);
             WriteTrends(connection, transaction, plan, profile);
+            WriteDataTables(connection, transaction, plan);
             WriteHardware(connection, transaction, plan);
 
             transaction.Commit();

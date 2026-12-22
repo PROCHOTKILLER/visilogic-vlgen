@@ -66,8 +66,8 @@ public sealed class ProjectDisplaysEntry
     public HmiDisplayDefinition? Definition { get; set; }
 }
 
-/// <summary>Data Tables added as a separate XML file: a JSON file or an inline definition.</summary>
-[Description("Data Tables: exactly one of the fields file (path relative to the manifest directory) or definition (like the input file of the datatable command). The result goes to a separate XML file for import in VisiLogic.")]
+/// <summary>Data Tables added to the project: a JSON file or an inline definition.</summary>
+[Description("Data Tables: exactly one of the fields file (path relative to the manifest directory) or definition (like the input file of the datatable command). The tables are written into the .vlp project; existing tables are kept.")]
 public sealed class ProjectDataTablesEntry
 {
     [Description("Path of the JSON file with the tables, relative to the manifest directory (..\\ allowed) or a local absolute path with a drive letter; network paths (\\\\host\\share, //host) and device paths (\\\\?\\, \\\\.\\, CON, NUL, COM1...) are rejected.")]
@@ -308,7 +308,7 @@ public sealed class ProjectManifest
     [Description("Trends added to the project.")]
     public List<ProjectTrendDefinition>? Trends { get; set; }
 
-    [Description("Data Tables written to a separate XML file.")]
+    [Description("Data Tables written into the .vlp project.")]
     public ProjectDataTablesEntry? DataTables { get; set; }
 
     [Description("Hardware: change of the I/O configuration, EX-A2X expansion modules and Memory Linked IO assignments (tables HW_Elements, HW_Elements_Operands). Requires the hardware catalog (templates\\hwcfg).")]

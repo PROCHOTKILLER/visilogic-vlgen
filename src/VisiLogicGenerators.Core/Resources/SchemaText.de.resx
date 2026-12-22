@@ -40,7 +40,7 @@
     <value>Größe: Anzahl der Zeichen (String) oder Anzahl der Array-Elemente (übrige Typen); 1..65535, Standard 1.</value>
   </data>
   <data name="DataTableColumnDefinition_Format" xml:space="preserve">
-    <value>Formatcode der Spalte, der in das Feld Format im XML geschrieben wird (Ganzzahl); Standard 0.</value>
+    <value>Anzeigeformatcode der Spalte in VisiLogic (Ganzzahl 0..65535); Standard 1.</value>
   </data>
   <data name="DataTableTableDefinition" xml:space="preserve">
     <value>Data Table: Name, Zeilenanzahl, Spalten und Daten.</value>
@@ -520,7 +520,7 @@
     <value>Im Manifest eingebettete Definition der Bilder.</value>
   </data>
   <data name="ProjectDataTablesEntry" xml:space="preserve">
-    <value>Data Tables: genau eines der Felder file (Pfad relativ zum Verzeichnis des Manifests) oder definition (wie die Eingabedatei des Befehls datatable). Das Ergebnis wird in eine separate XML-Datei für den Import in VisiLogic geschrieben.</value>
+    <value>Data Tables: genau eines der Felder file (Pfad relativ zum Verzeichnis des Manifests) oder definition (wie die Eingabedatei des Befehls datatable). Die Tabellen werden in das .vlp-Projekt geschrieben; vorhandene Tabellen bleiben erhalten.</value>
   </data>
   <data name="ProjectDataTablesEntry_File" xml:space="preserve">
     <value>Pfad der JSON-Datei mit den Tabellen, relativ zum Verzeichnis des Manifests (..\ zulässig) oder ein lokaler absoluter Pfad mit Laufwerksbuchstaben; Netzwerkpfade (\\host\share, //host) und Gerätepfade (\\?\, \\.\, CON, NUL, COM1...) werden abgelehnt.</value>
@@ -640,7 +640,7 @@
     <value>Dem Projekt hinzugefügte Trends.</value>
   </data>
   <data name="ProjectManifest_DataTables" xml:space="preserve">
-    <value>Data Tables, die in eine separate XML-Datei geschrieben werden.</value>
+    <value>Data Tables, die in das .vlp-Projekt geschrieben werden.</value>
   </data>
   <data name="ProjectManifest_Hardware" xml:space="preserve">
     <value>Hardware: Änderung der I/O-Konfiguration, der EX-A2X-Erweiterungsmodule und der Memory Linked IO-Zuweisungen (Tabellen HW_Elements, HW_Elements_Operands). Erfordert den Hardwarekatalog (templates\hwcfg).</value>

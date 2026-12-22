@@ -4,7 +4,7 @@
 
 - operand sheets (`.csv`, CP1250, 8192 rows),
 - ladder subroutines (`.vlx`), including OR branches and parallel outputs,
-- Data Tables (`.xml`),
+- Data Tables (`.xml` definitions for import into VisiLogic, or tables with values written directly into a project, see [Data Tables](#data-tables)),
 - HMI displays (`.vld`),
 - full projects (`.vlp`): adding operands, subroutines, rungs, displays and trends, and editing existing ladder rungs in a copy of the project.
 
@@ -61,6 +61,12 @@ vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --jso
 
 - `diff --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware] --json` is read-only and compares two projects (neither file is modified; `--dry-run` is a usage error). Operands are matched by type and address (added, removed, changed description, power-up value, reference counts, hardware I/O). Subroutines are matched by name and rungs by `stripId`: a rung is `changed` when its fingerprint differs (with the canonical `E|type|x|y|dx|dy|flow|pin=operand;...` lines present only on one side), `commentChanged` when only the comment differs, and `moved` when its number differs. Screens are matched by Id (renames) and elements by element Id with a list of changed fields; hardware elements by type/rail/position and Memory Linked IO by element, kind and index. The summary carries per-section counters and `differences` (total); finding differences is not an error (exit code 0).
 - `verify project` also checks HMI element layout: `PRJ133` (warning) a text, variable or button whose Dx/Dy is smaller than the text in the element font needs (3D elements need `+8`/`+7` px, flat static text `+2` px), `PRJ134` (warning) a font missing from `tblFonts`, `PRJ135` (warning) overlapping elements of one screen (pairs with different visibility operands are alternatives and are skipped), `PRJ136` (error) mirror columns `TouchOprndAddr`/`VisibleOpAddr` that differ from `HMI_Operands`, `PRJ137` (error) one touch bit used by two elements of the same screen (VisiLogic rejects it on Build All). Schemas without the needed columns skip these checks and report `PRJ126`.
+
+### Data Tables
+
+- `project` writes the tables of the `dataTables` manifest section, with their cell values, into the `.vlp` file (`PRJ040`, info). Existing tables are kept and new tables are added after them. A name already used in the project or in the manifest is rejected (`PRJ044`). A project whose Data Tables cannot be read or extended, or a column of type UInt16 (the project format has none, use Integer or UInt32), is rejected with `PRJ045`. `PRJ046` (warning) reports a setting that was adjusted or needs a check in VisiLogic: the read-only flag follows `partOfProject`, and only the setpoint of a Timer value is stored.
+- `datatable` writes a `<PLC_DB>` XML file for the VisiLogic Data Tables import. It holds definitions only, without cell values (warning `DATATABLE_XML_NO_DATA`), and accepts no Float, Timer, UInt16 or array columns (VisiLogic imports an array column but cannot open the tables afterwards, `DT016` in `verify datatable`). VisiLogic imports non-ASCII names as `?` (warning `DATATABLE_XML_NON_ASCII`). XML files in the old `<DataTables>` format must be generated again.
+- `inspect` lists the tables of a project with their columns and row counts, and `verify project` checks the stored block, its CRC and the size of the cell data (`PRJ138`).
 
 ### Projects from scratch (`project --new`)
 

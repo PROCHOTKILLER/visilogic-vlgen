@@ -21,7 +21,7 @@ public sealed class DataTableColumnDefinition
     [Description("Size: number of characters (String) or number of array elements (other types); 1..65535, default 1.")]
     public int? Size { get; set; }
 
-    [Description("Column format code written to the Format field in XML (integer); default 0.")]
+    [Description("VisiLogic display format code of the column (integer 0..65535); default 1.")]
     public int? Format { get; set; }
 }
 
@@ -134,7 +134,7 @@ public sealed class DataTableDefinition
                 continue;
             }
 
-            columns.Add(new DataTableColumnSpec(column.Name?.Trim() ?? string.Empty, type, column.Size ?? 1, column.Format ?? 0));
+            columns.Add(new DataTableColumnSpec(column.Name?.Trim() ?? string.Empty, type, column.Size ?? 1, column.Format ?? 1));
         }
 
         return columns;
@@ -215,6 +215,8 @@ public static class DataTableValidation
     // These limits are sanity bounds of the generator (protection against a gigantic file), not VisiLogic limits.
     public const int MaxRows = 65535;
     public const int MaxColumnSize = 65535;
+    public const int MaxColumnBytes = 65535;
+    public const int MaxFormat = 65535;
     public const long MaxTotalBytes = 16L * 1024 * 1024;
 
     public static void CheckSpec(DataTableSpec spec, string location, DefinitionErrors errors)
@@ -258,6 +260,16 @@ public static class DataTableValidation
             {
                 errors.Add(place, Msg.Format(CoreText.DataTables_SizeRange, column.Size, MaxColumnSize));
                 sizesValid = false;
+            }
+            else if (column.ByteWidth > MaxColumnBytes)
+            {
+                errors.Add(place, Msg.Format(CoreText.DataTables_ColumnBytes, column.ByteWidth, MaxColumnBytes));
+                sizesValid = false;
+            }
+
+            if (column.Format is < 0 or > MaxFormat)
+            {
+                errors.Add(place, Msg.Format(CoreText.DataTables_FormatRange, column.Format, MaxFormat));
             }
         }
 

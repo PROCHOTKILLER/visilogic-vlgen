@@ -51,6 +51,27 @@
   <data name="Writer_PlanHasErrors" xml:space="preserve">
     <value>Ein Plan mit Fehlern kann nicht geschrieben werden.</value>
   </data>
+  <data name="Writer_DataTableRowMissing" xml:space="preserve">
+    <value>Die Zeile {0} von PLC_DB_Blocks wurde nicht aktualisiert (erwartet wurde genau eine Zeile).</value>
+  </data>
+  <data name="Planner_DataTablesUnreadable" xml:space="preserve">
+    <value>Die Data Tables des Projekts können nicht gelesen werden, daher können keine Tabellen hinzugefügt werden: {0}</value>
+  </data>
+  <data name="Planner_DataTablesWritten" xml:space="preserve">
+    <value>In das Projekt geschriebene Data Tables ({0}): {1}.</value>
+  </data>
+  <data name="Planner_DataTableNameExists" xml:space="preserve">
+    <value>Die Data Table '{0}' existiert bereits im Projekt oder im Manifest.</value>
+  </data>
+  <data name="Planner_DataTableUInt16" xml:space="preserve">
+    <value>Spalte '{0}': Das Projektformat hat keinen Typ UInt16; verwenden Sie Integer oder UInt32.</value>
+  </data>
+  <data name="Planner_DataTableReadOnly" xml:space="preserve">
+    <value>VisiLogic führt die Einstellungen „schreibgeschützt“ und „Teil des Projekts“ gemeinsam; der Wert von 'partOfProject' wurde verwendet.</value>
+  </data>
+  <data name="Planner_DataTableTimerValues" xml:space="preserve">
+    <value>Von Timer-Werten wird nur der Sollwert gespeichert; prüfen Sie die Werte in VisiLogic.</value>
+  </data>
   <data name="Writer_RungNotEmpty" xml:space="preserve">
     <value>Der Strompfad {0} der Funktion '{1}' hat Elemente, der Plan ging aber davon aus, dass er leer ist (der Datenbankzustand passt nicht zum Plan).</value>
   </data>

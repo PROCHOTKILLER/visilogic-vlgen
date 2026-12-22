@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.DataTables;
 using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Projects;
 using VisiLogicGenerators.Core.Resources;
@@ -123,9 +124,11 @@ public static class InspectionReader
         }
 
         var operandRefs = withRefs && profile is not null ? ReadOperandRefs(ctx, profile) : [];
+        var dataTables = ReadDataTables(connection, ctx);
 
         return new InspectionSnapshot
         {
+            DataTables = dataTables,
             OperandRefs = operandRefs,
             LadderFunctions = ladderFunctions,
             LadderStrips = ladderStrips,
@@ -148,6 +151,25 @@ public static class InspectionReader
             MissingTables = missing,
             ReadErrors = errors,
         };
+    }
+
+    // [ERROR HANDLING AND EDGE CASES]
+    // A project without PLC_DB_Blocks has no Data Tables section; an unreadable block is reported like any other section (INS004).
+    private static IReadOnlyList<PlcDbTable>? ReadDataTables(OleDbConnection connection, Context ctx)
+    {
+        const string table = "PLC_DB_Blocks";
+        if (!ctx.Exists(table))
+        {
+            return null;
+        }
+
+        if (ProjectDataTableRows.TryParse(ProjectDataTableRows.Read(connection), out _, out var design, out var problem))
+        {
+            return design!.Tables;
+        }
+
+        ctx.Errors.Add(Msg.Format(CoreText.Inspection_TableError, table, problem ?? string.Empty));
+        return null;
     }
 
     // [ARCHITECTURE AND ADR]

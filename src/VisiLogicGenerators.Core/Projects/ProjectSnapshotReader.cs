@@ -1,8 +1,53 @@
 using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.DataTables;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects;
+
+/// <summary>A row of <c>PLC_DB_Blocks</c>.</summary>
+internal sealed record PlcDbRow(int Key, byte[] Block, int Crc, byte[] Layout);
+
+/// <summary>Reads the Data Tables rows (shared by the snapshot reader, the verifier and the inspection).</summary>
+internal static class ProjectDataTableRows
+{
+    private const int RowCount = 4;
+
+    public static List<PlcDbRow> Read(OleDbConnection connection) => ProjectDb.Query(
+        connection,
+        "SELECT [Key], DB_Block, DB_Block_CRC, DB_Block_Layout FROM PLC_DB_Blocks ORDER BY [Key]",
+        r => new PlcDbRow(ProjectDb.ToInt(r[0]), r[1] as byte[] ?? [], ProjectDb.ToInt(r[2]), r[3] as byte[] ?? []),
+        optional: true);
+
+    /// <summary>The image and parsed definitions of the rows; false with a reason when they cannot be read.</summary>
+    public static bool TryParse(IReadOnlyList<PlcDbRow> rows, out PlcDbImage? image, out PlcDbDesign? design, out string? problem)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        image = null;
+        design = null;
+        problem = null;
+        if (rows.Count != RowCount || rows.Where((row, index) => row.Key != index + 1).Any())
+        {
+            problem = Msg.Format(CoreText.PlcDb_Rows, rows.Count);
+            return false;
+        }
+
+        try
+        {
+            design = PlcDbBlock.Read(rows[0].Block);
+        }
+        catch (InvalidDataException ex)
+        {
+            problem = ex.Message;
+            return false;
+        }
+
+        image = new PlcDbImage(rows[0].Block, rows[0].Crc, rows[0].Layout, rows[1].Block, rows[2].Block);
+        return true;
+    }
+}
 
 /// <summary>Shared read-only helpers for access to the Jet database of a project (snapshot reader and verifier).</summary>
 internal static class ProjectDb
@@ -311,8 +356,20 @@ public static class ProjectSnapshotReader
         var hasFreeDluSlot = readHmi
             && ProjectDb.Max(connection, "SELECT COUNT(*) FROM DownloadDLUs WHERE TopicType = -1 AND InUse = False", optional: true) > 0;
 
+        // [ERROR HANDLING AND EDGE CASES]
+        // Data Tables problems do not abort the read; the planner reports them only when the manifest adds tables.
+        PlcDbImage? dataTables = null;
+        var dataTablesProblem = CoreText.PlcDb_NoTable;
+        if (profile.HasDataTables)
+        {
+            ProjectDataTableRows.TryParse(ProjectDataTableRows.Read(connection), out dataTables, out _, out var problem);
+            dataTablesProblem = problem;
+        }
+
         return new ProjectSnapshot
         {
+            DataTables = dataTables,
+            DataTablesProblem = dataTables is null ? dataTablesProblem : null,
             HmiElements = hmiElements,
             HmiOperands = hmiOperands,
             HasFreeDluSlot = hasFreeDluSlot,

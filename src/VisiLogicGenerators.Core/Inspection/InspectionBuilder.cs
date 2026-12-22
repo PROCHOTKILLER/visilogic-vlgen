@@ -1,4 +1,5 @@
 using System.Globalization;
+using VisiLogicGenerators.Core.DataTables;
 using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
@@ -13,10 +14,6 @@ public sealed record InspectionResult(InspectionReport Report, IReadOnlyList<Too
 /// <summary>
 /// Pure logic aggregating a database snapshot into a report (without OleDb, testable).
 /// </summary>
-/// <remarks>
-/// [TODO]
-/// Data Tables tables in .vlp are not recognized; after identifying them add a dataTables section (for now visible only in the tables section).
-/// </remarks>
 public static class InspectionBuilder
 {
     /// <param name="subroutine">Optional function name limiting the <c>ladder</c> section (case-insensitive).</param>
@@ -56,9 +53,25 @@ public static class InspectionBuilder
             sections.HasFlag(InspectSections.Tables)
                 ? snapshot.Tables.OrderBy(t => t.Name, StringComparer.Ordinal).ToList()
                 : null,
-            sections.HasFlag(InspectSections.Ladder) ? BuildLadder(snapshot, subroutine, issues) : null);
+            sections.HasFlag(InspectSections.Ladder) ? BuildLadder(snapshot, subroutine, issues) : null)
+        {
+            DataTables = sections.HasFlag(InspectSections.Tables) ? BuildDataTables(snapshot) : null,
+        };
         return new InspectionResult(report, issues);
     }
+
+    private static List<DataTableInfo>? BuildDataTables(InspectionSnapshot snapshot) =>
+        snapshot.DataTables?.Select(table => new DataTableInfo(
+            table.TableId,
+            table.Name,
+            table.RowCount,
+            table.Columns.All(c => c.PartOfProject),
+            table.Columns.Select(c => new DataTableColumnInfo(
+                c.ColumnId,
+                c.Name,
+                DataTableTypes.FromFieldType(c.FieldType)?.ToString() ?? string.Create(CultureInfo.InvariantCulture, $"type {c.FieldType}"),
+                c.ElementCount,
+                c.ByteSize)).ToList())).ToList();
 
     /// <summary>Compact form of addresses: <c>0-3,7,10-12</c> (sorted, without duplicates; a run of two consecutive ones is also a range).</summary>
     public static string FormatRanges(IEnumerable<int> addresses)

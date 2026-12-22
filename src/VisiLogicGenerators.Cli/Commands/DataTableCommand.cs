@@ -37,6 +37,19 @@ internal static class DataTableCommand
         result.Summary["tableNames"] = tables.Select(t => t.Name).ToArray();
 
         // [INTENT AND RATIONALE]
+        // The XML is built before the dry-run exit so that column types the VisiLogic import rejects fail in both modes.
+        _ = DataTableXmlWriter.Build(tables);
+        if (DataTableXmlWriter.HasCellData(tables))
+        {
+            result.Issues.Add(new ToolIssue(ToolIssueSeverity.Warning, ToolIssueCodes.DataTableXmlNoData, CliText.DataTable_XmlNoData));
+        }
+
+        if (DataTableXmlWriter.HasNonAsciiNames(tables))
+        {
+            result.Issues.Add(new ToolIssue(ToolIssueSeverity.Warning, ToolIssueCodes.DataTableXmlNonAscii, CliText.DataTable_XmlNonAscii));
+        }
+
+        // [INTENT AND RATIONALE]
         // Dry-run validates and resolves the definition (JSON/CSV) without writing the XML file.
         if (context.DryRun)
         {

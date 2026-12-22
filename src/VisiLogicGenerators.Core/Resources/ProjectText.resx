@@ -51,6 +51,27 @@
   <data name="Writer_PlanHasErrors" xml:space="preserve">
     <value>A plan that contains errors cannot be written.</value>
   </data>
+  <data name="Writer_DataTableRowMissing" xml:space="preserve">
+    <value>PLC_DB_Blocks row {0} was not updated (exactly one row was expected).</value>
+  </data>
+  <data name="Planner_DataTablesUnreadable" xml:space="preserve">
+    <value>The Data Tables of the project cannot be read, so tables cannot be added: {0}</value>
+  </data>
+  <data name="Planner_DataTablesWritten" xml:space="preserve">
+    <value>Data Tables written into the project ({0}): {1}.</value>
+  </data>
+  <data name="Planner_DataTableNameExists" xml:space="preserve">
+    <value>Data Table '{0}' already exists in the project or in the manifest.</value>
+  </data>
+  <data name="Planner_DataTableUInt16" xml:space="preserve">
+    <value>Column '{0}': the project format has no UInt16 type; use Integer or UInt32.</value>
+  </data>
+  <data name="Planner_DataTableReadOnly" xml:space="preserve">
+    <value>VisiLogic keeps the read-only and part-of-project settings together; the value of 'partOfProject' was used.</value>
+  </data>
+  <data name="Planner_DataTableTimerValues" xml:space="preserve">
+    <value>Only the setpoint of Timer values is stored; check the values in VisiLogic.</value>
+  </data>
   <data name="Writer_RungNotEmpty" xml:space="preserve">
     <value>Rung {0} of function '{1}' has elements, but the plan assumed it was empty (the database state does not match the plan).</value>
   </data>

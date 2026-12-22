@@ -1,6 +1,7 @@
 using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.DataTables;
 using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
@@ -135,6 +136,12 @@ public sealed class ProjectVerifySnapshot
     /// <summary>Project fonts (<c>tblFonts</c>) for PRJ133 and PRJ134.</summary>
     public IReadOnlyList<VerifyFontRow> Fonts { get; init; } = [];
 
+    /// <summary>Data Tables rows of <c>PLC_DB_Blocks</c> for PRJ138; null when the schema has no such table.</summary>
+    public PlcDbImage? DataTables { get; init; }
+
+    /// <summary>Why the Data Tables rows could not be read (PRJ138).</summary>
+    public string? DataTablesProblem { get; init; }
+
     /// <summary>State of the ProjectTable 58 signature against the pattern; the signature values themselves are not kept.</summary>
     public ProjectSignatureState Signature { get; init; }
 
@@ -261,6 +268,7 @@ public static partial class ProjectVerifier
         CheckHmiOverlap(snapshot, report);
         CheckHmiMirrors(snapshot, report);
         CheckHmiDuplicateTouch(snapshot, report);
+        CheckDataTables(snapshot, report);
 
         CheckSignature(snapshot.Signature, report);
         ReportScope(snapshot.Scope, report);
@@ -653,10 +661,19 @@ public static partial class ProjectVerifier
             .GroupBy(id => ((id - 1) / 8) + 1)
             .ToDictionary(g => g.Key, g => g.Count());
 
+        PlcDbImage? dataTables = null;
+        string? dataTablesProblem = null;
+        if (profile.HasDataTables)
+        {
+            ProjectDataTableRows.TryParse(ProjectDataTableRows.Read(connection), out dataTables, out _, out dataTablesProblem);
+        }
+
         // [WARNINGS AND CONSEQUENCES]
         // The ProjectTable 58 and 121 values are neither stored nor printed: only the signature state goes into the snapshot.
         return new ProjectVerifySnapshot
         {
+            DataTables = dataTables,
+            DataTablesProblem = dataTablesProblem,
             Functions = profile.HasFunctionGuids
                 ? ProjectDb.Query(
                     connection,

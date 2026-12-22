@@ -1,6 +1,5 @@
 using System.Data.OleDb;
 using VisiLogicGenerators.Cli.Resources;
-using VisiLogicGenerators.Core.DataTables;
 using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
@@ -348,13 +347,6 @@ internal static class ProjectCommand
                 result.Outputs.Add(new ToolOutput(sidecar.Path, "vlx"));
             }
 
-            var tablesSidecar = sidecars.FirstOrDefault(s => s.Kind == "datatables");
-            if (tablesSidecar is not null)
-            {
-                DataTableXmlWriter.Save(tablesSidecar.Path, plan.DataTables);
-                result.Outputs.Add(new ToolOutput(tablesSidecar.Path, "datatables"));
-            }
-
             result.Messages.Add(Msg.Format(CliText.Project_Saved, Describe(plan), fullOutput));
 
             // [INTENT AND RATIONALE]
@@ -395,7 +387,7 @@ internal static class ProjectCommand
     }
 
     // [INTENT AND RATIONALE]
-    // Sidecar files (.vlx subroutines and Data Tables .xml) sit next to the result and use its name without the extension as a prefix.
+    // Sidecar files (.vlx subroutines) sit next to the result and use its name without the extension as a prefix.
     private static List<Sidecar> PlanSidecars(string fullOutput, ProjectPlan plan)
     {
         var directory = Path.GetDirectoryName(fullOutput) ?? ".";
@@ -414,11 +406,6 @@ internal static class ProjectCommand
             }
 
             result.Add(new Sidecar("vlx", i, Path.Combine(directory, $"{stem}.{candidate}.vlx")));
-        }
-
-        if (plan.DataTables.Count > 0)
-        {
-            result.Add(new Sidecar("datatables", 0, Path.Combine(directory, $"{stem}.datatables.xml")));
         }
 
         return result;

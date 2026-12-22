@@ -222,6 +222,57 @@
   <data name="DataTables_NoTableDefined" xml:space="preserve">
     <value>Es wurde keine Data-Tables-Tabelle definiert.</value>
   </data>
+  <data name="DataTables_ColumnBytes" xml:space="preserve">
+    <value>die Spalte belegt {0} Bytes, die Grenze ist {1}</value>
+  </data>
+  <data name="DataTables_FormatRange" xml:space="preserve">
+    <value>das Format {0} liegt außerhalb des Bereichs 0..{1}</value>
+  </data>
+  <data name="DataTables_NotTimer" xml:space="preserve">
+    <value>'{0}' ist kein Timer-Wert (Ganzzahl in Einheiten von 10 ms, hh:mm:ss oder hh:mm:ss.cc, höchstens 99:59:59.99)</value>
+  </data>
+  <data name="DataTables_XmlArrayColumn" xml:space="preserve">
+    <value>eine Array-Spalte kann nicht per XML übertragen werden (VisiLogic kann die Tabellen nach einem solchen Import nicht öffnen); Array-Spalten werden vom Befehl project geschrieben</value>
+  </data>
+  <data name="DataTables_XmlUnsupportedType" xml:space="preserve">
+    <value>der XML-Import von VisiLogic akzeptiert den Spaltentyp {0} nicht; Float- und Timer-Spalten werden vom Befehl project geschrieben</value>
+  </data>
+  <data name="PlcDb_Compressed" xml:space="preserve">
+    <value>Der Data-Tables-Block ist kein gültiger komprimierter Block.</value>
+  </data>
+  <data name="PlcDb_TooLarge" xml:space="preserve">
+    <value>Der dekomprimierte Data-Tables-Block ist größer als {0} Bytes.</value>
+  </data>
+  <data name="PlcDb_Header" xml:space="preserve">
+    <value>Der Kopf des Data-Tables-Blocks ist ungültig.</value>
+  </data>
+  <data name="PlcDb_TableRecord" xml:space="preserve">
+    <value>Der Datensatz der Tabelle {0} im Data-Tables-Block ist ungültig.</value>
+  </data>
+  <data name="PlcDb_Length" xml:space="preserve">
+    <value>Die Länge des Data-Tables-Blocks passt nicht zu seinem Kopf.</value>
+  </data>
+  <data name="PlcDb_Texts" xml:space="preserve">
+    <value>Die Texte des Data-Tables-Blocks passen nicht zu den Tabellendatensätzen.</value>
+  </data>
+  <data name="PlcDb_CrcMismatch" xml:space="preserve">
+    <value>Die CRC des Data-Tables-Blocks stimmt nicht.</value>
+  </data>
+  <data name="PlcDb_CellsMismatch" xml:space="preserve">
+    <value>Die Größe der Zelldaten der Data Tables passt nicht zu den Tabellendefinitionen.</value>
+  </data>
+  <data name="PlcDb_Limit" xml:space="preserve">
+    <value>Eine Grenze des Data-Tables-Formats ist überschritten: {0} (Maximum {1}).</value>
+  </data>
+  <data name="PlcDb_TextNotEncodable" xml:space="preserve">
+    <value>Der Text '{0}' kann in der Textkodierung des vorhandenen Data-Tables-Blocks nicht gespeichert werden.</value>
+  </data>
+  <data name="PlcDb_NoTable" xml:space="preserve">
+    <value>Die Projektdatenbank hat keine Tabelle PLC_DB_Blocks mit den erwarteten Spalten.</value>
+  </data>
+  <data name="PlcDb_Rows" xml:space="preserve">
+    <value>PLC_DB_Blocks muss 4 Zeilen mit den Schlüsseln 1..4 haben (gefundene Zeilen: {0}).</value>
+  </data>
   <data name="Subroutines_NoRungs" xml:space="preserve">
     <value>keine Strompfade (erwartet wird ein nicht leeres Array 'rungs')</value>
   </data>
@@ -865,10 +916,10 @@
     <value>Ungültiges XML: {0}</value>
   </data>
   <data name="Verification_DtRootElement" xml:space="preserve">
-    <value>Das Wurzelelement muss &lt;DataTables&gt; sein.</value>
+    <value>Das Wurzelelement muss &lt;PLC_DB&gt; sein. Dateien im alten Format &lt;DataTables&gt; müssen mit dem Befehl datatable neu erzeugt werden.</value>
   </data>
   <data name="Verification_DtNoTables" xml:space="preserve">
-    <value>Es gibt keine &lt;DataTable&gt;-Elemente.</value>
+    <value>Es gibt keine &lt;Table&gt;-Elemente.</value>
   </data>
   <data name="Verification_DtTablePlace" xml:space="preserve">
     <value>Tabelle {0}</value>
@@ -883,7 +934,7 @@
     <value>Der Tabellenname '{0}' kommt mehrfach vor.</value>
   </data>
   <data name="Verification_DtNumOfRows" xml:space="preserve">
-    <value>NumOfRows muss eine positive Zahl sein.</value>
+    <value>RowsCount muss eine positive Zahl sein.</value>
   </data>
   <data name="Verification_DtNoColumns" xml:space="preserve">
     <value>Die Tabelle hat keine Spalten.</value>
@@ -895,19 +946,25 @@
     <value>Die Spaltenbeschreibung fehlt.</value>
   </data>
   <data name="Verification_DtBadTypeOrSize" xml:space="preserve">
-    <value>DataType (1..9) oder Size (&gt;= 1) ist ungültig.</value>
+    <value>FieldType (1..6) ist ungültig, oder Size und ElementsCount passen nicht zum Typ.</value>
   </data>
-  <data name="Verification_DtCellsDataEmpty" xml:space="preserve">
-    <value>CellsData ist leer.</value>
+  <data name="Verification_DtFieldsCount" xml:space="preserve">
+    <value>FieldsCount weicht von der Anzahl der Spalten ({0}) ab.</value>
   </data>
-  <data name="Verification_DtCellsDataNotBase64" xml:space="preserve">
-    <value>CellsData ist kein gültiges Base64.</value>
+  <data name="Verification_DtArrayColumn" xml:space="preserve">
+    <value>Array-Spalte mit {0} Elementen: VisiLogic kann die Tabellen nach dem XML-Import nicht öffnen.</value>
   </data>
-  <data name="Verification_DtCellsDataSize" xml:space="preserve">
-    <value>CellsData hat {0} B, erwartet {1} B (Zeilen x Zeilenbreite).</value>
+  <data name="Verification_PlcDbUnreadable" xml:space="preserve">
+    <value>Der Data-Tables-Block kann nicht gelesen werden: {0}</value>
   </data>
-  <data name="Verification_DtRowCount" xml:space="preserve">
-    <value>Die Anzahl der &lt;Row&gt; ({0}) weicht von NumOfRows ({1}) ab.</value>
+  <data name="Verification_PlcDbCrcField" xml:space="preserve">
+    <value>Die im Data-Tables-Block gespeicherte CRC passt nicht zu seinem Inhalt.</value>
+  </data>
+  <data name="Verification_PlcDbCrcColumn" xml:space="preserve">
+    <value>Die Spalte DB_Block_CRC passt nicht zum Inhalt des Data-Tables-Blocks.</value>
+  </data>
+  <data name="Verification_PlcDbCells" xml:space="preserve">
+    <value>Die Zeile {0} von PLC_DB_Blocks enthält {1} Bytes Zelldaten, die Tabellendefinitionen verlangen {2}.</value>
   </data>
   <data name="Verification_JunctionSegmentEnd" xml:space="preserve">
     <value>Segment 101 in Spalte {0}: Das Ende in Zeile {1} berührt weder das Ende einer Linie 100 noch den Rand eines Elements</value>
