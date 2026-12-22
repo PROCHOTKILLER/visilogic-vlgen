@@ -129,10 +129,20 @@ jobs:
           Invoke-VlgenCase 'hardware-v350' 0 @('project', '--new', 'V350-35-R34', '--io', 'V350-35-RA22', '--manifest', 'examples/project-new-hardware.json', '--output', $hw, '--sign', 'none')
           Invoke-VlgenCase 'hardware-v350-verify' 0 @('verify', 'project', '--file', $hw) @('PRJ100')
 
-          # Negative case: HMI screens and trends are not supported in the Compact family, nothing may be written.
+          # Screens of the monochrome panels: Compact (V130) and legacy (V280 with buttons).
+          $mono130 = Join-Path $out 'mono_V130.vlp'
+          Invoke-VlgenCase 'mono-v130' 0 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/manifest-ekran-v130.json', '--output', $mono130, '--sign', 'none')
+          Invoke-VlgenCase 'mono-v130-verify' 0 @('verify', 'project', '--file', $mono130) @('PRJ100')
+          $mono280 = Join-Path $out 'mono_V280.vlp'
+          Invoke-VlgenCase 'mono-v280' 0 @('project', '--new', 'V280-18-B20', '--manifest', 'examples/manifest-ekran-v280.json', '--output', $mono280, '--sign', 'none')
+          Invoke-VlgenCase 'mono-v280-verify' 0 @('verify', 'project', '--file', $mono280) @('PRJ100')
+
+          # Negative cases, nothing may be written: color screens (320x240) do not fit the V130 panel, and editing
+          # existing screens is not supported in the Compact family.
           $neg = Join-Path $out 'neg_V130.vlp'
-          Invoke-VlgenCase 'negative-v130-hmi' 3 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/demo-zbiornik/manifest-320x240.json', '--output', $neg, '--dry-run') @('PRJ042')
-          if (Test-Path $neg) { $script:failures.Add('negative-v130-hmi: output file was written') }
+          Invoke-VlgenCase 'negative-v130-hmi' 3 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/demo-zbiornik/manifest-320x240.json', '--output', $neg, '--dry-run') @('INPUT_INVALID')
+          Invoke-VlgenCase 'negative-v130-edit' 3 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/project-hmi-edit.json', '--output', $neg, '--dry-run') @('PRJ042')
+          if (Test-Path $neg) { $script:failures.Add('negative-v130: output file was written') }
 
           # Interface language: --lang selects the language of texts (satellite resource assemblies must travel in the single-file
           # package), the JSON envelope reports it in "language", and an unsupported value is a usage error (exit code 1).
@@ -198,5 +208,5 @@ jobs:
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ""
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Commit: ``$env:GITHUB_SHA``"
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Build: [Run $env:GITHUB_RUN_NUMBER](https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID)"
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Practical tests: project --new (V350, V130, V280, hardware), verify, inspect and a negative PRJ042 case on Jet 4.0, unsigned"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Practical tests: project --new (V350, V130, V280, hardware), monochrome screens, verify, inspect and negative cases on Jet 4.0, unsigned"
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Not covered here: VisiLogic Build All and COM signing (require a Windows self-hosted runner with VisiLogic)"
