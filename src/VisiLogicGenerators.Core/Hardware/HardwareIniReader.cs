@@ -1,17 +1,19 @@
 using System.Globalization;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Hardware;
 
-/// <summary>Problem zgłoszony przez parser albo katalog sprzętu: waga, stały kod HWCnnn, komunikat i plik źródłowy.</summary>
+/// <summary>Problem reported by the hardware parser or catalog: severity, stable HWCnnn code, message and source file.</summary>
 public sealed record HardwareProblem(ToolIssueSeverity Severity, string Code, string Message, string? File = null);
 
-/// <summary>Wynik parsowania jednego pliku ini: element (null, gdy nie da się go zbudować) i zgłoszone problemy.</summary>
+/// <summary>Result of parsing one ini file: the element (null when it cannot be built) and the reported problems.</summary>
 public sealed record HardwareParseResult(HardwareElement? Element, IReadOnlyList<HardwareProblem> Problems);
 
 /// <summary>
-/// Parser pliku <c>HW Cfg\*.ini</c> z VisiLogic (sekcje <c>Details of Element</c>, <c>Details of Memory Linked IO n</c>,
-/// <c>Details of Operand n k</c>). Działa na tekście, więc testy podają go bez plików.
+/// Parser of a VisiLogic <c>HW Cfg\*.ini</c> file (sections <c>Details of Element</c>, <c>Details of Memory Linked IO n</c>,
+/// <c>Details of Operand n k</c>). It works on text, so tests pass it without files.
 /// </summary>
 public static class HardwareIniReader
 {
@@ -19,16 +21,16 @@ public static class HardwareIniReader
     private const string MemoryLinkedPrefix = "Details of Memory Linked IO";
     private const string OperandPrefix = "Details of Operand";
 
-    /// <summary>Parsuje tekst ini (ASCII; plik czytaj jako <c>Encoding.Latin1</c>).</summary>
-    /// <param name="text">Zawartość pliku.</param>
-    /// <param name="sourceName">Nazwa źródła (zwykle nazwa pliku), zapisywana w elemencie i w problemach.</param>
+    /// <summary>Parses ini text (ASCII; read the file as <c>Encoding.Latin1</c>).</summary>
+    /// <param name="text">File content.</param>
+    /// <param name="sourceName">Source name (usually the file name), stored in the element and in problems.</param>
     /// <remarks>
-    /// [INTENCJA I POWÓD DZIAŁANIA]
-    /// Sekcje mogą być wcięte tabulatorami, linie zaczynające się od <c>;</c> są komentarzami, a klucze nie rozróżniają wielkości liter.
-    /// Liczba sekcji operandów może być mniejsza niż <c>OperandsCount</c> (np. wyjścia analogowe), więc to nie jest błąd.
-    /// [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    /// Nagłówek bez zamykającego <c>]</c> (w plikach V130-33-TR20 i V350-35-TR20 dostawcy) jest przyjmowany z informacją (Info),
-    /// bo pominięcie go dopisałoby klucze następnej sekcji do poprzedniej. Nieparsowalna liczba daje problem i wartość 0.
+    /// [INTENT AND RATIONALE]
+    /// Sections may be indented with tabs, lines starting with <c>;</c> are comments, and keys are not case sensitive.
+    /// The number of operand sections may be lower than <c>OperandsCount</c> (e.g. analog outputs), so this is not an error.
+    /// [ERROR HANDLING AND EDGE CASES]
+    /// A header without the closing <c>]</c> (in the vendor files V130-33-TR20 and V350-35-TR20) is accepted with an Info entry,
+    /// because skipping it would add the keys of the next section to the previous one. An unparsable number gives a problem and value 0.
     /// </remarks>
     public static HardwareParseResult Parse(string text, string sourceName)
     {
@@ -56,13 +58,13 @@ public static class HardwareIniReader
             var separator = line.IndexOf('=');
             if (separator <= 0)
             {
-                context.Warn($"linia {lineNumber}: oczekiwano 'klucz=wartość', pominięto '{line}'");
+                context.Warn(Msg.Format(CoreText.Hardware_LineNotKeyValue, lineNumber, line));
                 continue;
             }
 
             if (current is null)
             {
-                context.Warn($"linia {lineNumber}: wartość poza sekcją, pominięto '{line}'");
+                context.Warn(Msg.Format(CoreText.Hardware_LineOutsideSection, lineNumber, line));
                 continue;
             }
 
@@ -72,7 +74,7 @@ public static class HardwareIniReader
         return Build(context);
     }
 
-    /// <summary>Rodzaj elementu dla surowego <c>GeneralType</c>.</summary>
+    /// <summary>Element kind for a raw <c>GeneralType</c>.</summary>
     public static HardwareElementKind ElementKindOf(int generalType) => generalType switch
     {
         1 => HardwareElementKind.Unit,
@@ -83,7 +85,7 @@ public static class HardwareIniReader
         _ => HardwareElementKind.Unknown,
     };
 
-    /// <summary>Rodzaj Memory Linked IO dla surowego <c>GeneralType</c> (znaczenia 6, 9 i 11 wstępne).</summary>
+    /// <summary>Memory Linked IO kind for a raw <c>GeneralType</c> (the meanings of 6, 9 and 11 are preliminary).</summary>
     public static HardwareIoKind IoKindOf(int generalType) => generalType switch
     {
         3 => HardwareIoKind.AnalogInput,
@@ -106,7 +108,7 @@ public static class HardwareIniReader
         }
         else
         {
-            context.Note($"linia {lineNumber}: nagłówek sekcji bez zamykającego ']' ('{line}'), przyjęto '{inner.Trim()}'");
+            context.Note(Msg.Format(CoreText.Hardware_SectionUnclosed, lineNumber, line, inner.Trim()));
         }
 
         inner = inner.Trim();
@@ -131,11 +133,11 @@ public static class HardwareIniReader
             return section.Values;
         }
 
-        context.Warn($"linia {lineNumber}: nieznana sekcja '{inner}', jej wartości pominięto");
+        context.Warn(Msg.Format(CoreText.Hardware_SectionUnknown, lineNumber, inner));
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>Liczby z nazwy sekcji po prefiksie albo null, gdy nazwa nie pasuje do wzorca.</summary>
+    /// <summary>Numbers from the section name after the prefix, or null when the name does not match the pattern.</summary>
     private static int[]? ParseIndices(string name, string prefix, int count)
     {
         if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
@@ -167,16 +169,16 @@ public static class HardwareIniReader
         var model = ReadText(values, "ElementModel");
         if (model.Length == 0)
         {
-            context.Warn("brak klucza ElementModel w sekcji 'Details of Element'; plik pominięto");
+            context.Warn(CoreText.Hardware_ModelKeyMissing);
             return new HardwareParseResult(null, context.Problems);
         }
 
         if (!values.ContainsKey("GeneralType"))
         {
-            context.Warn($"element {model}: brak klucza GeneralType, rodzaj nieznany");
+            context.Warn(Msg.Format(CoreText.Hardware_GeneralTypeMissing, model));
         }
 
-        var elementContext = $"element {model}";
+        var elementContext = Msg.Format(CoreText.Hardware_ElementContext, model);
         var generalType = ReadInt(values, "GeneralType", elementContext, context);
         var memoryLinked = BuildMemoryLinked(context);
 
@@ -237,7 +239,7 @@ public static class HardwareIniReader
 
         foreach (var orphan in context.Operands.Where(o => !knownIndices.Contains(o.Index)))
         {
-            context.Warn($"sekcja operandu {orphan.Index} {orphan.Slot} nie ma odpowiadającej sekcji Memory Linked IO {orphan.Index}");
+            context.Warn(Msg.Format(CoreText.Hardware_OrphanOperandSection, orphan.Index, orphan.Slot));
         }
 
         return [.. result];
@@ -268,7 +270,7 @@ public static class HardwareIniReader
             return number;
         }
 
-        context.Warn($"{where}: wartość '{text}' klucza {key} nie jest liczbą całkowitą, przyjęto 0");
+        context.Warn(Msg.Format(CoreText.Hardware_ValueNotInteger, where, text, key));
         return 0;
     }
 
@@ -288,14 +290,14 @@ public static class HardwareIniReader
             }
             else
             {
-                context.Warn($"{where}: element '{part}' listy {key} nie jest liczbą całkowitą, pominięto");
+                context.Warn(Msg.Format(CoreText.Hardware_ListItemNotInteger, where, part, key));
             }
         }
 
         return [.. numbers];
     }
 
-    /// <summary>Sekcja Memory Linked IO (Slot = 0) albo operandu (Index = n, Slot = k) z surowymi wartościami kluczy.</summary>
+    /// <summary>Memory Linked IO section (Slot = 0) or operand section (Index = n, Slot = k) with raw key values.</summary>
     private sealed class SectionData(int index, int slot)
     {
         public int Index { get; } = index;
@@ -320,9 +322,9 @@ public static class HardwareIniReader
         public void Warn(string message) =>
             Problems.Add(new HardwareProblem(ToolIssueSeverity.Warning, HardwareIssueCodes.FileUnreadable, message, SourceName));
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Odstępstwo naprawione przez parser bez utraty danych (np. brak ']' w nagłówku) jest informacją, nie ostrzeżeniem,
-        // żeby znane usterki plików dostawcy nie dawały ostrzeżeń w każdym wywołaniu capabilities i hardware.
+        // [INTENT AND RATIONALE]
+        // A deviation that the parser repairs without data loss (e.g. a missing ']' in a header) is information, not a warning,
+        // so that known defects of vendor files do not produce warnings on every capabilities and hardware call.
         public void Note(string message) =>
             Problems.Add(new HardwareProblem(ToolIssueSeverity.Info, HardwareIssueCodes.FileUnreadable, message, SourceName));
     }

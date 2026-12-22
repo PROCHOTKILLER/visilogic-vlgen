@@ -78,8 +78,8 @@ public sealed class InputSafetyTests : IDisposable
     [Fact]
     public void Create_IgnoresPreplantedPredictableTemporaryName()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Katalog o dawnej, przewidywalnej nazwie "<cel>.tmp" blokowałby zapis; losowa nazwa go omija i go nie rusza.
+        // [INTENT AND RATIONALE]
+        // A directory with the former predictable name "<target>.tmp" would block the write; a random name avoids it and leaves it untouched.
         var database = WriteFile("baza.udb", 128);
         var output = Path.Combine(_directory, "wynik.vlp");
         Directory.CreateDirectory(output + ".tmp");
@@ -171,9 +171,9 @@ public sealed class InputSafetyTests : IDisposable
 
         var ex = Assert.Throws<DefinitionException>(() => ProjectManifest.Parse(json).Resolve(_directory));
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Odrzucony jedyny podprogram zostawia manifest bez sekcji, więc obok błędu ścieżki pojawia się też "pusty manifest".
-        var issue = Assert.Single(ex.Issues, i => i.Location == "subroutines, pozycja 1, file");
+        // [ERROR HANDLING AND EDGE CASES]
+        // Rejecting the only subroutine leaves the manifest without sections, so "empty manifest" appears next to the path error.
+        var issue = Assert.Single(ex.Issues, i => i.Location == "subroutines, entry 1, file");
         Assert.Contains("UNC", issue.Message, StringComparison.Ordinal);
         Assert.Contains(ex.Issues, i => i.Location == "manifest");
     }

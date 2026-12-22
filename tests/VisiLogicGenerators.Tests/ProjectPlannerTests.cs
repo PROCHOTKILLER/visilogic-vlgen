@@ -1,3 +1,4 @@
+using VisiLogicGenerators.Core.DataTables;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Projects;
 using VisiLogicGenerators.Core.Reporting;
@@ -12,8 +13,13 @@ public sealed class ProjectPlannerTests
                     "output":{"type":"coil","kind":"direct","operand":"MB 22"}}]}}]}
         """;
 
-    private static ProjectSnapshot Snapshot(HashSet<(int Type, int Address)>? written = null) => new()
+    private static ProjectSnapshot Snapshot(HashSet<(int Type, int Address)>? written = null) =>
+        Snapshot(written, PlcDbImage.Empty, null);
+
+    private static ProjectSnapshot Snapshot(HashSet<(int Type, int Address)>? written, PlcDbImage? dataTables, string? problem) => new()
     {
+        DataTables = dataTables,
+        DataTablesProblem = problem,
         WrittenOperands = written ?? [],
         MaxStripId = 100,
         MaxElementId = 500,
@@ -259,7 +265,54 @@ public sealed class ProjectPlannerTests
             new ProjectPlanOptions(CanCreateFunctions: false, IsTemplateMode: false));
 
         Assert.Equal(1, plan.Stats.DataTables);
-        Assert.DoesNotContain(plan.Issues, i => i.Severity == ToolIssueSeverity.Error && i.Code == ProjectIssueCodes.DataTablesExported);
+        Assert.False(Has(plan, ProjectIssueCodes.DataTablesNotWritable));
+        Assert.False(Has(plan, ProjectIssueCodes.DataTableNameExists));
+        var written = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.DataTablesWritten);
+        Assert.Equal(ToolIssueSeverity.Info, written.Severity);
+        Assert.NotNull(plan.DataTablesImage);
+    }
+
+    private static string DataTableManifest(string name, string type, string extra = "", string cell = "1") =>
+        $$"""
+        {"dataTables":{"definition":{"tables":[{"name":"{{name}}","rows":1,{{extra}}
+          "columns":[{"name":"C","type":"{{type}}"}],"data":[[{{cell}}]] } ] } } }
+        """;
+
+    [Fact]
+    public void Plan_DataTableNameTaken_IsError()
+    {
+        var first = ProjectPlanner.Plan(Manifest(DataTableManifest("Recipes", "Integer")), Snapshot());
+        var snapshot = Snapshot(null, first.DataTablesImage, null);
+
+        var plan = ProjectPlanner.Plan(Manifest(DataTableManifest("RECIPES", "Integer")), snapshot);
+
+        Assert.True(Has(plan, ProjectIssueCodes.DataTableNameExists));
+        Assert.Null(plan.DataTablesImage);
+    }
+
+    [Fact]
+    public void Plan_DataTablesUnreadableOrUInt16_IsError()
+    {
+        var unreadable = ProjectPlanner.Plan(
+            Manifest(DataTableManifest("T", "Integer")),
+            Snapshot(null, null, "damaged"));
+        var unsigned = ProjectPlanner.Plan(Manifest(DataTableManifest("T", "UInt16")), Snapshot());
+
+        Assert.True(Has(unreadable, ProjectIssueCodes.DataTablesNotWritable));
+        Assert.True(Has(unsigned, ProjectIssueCodes.DataTablesNotWritable));
+        Assert.Null(unsigned.DataTablesImage);
+    }
+
+    [Theory]
+    [InlineData("Integer", "\"readOnly\":true,", "1")]
+    [InlineData("Timer", "", "500")]
+    public void Plan_DataTableSettings_ReportWarning(string type, string extra, string cell)
+    {
+        var plan = ProjectPlanner.Plan(Manifest(DataTableManifest("T", type, extra, cell)), Snapshot());
+
+        Assert.False(plan.HasErrors);
+        var issue = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.DataTableSettingAdjusted);
+        Assert.Equal(ToolIssueSeverity.Warning, issue.Severity);
     }
 
     [Fact]
@@ -293,7 +346,7 @@ public sealed class ProjectPlannerTests
         {"append":[{"subroutine":"! Main Routine","rungs":[{"elements":[{"type":"contact","kind":"no","operand":"MB 1"}],"output":{"type":"coil","kind":"direct","operand":"MB 2"}}]}]}
         """;
 
-    // Każdy skok ma na swoim ekranie przycisk z tym samym bitem MB (wymóg HmiPlanner.Validate).
+    // Every jump has a button with the same MB bit on its screen (required by HmiPlanner.Validate).
     private const string TwoDisplays = """
         {"displays":{"definition":{"displays":[
           {"name":"S1","startup":true,"elements":[
@@ -307,7 +360,7 @@ public sealed class ProjectPlannerTests
            "jumps":[{"touch":42,"target":1}]}]}}}
         """;
 
-    // Szablon: strona startowa (Id 1, Guid 2) i ! Main Routine z pustymi szczeblami 11, 12, szczeblem z elementem 13 i Return Strip 14.
+    // Template: startup page (Id 1, Guid 2) and ! Main Routine with empty rungs 11, 12, a rung with element 13 and Return Strip 14.
     private static ProjectSnapshot TemplateSnapshot(int startupElements = 0, IReadOnlyList<SnapshotStrip>? strips = null, int mainType = 2) => new()
     {
         MaxStripId = 100,
@@ -429,7 +482,7 @@ public sealed class ProjectPlannerTests
         Assert.Equal(2, plan.EmptyRungsRemoved);
         var info = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.EmptyRungsRemoved);
         Assert.Equal(ToolIssueSeverity.Info, info.Severity);
-        Assert.Contains("2 pustych szczebli", info.Message);
+        Assert.Contains("2 empty template rungs", info.Message);
     }
 
     [Fact]

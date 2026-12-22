@@ -4,8 +4,8 @@ namespace VisiLogicGenerators.Tests;
 
 public sealed class ProjectSignerTests
 {
-    // Fikcyjne znaczniki czasu i CRC (nie pochodzą z żadnego projektu);
-    // wzór: DD | MM*1e8+YY*1e6+HMS+CRC (10 cyfr, zera wiodące) | DD-1 | MM+84 | 16 | HMS+282606.
+    // Fictitious timestamps and CRC (not taken from any project);
+    // formula: DD | MM*1e8+YY*1e6+HMS+CRC (10 digits, leading zeros) | DD-1 | MM+84 | 16 | HMS+282606.
     private const string TwoDigitDay = "17_12_26_09_30_15";
     private const string SingleDigitDay = "07_12_26_09_30_15";
     private const long Crc = 123456;
@@ -37,9 +37,9 @@ public sealed class ProjectSignerTests
         Assert.Equal("7052621647168916375621", signature);
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // COM VisiLogic zwraca CRC 32-bitowe ze znakiem; przy ujemnym CRC część środkowa ma 9 cyfr i VisiLogic dopełnia ją zerem
-    // (stan potwierdzony na projektach rodziny V zapisanych przez VisiLogic), więc podpis ma tę samą długość co przy CRC dodatnim.
+    // [INTENT AND RATIONALE]
+    // VisiLogic COM returns a signed 32-bit CRC; with a negative CRC the middle part has 9 digits and VisiLogic pads it with a zero
+    // (confirmed on V family projects saved by VisiLogic), so the signature has the same length as with a positive CRC.
     [Fact]
     public void TryBuild_NegativeCrc_PadsMiddleWithLeadingZero()
     {
@@ -114,9 +114,9 @@ public sealed class ProjectSignerTests
         Assert.Equal(ProjectSignatureState.BadTimestamp, ProjectSignature.Check("07.12.26", SingleDigitDaySignature, Crc));
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Przesunięcie części środkowej o złą pozycję (cięcie 22-znakowego podpisu jak 24-znakowego) zachowuje strukturę wzoru:
-    // bez CRC (bez COM) wygląda poprawnie, wykrywa je dopiero porównanie z CRC tabeli funkcji (z COM).
+    // [WARNINGS AND CONSEQUENCES]
+    // Shifting the middle part to a wrong position (cutting a 22-character signature like a 24-character one) keeps the formula structure:
+    // without CRC (no COM) it looks valid; only comparison with the function table CRC (with COM) detects it.
     [Fact]
     public void Check_MisalignedMiddleShift_DetectedOnlyWithCrc()
     {

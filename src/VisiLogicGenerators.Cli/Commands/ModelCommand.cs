@@ -1,5 +1,6 @@
 using System.Data.OleDb;
 using System.Globalization;
+using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Projects.Scaffold;
 using VisiLogicGenerators.Core.Reporting;
@@ -7,8 +8,8 @@ using VisiLogicGenerators.Core.Reporting;
 namespace VisiLogicGenerators.Cli.Commands;
 
 /// <summary>
-/// <c>vlgen model import --file &lt;pusty.vlp|.udb&gt; [--output &lt;katalog&gt;] [--id &lt;Id&gt;] [--force]</c>
-/// oraz <c>vlgen model list</c>.
+/// <c>vlgen model import --file &lt;empty.vlp|.udb&gt; [--output &lt;directory&gt;] [--id &lt;Id&gt;] [--force]</c>
+/// and <c>vlgen model list</c>.
 /// </summary>
 internal static class ModelCommand
 {
@@ -19,7 +20,7 @@ internal static class ModelCommand
         ArgumentNullException.ThrowIfNull(context);
         if (args.Length == 0)
         {
-            throw new UsageException("Podaj podpolecenie: import albo list.");
+            throw new UsageException(CliText.Model_SubcommandRequired);
         }
 
         var rest = args[1..];
@@ -27,7 +28,7 @@ internal static class ModelCommand
         {
             "import" => Import(rest, context),
             "list" => List(rest, context),
-            var other => throw new UsageException($"Nieznane podpolecenie 'model {other}' (dozwolone: import, list)."),
+            var other => throw new UsageException(Msg.Format(CliText.Model_SubcommandUnknown, other)),
         };
     }
 
@@ -47,7 +48,7 @@ internal static class ModelCommand
         {
             throw new CommandFailedException(
                 ModelIssueCodes.PackExists,
-                $"Paczka modelu już istnieje: {packPath}. Użyj --force, aby ją zastąpić.",
+                Msg.Format(CliText.Model_PackExists, packPath),
                 ExitCodes.Error);
         }
 
@@ -55,9 +56,9 @@ internal static class ModelCommand
         ModelPackSerializer.Save(pack, packPath);
         result.Outputs.Add(new ToolOutput(packPath, "vlmodel"));
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Samosprawdzenie: paczka jest wczytana z dysku, z niej budowana jest baza, ta baza importowana ponownie
-        // i porównana z paczką. Wykrywa utratę danych lub schematu w obu kierunkach, zanim paczka posłuży do project --new.
+        // [INTENT AND RATIONALE]
+        // Self-check: the pack is loaded from disk, a database is built from it, that database is imported again
+        // and compared with the pack. It detects loss of data or schema in both directions before the pack is used by project --new.
         var saved = ModelPackSerializer.Load(packPath);
         List<string> differences;
         try
@@ -66,8 +67,8 @@ internal static class ModelCommand
         }
         catch
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Nieudana budowa lub ponowny import w samosprawdzeniu też unieważnia paczkę; pierwotny błąd idzie dalej.
+            // [ERROR HANDLING AND EDGE CASES]
+            // A failed build or re-import in the self-check also invalidates the pack; the original error propagates.
             File.Move(packPath, packPath + ".rejected", overwrite: true);
             throw;
         }
@@ -92,7 +93,7 @@ internal static class ModelCommand
             result.Issues.Add(new ToolIssue(
                 ToolIssueSeverity.Warning,
                 ModelIssueCodes.ManifestUnsupported,
-                $"Schemat modelu nie spełnia wymagań zapisu manifestu; brakuje: {string.Join(", ", info.MissingForManifest)}.",
+                Msg.Format(CliText.Model_ManifestUnsupported, string.Join(", ", info.MissingForManifest)),
                 packPath));
         }
 
@@ -103,19 +104,19 @@ internal static class ModelCommand
 
         if (differences.Count > 0)
         {
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Paczka z różnicami nie może zostać w katalogu modeli pod właściwą nazwą, bo project --new by jej użył.
-            // Zmiana rozszerzenia na .rejected wyłącza ją z katalogu, a plik zostaje do analizy.
+            // [WARNINGS AND CONSEQUENCES]
+            // A pack with differences must not stay in the model directory under its proper name, because project --new would use it.
+            // Changing the extension to .rejected removes it from the catalog, and the file stays for analysis.
             var rejectedPath = packPath + ".rejected";
             File.Move(packPath, rejectedPath, overwrite: true);
             result.Outputs.Clear();
             result.Outputs.Add(new ToolOutput(rejectedPath, "vlmodel-rejected"));
             result.ExitCode = ExitCodes.Error;
-            result.Messages.Add($"Samosprawdzenie wykryło różnice ({differences.Count}); paczkę odrzucono: {rejectedPath}");
+            result.Messages.Add(Msg.Format(CliText.Model_SelfCheckRejected, differences.Count, rejectedPath));
         }
         else
         {
-            result.Messages.Add($"Zapisano paczkę modelu '{info.Id}' ({info.Bytes} B): {packPath}");
+            result.Messages.Add(Msg.Format(CliText.Model_Saved, info.Id, info.Bytes, packPath));
         }
 
         return result;
@@ -150,7 +151,7 @@ internal static class ModelCommand
         var options = CliOptions.Parse(args);
         if (options.Positional.Count != 0)
         {
-            throw new UsageException("Polecenie 'model list' nie przyjmuje argumentów pozycyjnych.");
+            throw new UsageException(CliText.Model_ListNoPositional);
         }
 
         var catalog = new ModelPackCatalog(context.ModelsDirectory);
@@ -177,19 +178,26 @@ internal static class ModelCommand
 
         result.Messages.Add(
             listing.Packs.Count == 0
-                ? $"Brak paczek modeli w {catalog.Directory}. Zaimportuj pusty projekt: vlgen model import --file <pusty.vlp>."
-                : $"Paczki modeli w {catalog.Directory}: {listing.Packs.Count}");
+                ? Msg.Format(CliText.Model_ListEmpty, catalog.Directory)
+                : Msg.Format(CliText.Model_ListHeader, catalog.Directory, listing.Packs.Count));
         foreach (var pack in listing.Packs)
         {
             result.Messages.Add(
-                $"{pack.Id}  cpu={pack.Cpu ?? "-"}  io={pack.Io ?? "-"}  ekran {ScreenOf(pack)?.ToString() ?? "-"}  wersja bazy={pack.DatabaseVersion?.ToString(CultureInfo.InvariantCulture) ?? "-"}  manifest={(pack.ManifestSupported ? "tak" : "nie")}");
+                Msg.Format(
+                    CliText.Model_ListRow,
+                    pack.Id,
+                    pack.Cpu ?? "-",
+                    pack.Io ?? "-",
+                    ScreenOf(pack)?.ToString() ?? "-",
+                    pack.DatabaseVersion?.ToString(CultureInfo.InvariantCulture) ?? "-",
+                    pack.ManifestSupported ? CliText.Common_Yes : CliText.Common_No));
         }
 
         return result;
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Rozdzielczość wynika z modelu jednostki; gdy paczka nie ma Cpu (sama konfiguracja I/O), używana jest nazwa PlcModel.
+    // [INTENT AND RATIONALE]
+    // The resolution follows from the unit model; when the pack has no Cpu (an I/O configuration only), the PlcModel name is used.
     private static HmiScreen? ScreenOf(ModelPackInfo info) =>
         HmiScreen.ForModel(string.IsNullOrWhiteSpace(info.Cpu) ? info.PlcModel : info.Cpu);
 }

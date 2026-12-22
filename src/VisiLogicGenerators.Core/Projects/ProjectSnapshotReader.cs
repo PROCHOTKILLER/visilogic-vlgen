@@ -1,15 +1,60 @@
 using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.DataTables;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Wspólne, wyłącznie odczytowe pomocniki dostępu do bazy Jet projektu (czytnik snapshotu i weryfikator).</summary>
+/// <summary>A row of <c>PLC_DB_Blocks</c>.</summary>
+internal sealed record PlcDbRow(int Key, byte[] Block, int Crc, byte[] Layout);
+
+/// <summary>Reads the Data Tables rows (shared by the snapshot reader, the verifier and the inspection).</summary>
+internal static class ProjectDataTableRows
+{
+    private const int RowCount = 4;
+
+    public static List<PlcDbRow> Read(OleDbConnection connection) => ProjectDb.Query(
+        connection,
+        "SELECT [Key], DB_Block, DB_Block_CRC, DB_Block_Layout FROM PLC_DB_Blocks ORDER BY [Key]",
+        r => new PlcDbRow(ProjectDb.ToInt(r[0]), r[1] as byte[] ?? [], ProjectDb.ToInt(r[2]), r[3] as byte[] ?? []),
+        optional: true);
+
+    /// <summary>The image and parsed definitions of the rows; false with a reason when they cannot be read.</summary>
+    public static bool TryParse(IReadOnlyList<PlcDbRow> rows, out PlcDbImage? image, out PlcDbDesign? design, out string? problem)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        image = null;
+        design = null;
+        problem = null;
+        if (rows.Count != RowCount || rows.Where((row, index) => row.Key != index + 1).Any())
+        {
+            problem = Msg.Format(CoreText.PlcDb_Rows, rows.Count);
+            return false;
+        }
+
+        try
+        {
+            design = PlcDbBlock.Read(rows[0].Block);
+        }
+        catch (InvalidDataException ex)
+        {
+            problem = ex.Message;
+            return false;
+        }
+
+        image = new PlcDbImage(rows[0].Block, rows[0].Crc, rows[0].Layout, rows[1].Block, rows[2].Block);
+        return true;
+    }
+}
+
+/// <summary>Shared read-only helpers for access to the Jet database of a project (snapshot reader and verifier).</summary>
 internal static class ProjectDb
 {
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Baza projektu ma hasło dostawcy; gdy otwarcie się nie uda, próbujemy raz bez hasła (kopia z innego źródła),
-    // a gdy i to zawiedzie, zgłaszamy pierwotny wyjątek.
+    // [ERROR HANDLING AND EDGE CASES]
+    // The project database has the vendor password; when opening fails, we try once without a password (a copy from another source),
+    // and when that fails too, we report the original exception.
     public static OleDbConnection OpenReadOnly(VisiLogicDatabaseOptions database, string path)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -49,14 +94,14 @@ internal static class ProjectDb
     public static string ToText(object? value) =>
         value is null or DBNull ? string.Empty : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
 
-    /// <summary>Wykonuje SELECT i mapuje wiersze; błąd providera (np. brak tabeli) przy <paramref name="optional"/> daje pustą listę.</summary>
+    /// <summary>Runs a SELECT and maps the rows; a provider error (e.g. a missing table) with <paramref name="optional"/> gives an empty list.</summary>
     public static List<T> Query<T>(OleDbConnection connection, string sql, Func<OleDbDataReader, T> map, bool optional = false)
     {
         var result = new List<T>();
         try
         {
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Zapytania są stałymi tekstami wywołujących; żadna wartość wejściowa nie jest doklejana do SQL.
+            // [WARNINGS AND CONSEQUENCES]
+            // The queries are constant texts of the callers; no input value is concatenated into SQL.
 #pragma warning disable CA2100
             using var command = new OleDbCommand(sql, connection);
 #pragma warning restore CA2100
@@ -74,16 +119,16 @@ internal static class ProjectDb
         return result;
     }
 
-    /// <summary>Największa wartość całkowita z zapytania typu <c>SELECT MAX(...)</c> (brak wierszy lub tabeli przy opcjonalnym = 0).</summary>
+    /// <summary>Highest integer value of a <c>SELECT MAX(...)</c> query (no rows, or no table when optional = 0).</summary>
     public static int Max(OleDbConnection connection, string sql, bool optional = false) =>
         Query(connection, sql, r => ToInt(r[0]), optional).DefaultIfEmpty(0).Max();
 }
 
-/// <summary>Odczyt (tylko SELECT) bazy projektu .vlp do <see cref="ProjectSnapshot"/>.</summary>
+/// <summary>Reads (SELECT only) the database of a .vlp project into a <see cref="ProjectSnapshot"/>.</summary>
 public static class ProjectSnapshotReader
 {
-    /// <param name="includeLadder">Czy wczytać szczeble, elementy, powiązania i zbocza (potrzebne tylko sekcji <c>ladder</c> manifestu).</param>
-    /// <param name="includeHmi">Czy wczytać elementy ekranów HMI z property bagami i operandami (potrzebne tylko operacjom <c>displays.operations</c>).</param>
+    /// <param name="includeLadder">Whether to load rungs, elements, bindings and edges (needed only by the <c>ladder</c> section of the manifest).</param>
+    /// <param name="includeHmi">Whether to load HMI screen elements with property bags and operands (needed only by <c>displays.operations</c>).</param>
     public static ProjectSnapshot Read(VisiLogicDatabaseOptions database, string udbPath, bool includeLadder = true, bool includeHmi = false)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -91,9 +136,9 @@ public static class ProjectSnapshotReader
 
         using var connection = ProjectDb.OpenReadOnly(database, udbPath);
 
-        // [ARCHITEKTURA I ADR]
-        // Profil schematu czytany jako pierwszy: od niego zależą zapytania o GUID (rodziny V130 i legacy nie mają części kolumn)
-        // oraz ograniczenia funkcji sprawdzane przez planer (PRJ042).
+        // [ARCHITECTURE AND ADR]
+        // The schema profile is read first: the GUID queries (families V130 and legacy lack some of the columns)
+        // and the feature restrictions checked by the planner (PRJ042) depend on it.
         var profile = ProjectSchemaProfile.Read(connection);
 
         var functions = ProjectDb.Query(
@@ -106,8 +151,8 @@ public static class ProjectSnapshotReader
             "SELECT OprndType, OprndAddress, OprndDescription, OprndPowerUp FROM LdrOperands",
             r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1]), Description: ProjectDb.ToText(r[2]), PowerUp: ProjectDb.ToDecimal(r[3])));
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Liczba elementów na stronę decyduje, czy pusty ekran startowy szablonu można przejąć (tryb --template).
+        // [INTENT AND RATIONALE]
+        // The number of elements per page decides whether the empty startup screen of the template can be taken over (--template mode).
         var elementCounts = ProjectDb.Query(
             connection,
             "SELECT DisplayID, COUNT(*) FROM HMI_Elements GROUP BY DisplayID",
@@ -115,8 +160,8 @@ public static class ProjectSnapshotReader
             optional: true)
             .ToDictionary(c => c.DisplayId, c => c.Count);
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Rodzina legacy nie ma kolumny Pages.GUID; wtedy GUID ekranu wynosi 0, a zapytanie nie wskazuje brakującej kolumny.
+        // [ERROR HANDLING AND EDGE CASES]
+        // The legacy family has no Pages.GUID column; the screen GUID is then 0, and the query does not name the missing column.
         var pages = ProjectDb.Query(
             connection,
             profile.HasPageGuids
@@ -135,8 +180,8 @@ public static class ProjectSnapshotReader
             r => (Id: ProjectDb.ToInt(r[0]), Name: ProjectDb.ToText(r[1]), History: ProjectDb.ToInt(r[2])),
             optional: true);
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Krzywe trendu mają CurveID = (TrendID - 1) * 8 + n, n = 1..8, więc trend krzywej to (CurveID - 1) / 8 + 1.
+        // [ALGORITHM AND MATH]
+        // Trend curves have CurveID = (TrendID - 1) * 8 + n, n = 1..8, so the trend of a curve is (CurveID - 1) / 8 + 1.
         var curveCounts = ProjectDb.Query(connection, "SELECT CurveID FROM Curves", r => ProjectDb.ToInt(r[0]), optional: true)
             .GroupBy(id => ((id - 1) / 8) + 1)
             .ToDictionary(g => g.Key, g => g.Count());
@@ -146,10 +191,10 @@ public static class ProjectSnapshotReader
             "SELECT Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs FROM LdrElmsOprs WHERE OprndOutIdx > 0",
             r => (Type: ProjectDb.ToInt(r[0]), Address: ProjectDb.ToInt(r[1])));
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Dane sprzętu (sekcja hardware manifestu): elementy i operandy HW oraz użycie wejść/wyjść (typy 9 i 10) w LAD i HMI.
-        // Zapytania są opcjonalne, bo nie każdy schemat ma tabele HW_*; brak tabeli daje pustą listę, a planer zgłasza to dopiero
-        // wtedy, gdy manifest ma sekcję hardware.
+        // [INTENT AND RATIONALE]
+        // Hardware data (the hardware section of the manifest): HW elements and operands and the use of inputs/outputs (types 9 and 10)
+        // in LAD and HMI. The queries are optional because not every schema has the HW_* tables; a missing table gives an empty list,
+        // and the planner reports it only when the manifest has a hardware section.
         var hwElements = ProjectDb.Query(
             connection,
             "SELECT ElementID, GeneralType, ElementModel, RailIndex, ElementPosition FROM HW_Elements ORDER BY ElementID",
@@ -192,19 +237,19 @@ public static class ProjectSnapshotReader
                 optional: true))
             .ToList();
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Wartość ProjectTable 58 (podpis) nie jest przechowywana: do snapshotu trafia wyłącznie jej długość.
+        // [WARNINGS AND CONSEQUENCES]
+        // The value of ProjectTable 58 (signature) is not kept: only its length goes into the snapshot.
         var pt58Length = ProjectDb.Query(
             connection,
             "SELECT StringField FROM ProjectTable WHERE ID = 58",
             r => ProjectDb.ToText(r[0]).Length,
             optional: true).DefaultIfEmpty(0).First();
 
-        // [ARCHITEKTURA I ADR]
-        // Rejestrem GUID obiektów jest DownloadDLUs (ciągłe 0..N-1 w projektach zapisanych przez VisiLogic). GUID palety HMI
-        // (HMI_Palettes, 15 w pustych V350) to osobna przestrzeń: w K9 VisiLogic nadał GUID 15 kodowi podprogramu mimo palety 15.
-        // Wliczanie palety do MAX dawało w pustym szablonie dziurę w DLU (GUID 15) i ostrzeżenie PRJ117.
-        // Zapytania o GUID wykonywane są tylko dla tabel i kolumn obecnych w profilu (rodziny V130 i legacy mają ich mniej).
+        // [ARCHITECTURE AND ADR]
+        // The registry of object GUIDs is DownloadDLUs (contiguous 0..N-1 in projects saved by VisiLogic). The GUID of the HMI palette
+        // (HMI_Palettes, 15 in empty V350) is a separate space: in K9 VisiLogic gave GUID 15 to subroutine code despite palette 15.
+        // Counting the palette into MAX left a hole in the DLU (GUID 15) and warning PRJ117 in an empty template.
+        // GUID queries run only for tables and columns present in the profile (families V130 and legacy have fewer of them).
         var maxGuid = new[]
         {
             profile.HasHmiElementGuids ? ProjectDb.Max(connection, "SELECT MAX([GUID]) FROM HMI_Elements", optional: true) : 0,
@@ -267,9 +312,9 @@ public static class ProjectSnapshotReader
                 optional: true)
             : [];
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Elementy HMI czytane są tylko wtedy, gdy schemat ma wszystkie potrzebne kolumny; w przeciwnym razie listy zostają puste,
-        // a planer zgłasza PRJ042 na podstawie profilu (zapytanie o brakującą kolumnę nie przerywa odczytu snapshotu).
+        // [ERROR HANDLING AND EDGE CASES]
+        // HMI elements are read only when the schema has all the required columns; otherwise the lists stay empty,
+        // and the planner reports PRJ042 based on the profile (a query for a missing column does not abort the snapshot read).
         var readHmi = includeHmi && ProjectHmiEditSchema.IsSupported(profile);
         var hmiElements = readHmi
             ? ProjectDb.Query(
@@ -311,8 +356,23 @@ public static class ProjectSnapshotReader
         var hasFreeDluSlot = readHmi
             && ProjectDb.Max(connection, "SELECT COUNT(*) FROM DownloadDLUs WHERE TopicType = -1 AND InUse = False", optional: true) > 0;
 
+        // [ERROR HANDLING AND EDGE CASES]
+        // Data Tables problems do not abort the read; the planner reports them only when the manifest adds tables.
+        PlcDbImage? dataTables = null;
+        var dataTablesProblem = CoreText.PlcDb_NoTable;
+        if (profile.HasDataTables
+            && !ProjectDataTableRows.TryParse(ProjectDataTableRows.Read(connection), out dataTables, out _, out var problem))
+        {
+            dataTablesProblem = problem;
+        }
+
+        var hmiFonts = ReadHmiFonts(connection, profile);
+
         return new ProjectSnapshot
         {
+            HmiFonts = hmiFonts,
+            DataTables = dataTables,
+            DataTablesProblem = dataTables is null ? dataTablesProblem : null,
             HmiElements = hmiElements,
             HmiOperands = hmiOperands,
             HasFreeDluSlot = hasFreeDluSlot,
@@ -342,14 +402,44 @@ public static class ProjectSnapshotReader
             Pt58Length = pt58Length,
         };
     }
+
+    // [INTENT AND RATIONALE]
+    // Monochrome panels use the fonts of the project; they are needed to check whether a text fits its element.
+    private static Dictionary<int, byte[]> ReadHmiFonts(OleDbConnection connection, ProjectSchemaProfile profile)
+    {
+        var sql = profile.Family switch
+        {
+            ProjectSchemaFamily.Compact when profile.HasColumn("tblFonts", "FontCRC") && profile.HasColumn("tblFonts", "FontHeader")
+                => "SELECT FontCRC, FontHeader FROM tblFonts",
+            ProjectSchemaFamily.Legacy when profile.HasColumn("Fonts", "Id") && profile.HasColumn("Fonts", "FontBitmaps")
+                => "SELECT Id, FontBitmaps FROM Fonts",
+            _ => null,
+        };
+
+        var fonts = new Dictionary<int, byte[]>();
+        if (sql is null)
+        {
+            return fonts;
+        }
+
+        foreach (var (id, data) in ProjectDb.Query(connection, sql, r => (Id: ProjectDb.ToInt(r[0]), Data: r[1] as byte[]), optional: true))
+        {
+            if (data is not null)
+            {
+                fonts[id] = data;
+            }
+        }
+
+        return fonts;
+    }
 }
 
-/// <summary>Kolumny schematu wymagane do edycji istniejących ekranów HMI (<c>displays.operations</c>).</summary>
+/// <summary>Schema columns required to edit existing HMI screens (<c>displays.operations</c>).</summary>
 public static class ProjectHmiEditSchema
 {
-    // [ARCHITEKTURA I ADR]
-    // Edycja wymaga pełnego HMI bieżącej rodziny: kolumn elementu (w tym GUID i bit zmian), GUID i bitu zmian ekranu, operandów
-    // elementów oraz rejestru DLU. Rodziny V130 i legacy ich nie mają, więc planer odmawia edycji kodem PRJ042 zamiast zgadywać.
+    // [ARCHITECTURE AND ADR]
+    // Editing requires the full HMI of the current family: element columns (including GUID and dirty bit), screen GUID and dirty bit,
+    // element operands and the DLU registry. Families V130 and legacy lack them, so the planner refuses the edit with PRJ042 instead of guessing.
     private static readonly (string Table, string Column)[] Required =
     [
         ("HMI_Elements", "ID"), ("HMI_Elements", "DisplayID"), ("HMI_Elements", "GUID"), ("HMI_Elements", "Type"),
@@ -367,7 +457,7 @@ public static class ProjectHmiEditSchema
         ("LdrOperands", "OprndType"), ("LdrOperands", "OprndAddress"), ("LdrOperands", "OprndDescription"),
     ];
 
-    /// <summary>Czy schemat ma wszystkie tabele i kolumny potrzebne edycji ekranów.</summary>
+    /// <summary>Whether the schema has all the tables and columns needed to edit screens.</summary>
     public static bool IsSupported(ProjectSchemaProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);

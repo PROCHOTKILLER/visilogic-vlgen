@@ -1,8 +1,10 @@
 using System.Globalization;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
-/// <summary>Rodzaj wartości kolumny po stronie CLR, wynikający z typu <c>ADOX.DataTypeEnum</c>.</summary>
+/// <summary>The kind of a column value on the CLR side, following from the <c>ADOX.DataTypeEnum</c> type.</summary>
 internal enum ModelValueKind
 {
     Int16,
@@ -19,10 +21,10 @@ internal enum ModelValueKind
     Binary,
 }
 
-/// <summary>Mapowanie typów kolumn, normalizacja, porównywanie i porządek wierszy paczki modelu.</summary>
+/// <summary>Column type mapping, normalization, comparison and row order of a model pack.</summary>
 internal static class ModelPackValues
 {
-    /// <summary>Typ ADOX kolumny na rodzaj wartości CLR; nieobsługiwany typ to <see cref="NotSupportedException"/>.</summary>
+    /// <summary>Maps the ADOX column type to a CLR value kind; an unsupported type gives a <see cref="NotSupportedException"/>.</summary>
     public static ModelValueKind KindOf(int adoxType) => adoxType switch
     {
         2 => ModelValueKind.Int16,
@@ -37,13 +39,13 @@ internal static class ModelPackValues
         72 => ModelValueKind.Guid,
         129 or 130 or 200 or 201 or 202 or 203 => ModelValueKind.Text,
         128 or 204 or 205 => ModelValueKind.Binary,
-        _ => throw new NotSupportedException($"Typ kolumny ADOX {adoxType} nie jest obsługiwany w paczce modelu."),
+        _ => throw new NotSupportedException(Msg.Format(ProjectText.Scaffold_AdoxTypeNotSupportedInPack, adoxType)),
     };
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Provider potrafi zwrócić inny typ CLR niż docelowy (np. Int16 dla kolumny Integer); normalizacja sprowadza każdą
-    // wartość do jednego typu, żeby serializacja, porównanie i wstawianie były jednoznaczne. DBNull to null.
-    /// <summary>Sprowadza wartość do kanonicznego typu CLR danego rodzaju; null i <see cref="DBNull"/> dają null.</summary>
+    // [ERROR HANDLING AND EDGE CASES]
+    // The provider may return a CLR type other than the target one (e.g. Int16 for an Integer column); normalization brings
+    // every value to a single type, so that serialization, comparison and insertion are unambiguous. DBNull means null.
+    /// <summary>Converts the value to the canonical CLR type of the given kind; null and <see cref="DBNull"/> give null.</summary>
     public static object? Normalize(ModelValueKind kind, object? value)
     {
         if (value is null or DBNull)
@@ -65,12 +67,12 @@ internal static class ModelPackValues
             ModelValueKind.Decimal => Convert.ToDecimal(value, inv),
             ModelValueKind.Guid => value is Guid g ? g : Guid.Parse(Convert.ToString(value, inv)!),
             ModelValueKind.Text => Convert.ToString(value, inv),
-            ModelValueKind.Binary => value as byte[] ?? throw new InvalidDataException("Kolumna binarna zawiera wartość innego typu niż byte[]."),
+            ModelValueKind.Binary => value as byte[] ?? throw new InvalidDataException(ProjectText.Scaffold_BinaryColumnType),
             _ => throw new NotSupportedException(kind.ToString()),
         };
     }
 
-    /// <summary>Równość wartości po normalizacji (tablice bajtów po zawartości).</summary>
+    /// <summary>Equality of values after normalization (byte arrays by content).</summary>
     public static bool AreEqual(object? a, object? b)
     {
         if (a is null || b is null)
@@ -86,7 +88,7 @@ internal static class ModelPackValues
         return a.Equals(b);
     }
 
-    /// <summary>Porządek wartości: null przed resztą, tekst porządkowo (ordinal), bajty leksykograficznie.</summary>
+    /// <summary>Order of values: null before everything else, text ordinally, bytes lexicographically.</summary>
     public static int Compare(object? a, object? b)
     {
         if (a is null || b is null)
@@ -112,11 +114,11 @@ internal static class ModelPackValues
         return string.CompareOrdinal(Convert.ToString(a, CultureInfo.InvariantCulture), Convert.ToString(b, CultureInfo.InvariantCulture));
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Klucz sortowania: najpierw kolumny klucza głównego (jeśli jest), potem wszystkie kolumny po kolei. Tabele bez klucza
-    // głównego są więc porządkowane po całej zawartości wiersza; dwa identyczne wiersze są nierozróżnialne, więc kolejność
-    // jest deterministyczna niezależnie od algorytmu sortowania.
-    /// <summary>Sortuje wiersze deterministycznie (klucz główny, potem wszystkie kolumny).</summary>
+    // [ALGORITHM AND MATH]
+    // Sort key: first the primary key columns (if there is a primary key), then all columns in turn. Tables without a primary
+    // key are therefore ordered by the whole row content; two identical rows are indistinguishable, so the order is
+    // deterministic regardless of the sorting algorithm.
+    /// <summary>Sorts rows deterministically (primary key, then all columns).</summary>
     public static List<object?[]> SortRows(ModelPackTable? schema, IReadOnlyList<string> columns, IEnumerable<object?[]> rows)
     {
         var order = new List<int>();
@@ -168,11 +170,11 @@ internal static class ModelPackValues
         return -1;
     }
 
-    /// <summary>Czy nazwa tabeli lub kolumny nadaje się do ujęcia w nawiasy kwadratowe w SQL Jet (bez nawiasów i znaków sterujących).</summary>
+    /// <summary>Whether a table or column name can be enclosed in square brackets in Jet SQL (no brackets and no control characters).</summary>
     public static bool IsSafeIdentifier(string? name) =>
         !string.IsNullOrWhiteSpace(name) && name.IndexOfAny(['[', ']', '\0', '\r', '\n']) < 0;
 
-    /// <summary>Zwraca nazwę ujętą w nawiasy kwadratowe albo rzuca <see cref="InvalidDataException"/> dla niebezpiecznej nazwy.</summary>
+    /// <summary>Returns the name enclosed in square brackets, or throws <see cref="InvalidDataException"/> for an unsafe name.</summary>
     public static string Bracket(string? name) =>
-        IsSafeIdentifier(name) ? "[" + name + "]" : throw new InvalidDataException($"Niedozwolona nazwa obiektu bazy w paczce: '{name}'.");
+        IsSafeIdentifier(name) ? "[" + name + "]" : throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_UnsafeObjectName, name));
 }

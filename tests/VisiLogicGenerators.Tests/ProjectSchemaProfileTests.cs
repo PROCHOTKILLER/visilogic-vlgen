@@ -7,7 +7,7 @@ namespace VisiLogicGenerators.Tests;
 
 public sealed class ProjectSchemaProfileTests
 {
-    // Wycinek schematu rodziny legacy (DatabaseVersion 28): bez DownloadDLUs, RiseFallTbl, Trends i kolumn GUID.
+    // Legacy family schema excerpt (DatabaseVersion 28): without DownloadDLUs, RiseFallTbl, Trends and GUID columns.
     private static readonly (string Table, string Column)[] LegacyColumns =
     [
         ("LdrFunctions", "FuncID"),
@@ -115,9 +115,9 @@ public sealed class ProjectSchemaProfileTests
     [Fact]
     public void FindMissing_LegacyProfile_UsesLegacyRequirements()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Rodzina legacy ma własną listę wymagań: rejestr DLU, GUID-y, zbocza i trendy nie są wymagane (writer je pomija,
-        // planer blokuje PRJ042), ale kolumny drabinki z listy legacy nadal są zgłaszane, gdy ich brakuje.
+        // [INTENT AND RATIONALE]
+        // The legacy family has its own requirement list: the DLU registry, GUIDs, edges and trends are not required (the writer skips them,
+        // the planner blocks them with PRJ042), but ladder columns from the legacy list are still reported when missing.
         var missing = ProjectSchemaRequirements.FindMissing(ProjectSchemaProfile.Create(28, LegacyColumns));
 
         Assert.DoesNotContain("DownloadDLUs", missing);
@@ -130,8 +130,8 @@ public sealed class ProjectSchemaProfileTests
     [Fact]
     public void FindMissing_LegacyColumnsWithoutLegacyVersion_ListsRegistryAndGuidColumns()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Ten sam wycinek schematu bez wersji rodziny legacy jest sprawdzany pełną listą, więc braki rejestru i GUID-ów są zgłaszane.
+        // [INTENT AND RATIONALE]
+        // The same schema excerpt without a legacy family version is checked against the full list, so missing registry and GUIDs are reported.
         var missing = ProjectSchemaRequirements.FindMissing(ProjectSchemaProfile.Create(156, LegacyColumns));
 
         Assert.Contains("DownloadDLUs", missing);

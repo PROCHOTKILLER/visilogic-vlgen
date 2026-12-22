@@ -51,9 +51,9 @@ public sealed class OperandsDefinitionTests
 
         var ex = Assert.Throws<DefinitionException>(() => OperandsDefinition.Parse(json));
 
-        Assert.Contains("pozycja 1", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("pozycja 2", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("pozycja 3", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("entry 1", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("entry 2", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("entry 3", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

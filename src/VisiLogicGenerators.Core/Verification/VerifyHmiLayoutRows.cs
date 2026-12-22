@@ -1,9 +1,9 @@
 namespace VisiLogicGenerators.Core.Verification;
 
 /// <summary>
-/// Element HMI z geometrią i kolumnami lustrzanymi (<c>HMI_Elements</c>) dla kontroli PRJ133-PRJ137.
-/// <see cref="TouchOprndAddr"/> i <see cref="VisibleOpAddr"/> równe -1 oznaczają brak operandu, -2 (dotyk) pole wpisu z klawiatury;
-/// <see cref="Binary"/> to property bag, a <see cref="Text"/> kolumna <c>Text</c>.
+/// An HMI element with geometry and mirror columns (<c>HMI_Elements</c>) for checks PRJ133-PRJ137.
+/// <see cref="TouchOprndAddr"/> and <see cref="VisibleOpAddr"/> equal to -1 mean no operand, -2 (touch) a keypad entry field;
+/// <see cref="Binary"/> is the property bag and <see cref="Text"/> the <c>Text</c> column.
 /// </summary>
 public sealed record VerifyHmiLayoutRow(
     int Id,
@@ -21,8 +21,11 @@ public sealed record VerifyHmiLayoutRow(
     byte[]? Binary = null,
     string? Text = null);
 
-/// <summary>Wiersz <c>HMI_Operands</c> z celem operandu (<c>OprndPurpose</c>: 1 = zmienna, 2 = dotyk, 5 = widoczność).</summary>
+/// <summary>A <c>HMI_Operands</c> row with the operand purpose (<c>OprndPurpose</c>: 1 = variable, 2 = touch, 5 = visibility).</summary>
 public sealed record VerifyHmiPurposeRow(int ElementId, int Purpose, int Type, int Address);
 
-/// <summary>Wiersz <c>tblFonts</c>: <see cref="FontCrc"/> to klucz używany w <c>HMI_Elements.FontNumber</c>, <see cref="Header"/> to <c>FontHeader</c>.</summary>
-public sealed record VerifyFontRow(int FontCrc, byte[]? Header);
+/// <summary>
+/// A project font: <see cref="FontCrc"/> is the key used in <c>HMI_Elements.FontNumber</c>, <see cref="Header"/> is
+/// <c>tblFonts.FontHeader</c>, or <c>Fonts.FontBitmaps</c> when <see cref="IsLegacy"/>.
+/// </summary>
+public sealed record VerifyFontRow(int FontCrc, byte[]? Header, bool IsLegacy = false);

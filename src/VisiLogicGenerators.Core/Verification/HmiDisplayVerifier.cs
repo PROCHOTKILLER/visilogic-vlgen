@@ -2,10 +2,12 @@ using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
 using VisiLogicGenerators.Core.HmiDisplays;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Verification;
 
-/// <summary>Ustawienia weryfikatora ekranów; limit skoków domyślnie wynika z reguły V350 (4 skoki na ekran).</summary>
+/// <summary>Screen verifier settings; the jump limit by default follows the V350 rule (4 jumps per screen).</summary>
 public sealed record HmiVerifyOptions(int MaxJumpsPerDisplay = HmiCodes.MaxJumpsPerDisplay, HmiScreen? Screen = null);
 
 public sealed record HmiElementRow(
@@ -26,7 +28,7 @@ public sealed record HmiJumpRow(int? PageNum, int? DispOpAddress);
 
 public sealed record HmiOperandRow(int? ElementId);
 
-/// <summary>Zawartość bazy ekranów potrzebna do weryfikacji.</summary>
+/// <summary>Content of the screen database needed for verification.</summary>
 public sealed record HmiSnapshot(
     IReadOnlyList<int> PageIds,
     int PagesAllCount,
@@ -35,7 +37,7 @@ public sealed record HmiSnapshot(
     IReadOnlyList<HmiJumpRow> Jumps,
     IReadOnlyList<HmiOperandRow> Operands);
 
-/// <summary>Weryfikacja archiwum .vld: kontener ZIP, spójność tabel stron, geometria, powiązania i limit skoków.</summary>
+/// <summary>Verification of a .vld archive: ZIP container, consistency of page tables, geometry, bindings and jump limit.</summary>
 public static class HmiDisplayVerifier
 {
     public static VerificationReport VerifyFile(VisiLogicDatabaseOptions database, string vldPath, HmiVerifyOptions? options = null)
@@ -45,7 +47,7 @@ public static class HmiDisplayVerifier
         var report = new VerificationReport(vldPath);
         if (!File.Exists(vldPath))
         {
-            report.Error("VLD001", "Plik nie istnieje.");
+            report.Error("VLD001", CoreText.Common_FileNotFound);
             return report;
         }
 
@@ -57,13 +59,13 @@ public static class HmiDisplayVerifier
             {
                 if (!HmiVldArchive.TryExtractDatabase(vldPath, udb))
                 {
-                    report.Error("VLD002", $"Archiwum nie zawiera wpisu {HmiVldArchive.DatabaseEntryName}.");
+                    report.Error("VLD002", Msg.Format(CoreText.Verification_VldMissingEntry, HmiVldArchive.DatabaseEntryName));
                     return report;
                 }
             }
             catch (InvalidDataException ex)
             {
-                report.Error("VLD003", $"Plik nie jest poprawnym archiwum ZIP: {ex.Message}");
+                report.Error("VLD003", Msg.Format(CoreText.Verification_VldInvalidZip, ex.Message));
                 return report;
             }
 
@@ -73,12 +75,12 @@ public static class HmiDisplayVerifier
             }
             catch (OleDbException ex)
             {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Schemat bazy zależy od wersji VisiLogic; brak tabeli lub kolumny nie powinien kończyć się wyjątkiem.
-                // [OSTRZEŻENIA I KONSEKWENCJE]
-                // To błąd, nie ostrzeżenie: żadna kontrola ekranów się nie wykonała, więc raport bez błędów
-                // (kod wyjścia 0) fałszywie potwierdzałby poprawność pliku, którego nie udało się odczytać.
-                report.Error("VLD004", $"Nie udało się odczytać bazy ekranów (schemat?): {ex.Message}");
+                // [ERROR HANDLING AND EDGE CASES]
+                // The database schema depends on the VisiLogic version; a missing table or column should not end with an exception.
+                // [WARNINGS AND CONSEQUENCES]
+                // This is an error, not a warning: no screen check was run, so a report without errors
+                // (exit code 0) would falsely confirm the correctness of a file that could not be read.
+                report.Error("VLD004", Msg.Format(CoreText.Verification_VldDatabaseReadFailed, ex.Message));
                 return report;
             }
         }
@@ -96,11 +98,11 @@ public static class HmiDisplayVerifier
 
         if (snapshot.PageIds.Count == 0)
         {
-            report.Error("VLD010", "Tabela Pages jest pusta (0 ekranów).");
+            report.Error("VLD010", CoreText.Verification_VldPagesEmpty);
         }
         else if (snapshot.PageIds.Count != snapshot.PagesAllCount || snapshot.PageIds.Count != snapshot.NotesCount)
         {
-            report.Error("VLD011", $"Niezgodne tabele: Pages={snapshot.PageIds.Count}, Pages_all={snapshot.PagesAllCount}, DisplayNote={snapshot.NotesCount}.");
+            report.Error("VLD011", Msg.Format(CoreText.Verification_VldTableMismatch, snapshot.PageIds.Count, snapshot.PagesAllCount, snapshot.NotesCount));
         }
 
         CheckJumps(snapshot, settings, report);
@@ -108,7 +110,7 @@ public static class HmiDisplayVerifier
 
         if (report.IsValid)
         {
-            report.Info("VLD000", $"Ekranów: {snapshot.PageIds.Count}, elementów: {snapshot.Elements.Count}, skoków: {snapshot.Jumps.Count}.");
+            report.Info("VLD000", Msg.Format(CoreText.Verification_VldSummary, snapshot.PageIds.Count, snapshot.Elements.Count, snapshot.Jumps.Count));
         }
 
         return report;
@@ -120,7 +122,7 @@ public static class HmiDisplayVerifier
         {
             report.Warning(
                 "VLD020",
-                $"Skonfigurowany limit skoków ({options.MaxJumpsPerDisplay}) jest większy niż reguła V350 ({HmiCodes.MaxJumpsPerDisplay} na ekran).");
+                Msg.Format(CoreText.Verification_VldJumpLimitAboveRule, options.MaxJumpsPerDisplay, HmiCodes.MaxJumpsPerDisplay));
         }
 
         var pageIds = snapshot.PageIds.ToHashSet();
@@ -129,22 +131,22 @@ public static class HmiDisplayVerifier
             var count = group.Count();
             if (count > options.MaxJumpsPerDisplay)
             {
-                report.Error("VLD021", $"Ekran {group.Key} ma {count} skoków, limit wynosi {options.MaxJumpsPerDisplay}.");
+                report.Error("VLD021", Msg.Format(CoreText.Verification_VldJumpLimitExceeded, group.Key, count, options.MaxJumpsPerDisplay));
             }
             else if (count > HmiCodes.MaxJumpsPerDisplay)
             {
-                report.Warning("VLD022", $"Ekran {group.Key} ma {count} skoków; V350 obsługuje maksymalnie {HmiCodes.MaxJumpsPerDisplay}.");
+                report.Warning("VLD022", Msg.Format(CoreText.Verification_VldJumpRuleExceeded, group.Key, count, HmiCodes.MaxJumpsPerDisplay));
             }
 
             if (pageIds.Count > 0 && !pageIds.Contains(group.Key))
             {
-                report.Error("VLD023", $"Skoki przypisane do nieistniejącego ekranu {group.Key}.");
+                report.Error("VLD023", Msg.Format(CoreText.Verification_VldJumpsOnMissingScreen, group.Key));
             }
         }
 
         foreach (var jump in snapshot.Jumps.Where(j => j.DispOpAddress is not null && pageIds.Count > 0 && !pageIds.Contains(j.DispOpAddress.Value)))
         {
-            report.Error("VLD024", $"Skok z ekranu {jump.PageNum} wskazuje nieistniejący ekran {jump.DispOpAddress}.");
+            report.Error("VLD024", Msg.Format(CoreText.Verification_VldJumpToMissingScreen, jump.PageNum, jump.DispOpAddress));
         }
     }
 
@@ -155,58 +157,58 @@ public static class HmiDisplayVerifier
 
         foreach (var element in snapshot.Elements)
         {
-            var place = $"element {element.Id?.ToString(CultureInfo.InvariantCulture) ?? "NULL"}";
+            var place = Msg.Format(CoreText.Verification_ElementPlace, element.Id?.ToString(CultureInfo.InvariantCulture) ?? "NULL");
             if (element.Id is null || element.DisplayId is null || element.Type is null
                 || element.Xs is null || element.Ys is null || element.Dx is null || element.Dy is null)
             {
-                report.Error("VLD030", "Element z NULL w polach obowiązkowych.", place);
+                report.Error("VLD030", CoreText.Verification_VldElementNull, place);
                 continue;
             }
 
             if (!elementIds.Add(element.Id.Value))
             {
-                report.Error("VLD031", "Powtórzone ID elementu.", place);
+                report.Error("VLD031", CoreText.Verification_VldDuplicateElementId, place);
             }
 
             if (pageIds.Count > 0 && !pageIds.Contains(element.DisplayId.Value))
             {
-                report.Error("VLD032", $"Element wskazuje nieistniejący ekran {element.DisplayId}.", place);
+                report.Error("VLD032", Msg.Format(CoreText.Verification_VldElementMissingScreen, element.DisplayId), place);
             }
 
             if (!screen.Contains(element.Xs.Value, element.Ys.Value, element.Dx.Value, element.Dy.Value))
             {
                 report.Error(
                     "VLD033",
-                    $"Element poza ekranem {screen}: Xs={element.Xs}, Ys={element.Ys}, Dx={element.Dx}, Dy={element.Dy}.",
+                    Msg.Format(CoreText.Verification_VldElementOffScreen, screen, element.Xs, element.Ys, element.Dx, element.Dy),
                     place);
             }
 
             if (element.Type == HmiCodes.Variable && !element.HasBinary)
             {
-                report.Error("VLD034", "Element zmiennej nie ma property bag (Binary = NULL).", place);
+                report.Error("VLD034", CoreText.Verification_VldVariableWithoutBag, place);
             }
 
             CheckText(element, place, report);
 
             if (element.Type == HmiCodes.Rectangle && element.HatchStyle is { } hatch && hatch != HmiCodes.HatchNone)
             {
-                report.Warning("VLD038", $"Ramka z HatchStyle {hatch} jest rysowana jako kreskowana plama; ramka VisiLogic ma HatchStyle {HmiCodes.HatchNone} i PenWidth 1.", place);
+                report.Warning("VLD038", Msg.Format(CoreText.Verification_VldHatchedFrame, hatch, HmiCodes.HatchNone), place);
             }
             else if (element.Type == HmiCodes.Rectangle && element.PenWidth == 0)
             {
-                report.Warning("VLD038", "Ramka z PenWidth 0 nie ma widocznego obrysu.", place);
+                report.Warning("VLD038", CoreText.Verification_VldFrameWithoutOutline, place);
             }
         }
 
         foreach (var operand in snapshot.Operands.Where(o => o.ElementId is null || !elementIds.Contains(o.ElementId.Value)))
         {
-            report.Error("VLD035", $"Powiązanie operandu wskazuje nieistniejący element {operand.ElementId?.ToString(CultureInfo.InvariantCulture) ?? "NULL"}.");
+            report.Error("VLD035", Msg.Format(CoreText.Verification_VldOperandUnknownElement, operand.ElementId?.ToString(CultureInfo.InvariantCulture) ?? "NULL"));
         }
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Etykieta lub przycisk, w którym tekst nie mieści się w polu, nie jest kompilowany przez VisiLogic i nie
-    // pojawia się na sterowniku. Czcionka spoza szablonu może istnieć w projekcie docelowym, więc to tylko ostrzeżenie.
+    // [ERROR HANDLING AND EDGE CASES]
+    // A label or button whose text does not fit into the field is not compiled by VisiLogic and does not
+    // appear on the controller. A font outside the template may exist in the target project, so it is only a warning.
     private static void CheckText(HmiElementRow element, string place, VerificationReport report)
     {
         if (element.Type is not (HmiCodes.Label or HmiCodes.Button) || element.FontNumber is not { } fontNumber)
@@ -216,7 +218,7 @@ public static class HmiDisplayVerifier
 
         if (!HmiFonts.TryGet(fontNumber, out var font))
         {
-            report.Warning("VLD037", $"Czcionka {fontNumber} nie występuje w szablonie ekranów; sprawdź, czy istnieje w projekcie VisiLogic.", place);
+            report.Warning("VLD037", Msg.Format(CoreText.Verification_VldFontNotInTemplate, fontNumber), place);
             return;
         }
 
@@ -226,7 +228,7 @@ public static class HmiDisplayVerifier
         {
             report.Error(
                 "VLD036",
-                $"Tekst '{text}' nie mieści się w elemencie {element.Dx}x{element.Dy} czcionką {font.Name} (min. wys. {font.MinElementHeight} px, szer. ok. {font.TextWidth(text) + margin} px); VisiLogic nie skompiluje elementu.",
+                Msg.Format(CoreText.Verification_VldTextDoesNotFit, text, element.Dx, element.Dy, font.Name, font.MinElementHeight, font.TextWidth(text) + margin),
                 place);
         }
     }
@@ -266,8 +268,8 @@ public static class HmiDisplayVerifier
 
     private static List<T> Query<T>(OleDbConnection connection, string sql, Func<OleDbDataReader, T> map)
     {
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Zapytania są stałymi literałami bez danych użytkownika.
+        // [WARNINGS AND CONSEQUENCES]
+        // The queries are constant literals without user data.
         using var command = new OleDbCommand(sql, connection);
         using var reader = command.ExecuteReader();
         var rows = new List<T>();

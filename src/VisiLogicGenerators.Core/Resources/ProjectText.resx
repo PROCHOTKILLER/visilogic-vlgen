@@ -1,0 +1,837 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Archive_TooManyEntries" xml:space="preserve">
+    <value>The source archive has {0} entries; at most {1} are allowed.</value>
+  </data>
+  <data name="Archive_NoDatabase" xml:space="preserve">
+    <value>The source archive does not contain a .udb database (expected an entry in the root folder).</value>
+  </data>
+  <data name="Archive_TotalLimit" xml:space="preserve">
+    <value>The entries of the source archive together exceed the allowed {0} bytes after decompression (stopped at '{1}').</value>
+  </data>
+  <data name="Archive_EntryLimit" xml:space="preserve">
+    <value>Archive entry '{0}' exceeds the allowed {1} bytes.</value>
+  </data>
+  <data name="Signer_MissingComLibrary" xml:space="preserve">
+    <value>COM library {0} is missing (requires a VisiLogic installation and an x86 process).</value>
+  </data>
+  <data name="Signer_MissingAdodb" xml:space="preserve">
+    <value>COM library {0} is missing.</value>
+  </data>
+  <data name="Signer_CrcComError" xml:space="preserve">
+    <value>COM error while computing the CRC of the function table (0x{0:X8}).</value>
+  </data>
+  <data name="Signer_UnexpectedInterface" xml:space="preserve">
+    <value>The VisiLogic COM library has an unexpected interface (GenerateCrcFromResulSetData).</value>
+  </data>
+  <data name="Signer_SourceSignatureMismatch" xml:space="preserve">
+    <value>The signature of the source copy (ProjectTable 58) does not match the formula based on ProjectTable 121 and the CRC of the function table; the project was not signed. Open and save the source in VisiLogic, then try again.</value>
+  </data>
+  <data name="Signer_VerificationFailed" xml:space="preserve">
+    <value>The saved project signature did not pass the formula and CRC check.</value>
+  </data>
+  <data name="Signer_NoValidSignature" xml:space="preserve">
+    <value>No valid project signature could be found (the middle part does not fit in 10 digits for VscrlPos 0..200).</value>
+  </data>
+  <data name="Signer_UpdateFailed" xml:space="preserve">
+    <value>ProjectTable 58 was not updated (exactly one row was expected).</value>
+  </data>
+  <data name="Writer_PlanHasErrors" xml:space="preserve">
+    <value>A plan that contains errors cannot be written.</value>
+  </data>
+  <data name="Writer_DataTableRowMissing" xml:space="preserve">
+    <value>PLC_DB_Blocks row {0} was not updated (exactly one row was expected).</value>
+  </data>
+  <data name="Planner_DataTablesUnreadable" xml:space="preserve">
+    <value>The Data Tables of the project cannot be read, so tables cannot be added: {0}</value>
+  </data>
+  <data name="Planner_DataTablesWritten" xml:space="preserve">
+    <value>Data Tables written into the project ({0}): {1}.</value>
+  </data>
+  <data name="Planner_DataTableNameExists" xml:space="preserve">
+    <value>Data Table '{0}' already exists in the project or in the manifest.</value>
+  </data>
+  <data name="Planner_DataTableUInt16" xml:space="preserve">
+    <value>Column '{0}': the project format has no UInt16 type; use Integer or UInt32.</value>
+  </data>
+  <data name="Planner_DataTableReadOnly" xml:space="preserve">
+    <value>VisiLogic keeps the read-only and part-of-project settings together; the value of 'partOfProject' was used.</value>
+  </data>
+  <data name="Planner_DataTableTimerValues" xml:space="preserve">
+    <value>Only the setpoint of Timer values is stored; check the values in VisiLogic.</value>
+  </data>
+  <data name="Writer_RungNotEmpty" xml:space="preserve">
+    <value>Rung {0} of function '{1}' has elements, but the plan assumed it was empty (the database state does not match the plan).</value>
+  </data>
+  <data name="Writer_NoTemplateDlu" xml:space="preserve">
+    <value>The project does not contain a template code DLU (TopicType 1, DLU_Type 0).</value>
+  </data>
+  <data name="Writer_UnsupportedColumnType" xml:space="preserve">
+    <value>Unsupported column type while copying a row: {0}.</value>
+  </data>
+  <data name="Writer_NoFreeDluSlot" xml:space="preserve">
+    <value>There is no free slot in DownloadDLUs (TopicType -1, InUse = False) to replace the removed HMI element.</value>
+  </data>
+  <data name="Writer_OpRemoveElement" xml:space="preserve">
+    <value>removal of HMI element {0}</value>
+  </data>
+  <data name="Writer_OpRemoveDlu" xml:space="preserve">
+    <value>removal of DLU {0} of HMI element {1}</value>
+  </data>
+  <data name="Writer_CloneSourceMissing" xml:space="preserve">
+    <value>HMI element {0} (clone source) does not exist in the database.</value>
+  </data>
+  <data name="Writer_ElementDluMissing" xml:space="preserve">
+    <value>DLU {0} of HMI element {1} does not exist in the database.</value>
+  </data>
+  <data name="Writer_ColumnNotEditable" xml:space="preserve">
+    <value>Column '{0}' of an HMI element cannot be edited.</value>
+  </data>
+  <data name="Writer_UnsupportedValueType" xml:space="preserve">
+    <value>Column '{0}' has an unsupported value type.</value>
+  </data>
+  <data name="Writer_OpUpdateElement" xml:space="preserve">
+    <value>update of HMI element {0}</value>
+  </data>
+  <data name="Writer_OpRenameScreen" xml:space="preserve">
+    <value>rename of screen {0}</value>
+  </data>
+  <data name="Writer_OpScreenChangeBit" xml:space="preserve">
+    <value>change bit of screen {0}</value>
+  </data>
+  <data name="Writer_OpMarkDlu" xml:space="preserve">
+    <value>marking DLU {0} for recompilation</value>
+  </data>
+  <data name="Writer_UnexpectedRowCount" xml:space="preserve">
+    <value>HMI screen edit: the operation '{0}' changed {1} rows instead of 1.</value>
+  </data>
+  <data name="Writer_RungMoveFailed" xml:space="preserve">
+    <value>Moving rung {0} from function {1} to {2} did not change exactly one row (the database differs from the snapshot that was read).</value>
+  </data>
+  <data name="Writer_RungOrderMismatch" xml:space="preserve">
+    <value>The rung order of function {0} in the plan does not match the database content; the write was rolled back.</value>
+  </data>
+  <data name="Schema_FamilyCurrent" xml:space="preserve">
+    <value>current</value>
+  </data>
+  <data name="Schema_FamilyUnknown" xml:space="preserve">
+    <value>unknown</value>
+  </data>
+  <data name="Schema_VersionMissing" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Schema_Description" xml:space="preserve">
+    <value>{0} (DatabaseVersion {1})</value>
+  </data>
+  <data name="Schema_HmiUnsupported" xml:space="preserve">
+    <value>HMI screens of this kind are not supported in the family {0}: only new monochrome screens on V120, V130, V230, V260, V280, V290 (mono) and V530 (with fonts in the project) can be written; editing existing screens is not supported.</value>
+  </data>
+  <data name="Schema_TrendsOtherLayout" xml:space="preserve">
+    <value>Trends are not supported in the family {0} (database schema: different trend layout).</value>
+  </data>
+  <data name="Schema_TrendsNoTables" xml:space="preserve">
+    <value>Trends are not supported in the family {0} (database schema: the Trends and Curves tables are missing).</value>
+  </data>
+  <data name="Schema_PlaceSubroutineRung" xml:space="preserve">
+    <value>subroutine '{0}', rung {1}</value>
+  </data>
+  <data name="Schema_EdgeContactsUnsupported" xml:space="preserve">
+    <value>Edge contacts (rising and falling) require the RiseFallTbl table, which is missing from the project database schema.</value>
+  </data>
+  <data name="Planner_AddressOutOfRange" xml:space="preserve">
+    <value>{0}: address {1} is outside the range 0..{2}.</value>
+  </data>
+  <data name="Planner_DescriptionOverwritten" xml:space="preserve">
+    <value>Operand type {0} address {1}: description '{2}' was replaced with '{3}'.</value>
+  </data>
+  <data name="Planner_PlaceRung" xml:space="preserve">
+    <value>{0}, rung {1}</value>
+  </data>
+  <data name="Planner_OperandTypeLabel" xml:space="preserve">
+    <value>type {0}</value>
+  </data>
+  <data name="Planner_CallMissing" xml:space="preserve">
+    <value>Call of a subroutine '{0}' that does not exist.</value>
+  </data>
+  <data name="Planner_MultipleWrite" xml:space="preserve">
+    <value>Operand type {0} address {1} is written in more than one place in the program.</value>
+  </data>
+  <data name="Planner_SubroutineExists" xml:space="preserve">
+    <value>Subroutine '{0}' already exists in the project.</value>
+  </data>
+  <data name="Planner_PlaceSubroutine" xml:space="preserve">
+    <value>subroutine '{0}'</value>
+  </data>
+  <data name="Planner_SubroutineToVlx" xml:space="preserve">
+    <value>Subroutine '{0}' will go to a separate .vlx file (writing functions into the .vlp requires a COM signature).</value>
+  </data>
+  <data name="Planner_PlaceAppend" xml:space="preserve">
+    <value>append, subroutine '{0}'</value>
+  </data>
+  <data name="Planner_AppendSubroutineMissing" xml:space="preserve">
+    <value>Subroutine '{0}' does not exist in the project or in the subroutines section.</value>
+  </data>
+  <data name="Planner_RungCallsExternal" xml:space="preserve">
+    <value>The rung calls a new subroutine saved outside the .vlp; it was skipped (add it manually after importing the .vlx).</value>
+  </data>
+  <data name="Planner_RemovedEmptyRungs" xml:space="preserve">
+    <value>Removed {0} empty template rungs from '{1}'.</value>
+  </data>
+  <data name="Planner_UnknownPanelModel" xml:space="preserve">
+    <value>unknown</value>
+  </data>
+  <data name="Planner_NoPanelResolution" xml:space="preserve">
+    <value>Controller model '{0}' has no known panel resolution; the screens were checked only against {1}.</value>
+  </data>
+  <data name="Planner_ScreenTooBig" xml:space="preserve">
+    <value>The screens are prepared for {0}, but the panel of model '{1}' is {2}; change the 'screen' field and the element layout.</value>
+  </data>
+  <data name="Planner_ScreenSmaller" xml:space="preserve">
+    <value>The screens are prepared for {0} on a {1} panel (model '{2}'); they will occupy the top left corner of the screen. Set 'screen': "{1}" and arrange the elements on the whole panel.</value>
+  </data>
+  <data name="Planner_StartupNotAllowed" xml:space="preserve">
+    <value>A startup screen cannot be added to an existing project (it would change the screen order); remove 'startup' or use --template.</value>
+  </data>
+  <data name="Planner_PlaceScreen" xml:space="preserve">
+    <value>displays, screen {0}</value>
+  </data>
+  <data name="Planner_ScreenExists" xml:space="preserve">
+    <value>Screen '{0}' already exists in the project.</value>
+  </data>
+  <data name="Planner_PlaceElement" xml:space="preserve">
+    <value>{0}, element {1}</value>
+  </data>
+  <data name="Planner_TouchNotMb" xml:space="preserve">
+    <value>The touch operand is not an MB bit; touch works only on MB.</value>
+  </data>
+  <data name="Planner_JumpMissingScreen" xml:space="preserve">
+    <value>Jump to a screen {0} that does not exist (available 1..{1}).</value>
+  </data>
+  <data name="Planner_MultipleStartup" xml:space="preserve">
+    <value>Only one screen can have 'startup' (found {0}).</value>
+  </data>
+  <data name="Planner_StartupPageNotEmpty" xml:space="preserve">
+    <value>The startup screen of the template '{0}' is not empty ({1} elements); use an empty project or remove 'startup'.</value>
+  </data>
+  <data name="Planner_TouchAlsoWritten" xml:space="preserve">
+    <value>Bit MB {0} set by HMI touch is also written in the LAD; this is intended only when the LAD resets it after handling.</value>
+  </data>
+  <data name="Planner_TrendFieldMissing" xml:space="preserve">
+    <value>An element of type trend has no 'trend' field with the name of a trend from the trends section.</value>
+  </data>
+  <data name="Planner_TrendUnknown" xml:space="preserve">
+    <value>The element refers to an unknown trend '{0}'.</value>
+  </data>
+  <data name="Planner_TrendTooSmall" xml:space="preserve">
+    <value>The trend element is {0}x{1} px; the minimum is 200x140.</value>
+  </data>
+  <data name="Planner_TrendTooManyCurves" xml:space="preserve">
+    <value>Trend '{0}' has {1} curves; a screen element supports at most {2}.</value>
+  </data>
+  <data name="Planner_TrendBagMissingKeys" xml:space="preserve">
+    <value>The trend template does not contain the keys: {0}.</value>
+  </data>
+  <data name="Planner_TrendBagDamaged" xml:space="preserve">
+    <value>The trend template is damaged: {0}</value>
+  </data>
+  <data name="Planner_TrendExists" xml:space="preserve">
+    <value>Trend '{0}' already exists in the project or in the manifest.</value>
+  </data>
+  <data name="Planner_TrendRunDeprecated" xml:space="preserve">
+    <value>The 'run' field of a trend is deprecated; use 'eraseHistory' (MB bit that erases the history).</value>
+  </data>
+  <data name="Planner_TrendHistoryLimit" xml:space="preserve">
+    <value>The total number of trend history points ({0}) exceeds the limit of {1}; reduce 'historyPoints' or the number of curves.</value>
+  </data>
+  <data name="Planner_IdRangeExceeded" xml:space="preserve">
+    <value>Identifier {0} exceeded {1} (value {2}).</value>
+  </data>
+  <data name="Hardware_CatalogNotLoaded" xml:space="preserve">
+    <value>The hardware catalog has not been loaded; the hardware section requires the templates\hwcfg catalog.</value>
+  </data>
+  <data name="Hardware_NoUnit" xml:space="preserve">
+    <value>The project has no unit (GeneralType 1) in HW_Elements; the hardware section requires a unit row.</value>
+  </data>
+  <data name="Hardware_UnitNotInCatalog" xml:space="preserve">
+    <value>The project unit '{0}' is not in the hardware catalog.</value>
+  </data>
+  <data name="Hardware_ModelNotInCatalog" xml:space="preserve">
+    <value>Model '{0}' is not in the hardware catalog.</value>
+  </data>
+  <data name="Hardware_NotIoConfiguration" xml:space="preserve">
+    <value>Model '{0}' is not an I/O configuration (GeneralType {1}).</value>
+  </data>
+  <data name="Hardware_ConfigurationIncompatible" xml:space="preserve">
+    <value>The I/O configuration '{0}' is incompatible with the unit '{1}'.</value>
+  </data>
+  <data name="Hardware_ConfigurationAdded" xml:space="preserve">
+    <value>Added the I/O configuration '{0}' to a project without a snap-in.</value>
+  </data>
+  <data name="Hardware_ConfigurationUnchanged" xml:space="preserve">
+    <value>The I/O configuration '{0}' is already set; no changes.</value>
+  </data>
+  <data name="Hardware_ChangedConfiguration" xml:space="preserve">
+    <value>the I/O configuration</value>
+  </data>
+  <data name="Hardware_OwnerModuleReplaced" xml:space="preserve">
+    <value>module '{0}' (position {1}, replacement)</value>
+  </data>
+  <data name="Hardware_PlaceModule" xml:space="preserve">
+    <value>hardware.modules, entry {0}</value>
+  </data>
+  <data name="Hardware_ModulePositionOutOfRange" xml:space="preserve">
+    <value>Module position {0} is outside the range 1..{1}.</value>
+  </data>
+  <data name="Hardware_PositionRepeated" xml:space="preserve">
+    <value>Position {0} is repeated in the modules section.</value>
+  </data>
+  <data name="Hardware_PositionEmpty" xml:space="preserve">
+    <value>Position {0} is empty; there is no module to remove.</value>
+  </data>
+  <data name="Hardware_InternalAdapter" xml:space="preserve">
+    <value>Module '{0}' (position {1}) has an internal adapter and must be the only module on the rail.</value>
+  </data>
+  <data name="Hardware_NotExpansionModule" xml:space="preserve">
+    <value>Model '{0}' is not an expansion module (GeneralType {1}).</value>
+  </data>
+  <data name="Hardware_ModuleIncompatible" xml:space="preserve">
+    <value>Module '{0}' is incompatible with the unit '{1}'.</value>
+  </data>
+  <data name="Hardware_ModuleUnchanged" xml:space="preserve">
+    <value>Module '{0}' is already at position {1}; no changes.</value>
+  </data>
+  <data name="Hardware_AssignmentsRemoved" xml:space="preserve">
+    <value>Changing {0} deletes Memory Linked IO assignments ({1}): {2}.</value>
+  </data>
+  <data name="Hardware_ChannelDescription" xml:space="preserve">
+    <value>channel {0}, mode {1} ({2})</value>
+  </data>
+  <data name="Hardware_PlaceMemoryLinked" xml:space="preserve">
+    <value>hardware.memoryLinked, entry {0}</value>
+  </data>
+  <data name="Hardware_PositionOutOfRange" xml:space="preserve">
+    <value>Position {0} is outside the range 0..{1} (0 = I/O configuration).</value>
+  </data>
+  <data name="Hardware_NoIoConfiguration" xml:space="preserve">
+    <value>The project has no I/O configuration (snap-in); add hardware.ioConfiguration.</value>
+  </data>
+  <data name="Hardware_NoElementAtPosition" xml:space="preserve">
+    <value>There is no element at position {0} (after the changes from the modules section).</value>
+  </data>
+  <data name="Hardware_ElementChannelsUnknown" xml:space="preserve">
+    <value>Element '{0}' (position {1}) is not in the hardware catalog; its channels are unknown.</value>
+  </data>
+  <data name="Hardware_NoMemoryLinkedChannel" xml:space="preserve">
+    <value>Element '{0}' has no Memory Linked channel with ioGeneralIndex {1}.</value>
+  </data>
+  <data name="Hardware_NoAssignmentToRemove" xml:space="preserve">
+    <value>Channel {0} of element '{1}' has no assignment; nothing to remove.</value>
+  </data>
+  <data name="Hardware_FilterUnsupported" xml:space="preserve">
+    <value>Channel {0} of element '{1}' does not support a filter (it requires an analog channel of an element with NeedsFilter).</value>
+  </data>
+  <data name="Hardware_UnitsUnsupported" xml:space="preserve">
+    <value>Element '{0}' does not support units (NeedsUnits = 0).</value>
+  </data>
+  <data name="Hardware_UnknownMode" xml:space="preserve">
+    <value>Unknown mode name '{0}' for channel {1}; use a numeric code from the channel options ({2}).</value>
+  </data>
+  <data name="Hardware_ModeNotAvailable" xml:space="preserve">
+    <value>Mode {0} is not among the options of channel {1} ({2}).</value>
+  </data>
+  <data name="Hardware_OperandCount" xml:space="preserve">
+    <value>Channel {0} requires {1} operands, {2} given.</value>
+  </data>
+  <data name="Hardware_OperandTypeNotAllowed" xml:space="preserve">
+    <value>Operand {0} ({1} {2}) has a type not allowed for the slot of channel {3} (allowed type codes: {4}).</value>
+  </data>
+  <data name="Hardware_IoInUse" xml:space="preserve">
+    <value>The hardware change removes inputs or outputs used in the LAD or HMI: {0}.</value>
+  </data>
+  <data name="Hardware_KeptDescribedOperands" xml:space="preserve">
+    <value>Kept {0} described I/O operands outside the new hardware range: {1}.</value>
+  </data>
+  <data name="Hardware_DuplicateChannel" xml:space="preserve">
+    <value>Channel {0} of {1} has {2} Memory Linked assignments; only one is allowed.</value>
+  </data>
+  <data name="Hardware_ConflictInBase" xml:space="preserve">
+    <value>{0} The conflict already exists in the base file.</value>
+  </data>
+  <data name="HmiEdit_SchemaUnsupported" xml:space="preserve">
+    <value>Editing HMI screens requires the HMI_Elements, HMI_Operands, Pages and DownloadDLUs tables in the full schema; the family {0} does not support it.</value>
+  </data>
+  <data name="HmiEdit_PlaceOperation" xml:space="preserve">
+    <value>displays, operation {0}</value>
+  </data>
+  <data name="HmiEdit_AliasInvalid" xml:space="preserve">
+    <value>Alias '@{0}' does not point to a clone created by an earlier clone operation.</value>
+  </data>
+  <data name="HmiEdit_ElementAlreadyRemoved" xml:space="preserve">
+    <value>Element {0} was removed by an earlier remove operation.</value>
+  </data>
+  <data name="HmiEdit_ElementNotFound" xml:space="preserve">
+    <value>Element {0} does not exist in the HMI_Elements table of the project.</value>
+  </data>
+  <data name="HmiEdit_MismatchType" xml:space="preserve">
+    <value>type: expected '{0}', found '{1}'</value>
+  </data>
+  <data name="HmiEdit_MismatchDisplay" xml:space="preserve">
+    <value>screen: expected '{0}', found {1} '{2}'</value>
+  </data>
+  <data name="HmiEdit_MismatchDisplayName" xml:space="preserve">
+    <value>screen name: expected '{0}', found '{1}'</value>
+  </data>
+  <data name="HmiEdit_TextsUnreadable" xml:space="preserve">
+    <value>The texts of element {0} cannot be read: {1}</value>
+  </data>
+  <data name="HmiEdit_MismatchText" xml:space="preserve">
+    <value>text: expected '{0}', found '{1}'</value>
+  </data>
+  <data name="HmiEdit_MismatchTexts" xml:space="preserve">
+    <value>texts: expected ['{0}', '{1}'], found ['{2}', '{3}']</value>
+  </data>
+  <data name="HmiEdit_MismatchOperand" xml:space="preserve">
+    <value>operand: expected '{0}', found '{1}'</value>
+  </data>
+  <data name="HmiEdit_MismatchGeometry" xml:space="preserve">
+    <value>{0}: expected {1}, found {2}</value>
+  </data>
+  <data name="HmiEdit_MismatchName" xml:space="preserve">
+    <value>name: expected '{0}', found '{1}'</value>
+  </data>
+  <data name="HmiEdit_ElementExpectFailed" xml:space="preserve">
+    <value>Element {0} does not satisfy 'expect': {1}.</value>
+  </data>
+  <data name="HmiEdit_ElementHasNoBag" xml:space="preserve">
+    <value>the element has no property bag</value>
+  </data>
+  <data name="HmiEdit_OperationUnsupported" xml:space="preserve">
+    <value>Operation '{0}' is not supported.</value>
+  </data>
+  <data name="HmiEdit_SingleTextOnly" xml:space="preserve">
+    <value>Label and button have one text: use the 'text' field, not 'texts'.</value>
+  </data>
+  <data name="HmiEdit_TextInvalid" xml:space="preserve">
+    <value>The element text must have at most {0} characters and must not contain control characters.</value>
+  </data>
+  <data name="HmiEdit_RelabelUnsupported" xml:space="preserve">
+    <value>relabel supports label, button and binary text; element {0} is '{1}'.</value>
+  </data>
+  <data name="HmiEdit_BagUnreadable" xml:space="preserve">
+    <value>Element {0} has no readable property bag.</value>
+  </data>
+  <data name="HmiEdit_TextPatternMissing" xml:space="preserve">
+    <value>The texts of element {0} ('{1}', '{2}') do not follow the pattern '&lt;text&gt;:0' and '&lt;text&gt;:1'; use the 'texts' field.</value>
+  </data>
+  <data name="HmiEdit_NoBag" xml:space="preserve">
+    <value>Element {0} has no property bag.</value>
+  </data>
+  <data name="HmiEdit_BagRoundTripFailed" xml:space="preserve">
+    <value>The property bag of element {0} does not survive a byte-for-byte read and write; editing aborted.</value>
+  </data>
+  <data name="HmiEdit_BagVerificationFailed" xml:space="preserve">
+    <value>The check after writing the property bag of element {0} did not confirm the new values. {1}</value>
+  </data>
+  <data name="HmiEdit_BagError" xml:space="preserve">
+    <value>Property bag of element {0}: {1}</value>
+  </data>
+  <data name="HmiEdit_NotAVariable" xml:space="preserve">
+    <value>Element {0} is not a variable; purpose 'variable' applies only to elements with a variable operand.</value>
+  </data>
+  <data name="HmiEdit_VariableOperandRequired" xml:space="preserve">
+    <value>The variable operand cannot be removed; provide a new operand.</value>
+  </data>
+  <data name="HmiEdit_NoTouchOperandToReplace" xml:space="preserve">
+    <value>Element {0} has no MB touch operand to replace (none, or a keypad entry field).</value>
+  </data>
+  <data name="HmiEdit_VisibilityNeedsMb" xml:space="preserve">
+    <value>Element visibility works only on an MB bit (or 'none' removes the visibility operand).</value>
+  </data>
+  <data name="HmiEdit_GeometryNotChecked" xml:space="preserve">
+    <value>Controller model '{0}' has no known panel resolution and the 'screen' field is not given; the element geometry is not checked against the screen.</value>
+  </data>
+  <data name="HmiEdit_OutOfScreen" xml:space="preserve">
+    <value>Element {0} ({1},{2} {3}x{4}) extends beyond the screen {5}.</value>
+  </data>
+  <data name="HmiEdit_ColorsOnlyText" xml:space="preserve">
+    <value>The 'color' and 'background' colors apply only to label and button; element {0} is '{1}'.</value>
+  </data>
+  <data name="HmiEdit_CloneCannotBeRemoved" xml:space="preserve">
+    <value>A clone created in this manifest cannot be removed; omit the clone operation.</value>
+  </data>
+  <data name="HmiEdit_NoFreeDluSlot" xml:space="preserve">
+    <value>Removing an element requires a free slot in DownloadDLUs (TopicType -1, InUse = False) as a template; the project has none.</value>
+  </data>
+  <data name="HmiEdit_CloneOfClone" xml:space="preserve">
+    <value>Cloning a clone is not supported; clone an element from the project.</value>
+  </data>
+  <data name="HmiEdit_CloneOutOfScreen" xml:space="preserve">
+    <value>The clone of element {0} ({1},{2} {3}x{4}) extends beyond the screen {5}.</value>
+  </data>
+  <data name="HmiEdit_CloneTouchDuplicate" xml:space="preserve">
+    <value>Element {0} has a touch operand; a clone without a new 'touchOperand' would duplicate the touch.</value>
+  </data>
+  <data name="HmiEdit_CloneTouchNotApplicable" xml:space="preserve">
+    <value>Element {0} has no touch operand, so 'touchOperand' does not apply.</value>
+  </data>
+  <data name="HmiEdit_ScreenNotFound" xml:space="preserve">
+    <value>Screen '{0}' does not exist in the project.</value>
+  </data>
+  <data name="HmiEdit_ScreenNameAmbiguous" xml:space="preserve">
+    <value>Screen name '{0}' is ambiguous; use the screen Id.</value>
+  </data>
+  <data name="HmiEdit_RenameExpectFields" xml:space="preserve">
+    <value>In rename-display 'expect' supports only the 'display' and 'name' fields.</value>
+  </data>
+  <data name="HmiEdit_ScreenExpectFailed" xml:space="preserve">
+    <value>Screen {0} does not satisfy 'expect': {1}.</value>
+  </data>
+  <data name="HmiEdit_ScreenNameInvalid" xml:space="preserve">
+    <value>The screen name must have 1..{0} characters without control characters.</value>
+  </data>
+  <data name="HmiEdit_ScreenNameTaken" xml:space="preserve">
+    <value>Screen name '{0}' is already taken.</value>
+  </data>
+  <data name="HmiEdit_TouchCollision" xml:space="preserve">
+    <value>Touch operand MB {0} is repeated on screen {1} (elements {2} and {3}); VisiLogic will reject such a project.</value>
+  </data>
+  <data name="Ladder_PlaceSubroutine" xml:space="preserve">
+    <value>ladder, subroutine '{0}'</value>
+  </data>
+  <data name="Ladder_PlaceOperation" xml:space="preserve">
+    <value>ladder, subroutine '{0}', operation {1}</value>
+  </data>
+  <data name="Ladder_DuplicateSubroutine" xml:space="preserve">
+    <value>Subroutine '{0}' appears more than once in the ladder section; combine the operations in one entry.</value>
+  </data>
+  <data name="Ladder_SubroutineMissing" xml:space="preserve">
+    <value>Subroutine '{0}' does not exist in the project (new subroutines from the subroutines section are not a 'ladder' target).</value>
+  </data>
+  <data name="Ladder_SubroutineNotEditable" xml:space="preserve">
+    <value>Subroutine '{0}' (function type {1}) is not editable; only 00_MAIN (2) and user subroutines (3) are allowed.</value>
+  </data>
+  <data name="Ladder_NoRungs" xml:space="preserve">
+    <value>Subroutine '{0}': no rungs were read (snapshot without ladder).</value>
+  </data>
+  <data name="Ladder_TargetMissing" xml:space="preserve">
+    <value>{0}: target subroutine '{1}' does not exist in the project (new subroutines from the subroutines section are not a move target).</value>
+  </data>
+  <data name="Ladder_TargetIsSource" xml:space="preserve">
+    <value>{0}: target subroutine '{1}' is the same subroutine as the source; omit 'toSubroutine' when moving within a subroutine.</value>
+  </data>
+  <data name="Ladder_TargetTypeInvalid" xml:space="preserve">
+    <value>{0}: target subroutine '{1}' (function type {2}) does not accept rungs; only 00_MAIN (2) and user subroutines (3) are allowed.</value>
+  </data>
+  <data name="Ladder_TargetNoRungs" xml:space="preserve">
+    <value>{0}: target subroutine '{1}': no rungs were read (snapshot without ladder).</value>
+  </data>
+  <data name="Ladder_TargetAnchorChanged" xml:space="preserve">
+    <value>the anchor (rung {0} of subroutine '{1}') is being deleted or moved.</value>
+  </data>
+  <data name="Ladder_RungOutOfRange" xml:space="preserve">
+    <value>{0}: '{1}' points to rung {2}, but the subroutine has rungs 1..{3}.</value>
+  </data>
+  <data name="Ladder_CommentMismatch" xml:space="preserve">
+    <value>{0}: '{1}' rung {2}: expected comment '{3}', the project has '{4}'.</value>
+  </data>
+  <data name="Ladder_StripIdMismatch" xml:space="preserve">
+    <value>{0}: '{1}' rung {2}: expected stripId {3}, the project has {4}.</value>
+  </data>
+  <data name="Ladder_FingerprintMismatch" xml:space="preserve">
+    <value>{0}: '{1}' rung {2}: expected fingerprint {3}, the project has {4} (the rung was changed since inspect read it, or the number points to another rung).</value>
+  </data>
+  <data name="Ladder_ReturnStripTarget" xml:space="preserve">
+    <value>{0}: the Return Strip (rung {1}) cannot be the target of operation '{2}'.</value>
+  </data>
+  <data name="Ladder_AnchorFieldTarget" xml:space="preserve">
+    <value>{0} (target subroutine '{1}')</value>
+  </data>
+  <data name="Ladder_AfterReturnStrip" xml:space="preserve">
+    <value>{0}: rungs cannot be inserted or moved after the Return Strip (rung {1}); use 'position': 'end'.</value>
+  </data>
+  <data name="Ladder_RungInMultipleOperations" xml:space="preserve">
+    <value>rung {0} appears in more than one delete/replace/move operation.</value>
+  </data>
+  <data name="Ladder_LabelledRungTransfer" xml:space="preserve">
+    <value>{0}: rung {1} has the label '{2}'; moving it to another subroutine would break the jumps to it (remove the label or move the rung another way).</value>
+  </data>
+  <data name="Ladder_LabelledRungChanged" xml:space="preserve">
+    <value>{0}: rung {1} has the label '{2}' (jumps to it may stop working).</value>
+  </data>
+  <data name="Ladder_RungDeletedElsewhere" xml:space="preserve">
+    <value>rung {0} is deleted by another operation.</value>
+  </data>
+  <data name="Ladder_RungReplaced" xml:space="preserve">
+    <value>rung {0} is being replaced (replace); change it in the definition of the new rung.</value>
+  </data>
+  <data name="Ladder_AnchorChanged" xml:space="preserve">
+    <value>the anchor (rung {0}) is being deleted or moved.</value>
+  </data>
+  <data name="Ladder_NewSubroutineCall" xml:space="preserve">
+    <value>The rung calls a new subroutine that is saved outside the .vlp; add it after importing the .vlx.</value>
+  </data>
+  <data name="Ladder_OperandClassMismatch" xml:space="preserve">
+    <value>{0}: an operand of type {1} cannot be replaced with type {2} (bit only with bit, numeric value with numeric, T with T, C with C).</value>
+  </data>
+  <data name="Ladder_RebindNoMatch" xml:space="preserve">
+    <value>{0}: no bindings to the operand of type {1}, address {2} were found.</value>
+  </data>
+  <data name="Ladder_ElementCount" xml:space="preserve">
+    <value>{0}: in rung {1} at ({2}, {3}) {4} elements were found (exactly one expected; lines 100/101 are skipped).</value>
+  </data>
+  <data name="Ladder_ElementTypeMismatch" xml:space="preserve">
+    <value>{0}: element ({1}, {2}) in rung {3} has type '{4}', expected '{5}'.</value>
+  </data>
+  <data name="Ladder_ElementOperandMismatch" xml:space="preserve">
+    <value>{0}: the operand of element ({1}, {2}) in rung {3} differs from the one expected in 'expect.operand'.</value>
+  </data>
+  <data name="Ladder_SetKindFamily" xml:space="preserve">
+    <value>{0}: changing type '{1}' to '{2}' leaves the element family (allowed only within contacts, coils, comparisons or math).</value>
+  </data>
+  <data name="Ladder_CallOperandNotEditable" xml:space="preserve">
+    <value>{0}: the operand of a subroutine call is not editable; use the replace operation.</value>
+  </data>
+  <data name="Ladder_PinRequired" xml:space="preserve">
+    <value>{0}: the element has {1} operands; provide the 'pin' field (in1..in5, out1).</value>
+  </data>
+  <data name="Ladder_PinMissing" xml:space="preserve">
+    <value>{0}: the element has no operand on the given pin.</value>
+  </data>
+  <data name="Ladder_ConstantOnOutput" xml:space="preserve">
+    <value>{0}: a constant is not allowed on an output pin.</value>
+  </data>
+  <data name="Ladder_RemoveUnsupported" xml:space="preserve">
+    <value>{0}: the 'remove' action supports only contacts and comparisons (the element has type '{1}'); use replace.</value>
+  </data>
+  <data name="Ladder_WidthUnknown" xml:space="preserve">
+    <value>{0}: the width of element '{1}' cannot be determined; use replace.</value>
+  </data>
+  <data name="Ladder_NoWireAfter" xml:space="preserve">
+    <value>{0}: there is no horizontal line at least {1} wide after element ({2}, {3}); use the replace operation.</value>
+  </data>
+  <data name="Ladder_NoWireBefore" xml:space="preserve">
+    <value>{0}: there is no horizontal line at least {1} wide before element ({2}, {3}); use the replace operation.</value>
+  </data>
+  <data name="Ladder_JunctionAtInsert" xml:space="preserve">
+    <value>{0}: there is a line junction at the insertion point (columns {1}..{2}); use the replace operation.</value>
+  </data>
+  <data name="Ladder_ElementsBelowCompare" xml:space="preserve">
+    <value>{0}: there are other elements below the insertion point of the comparison (columns {1}..{2}); use the replace operation.</value>
+  </data>
+  <data name="Ladder_ParallelSeriesOnly" xml:space="preserve">
+    <value>add-parallel supports a range bounded by contacts and comparisons (the 'at' and 'until' elements); use the replace operation.</value>
+  </data>
+  <data name="Ladder_ParallelUntilPosition" xml:space="preserve">
+    <value>the 'until' element must be in the same row as 'at' and not to the left of it.</value>
+  </data>
+  <data name="Ladder_ParallelBranchTooWide" xml:space="preserve">
+    <value>the branch is {0} wide and the range ({1}..{2}) only {3}; a branch wider than the range is not supported, use the replace operation.</value>
+  </data>
+  <data name="Ladder_ParallelAnchorRows" xml:space="preserve">
+    <value>the existing branches of the range have different anchor rows in columns {0} and {1}; use the replace operation.</value>
+  </data>
+  <data name="Ladder_ParallelBandCrossed" xml:space="preserve">
+    <value>a 101 segment runs through the band inserted in row {0} in the range columns ({1}..{2}); use the replace operation.</value>
+  </data>
+  <data name="Ladder_RangeCutsElement" xml:space="preserve">
+    <value>the range limits ({0}..{1}) cut through element '{2}' ({3}..{4}) in row {5}; use the replace operation.</value>
+  </data>
+  <data name="Ladder_RangeForbiddenElement" xml:space="preserve">
+    <value>the range ({0}..{1}) of row {2} contains the forbidden element '{3}' (only contacts, comparisons and horizontal lines are allowed); use the replace operation.</value>
+  </data>
+  <data name="Ladder_RangeGap" xml:space="preserve">
+    <value>the range ({0}..{1}) in row {2} is not continuous (gap from column {3} to {4}); use the replace operation.</value>
+  </data>
+  <data name="Ladder_RangeShort" xml:space="preserve">
+    <value>the range ({0}..{1}) in row {2} is not continuous (no elements from column {3}); use the replace operation.</value>
+  </data>
+  <data name="Ladder_RangeCrossesJunction" xml:space="preserve">
+    <value>the range ({0}..{1}) crosses a line junction (101) in row {2}; use the replace operation.</value>
+  </data>
+  <data name="Scaffold_NoUnitOrIo" xml:space="preserve">
+    <value>Neither a unit model nor an I/O configuration was given.</value>
+  </data>
+  <data name="Scaffold_ModelPackName" xml:space="preserve">
+    <value>Model pack</value>
+  </data>
+  <data name="Scaffold_AdoxTypeNotSupportedInPack" xml:space="preserve">
+    <value>ADOX column type {0} is not supported in a model pack.</value>
+  </data>
+  <data name="Scaffold_BinaryColumnType" xml:space="preserve">
+    <value>A binary column contains a value of a type other than byte[].</value>
+  </data>
+  <data name="Scaffold_UnsafeObjectName" xml:space="preserve">
+    <value>Disallowed database object name in the pack: '{0}'.</value>
+  </data>
+  <data name="Scaffold_BuildFailed" xml:space="preserve">
+    <value>Building the Jet database from the model pack failed: {0}</value>
+  </data>
+  <data name="Scaffold_DataWriteFailed" xml:space="preserve">
+    <value>Writing data to the Jet database from the model pack failed: {0}</value>
+  </data>
+  <data name="Scaffold_CyclicViews" xml:space="preserve">
+    <value>Views in the model pack depend on each other cyclically: {0}</value>
+  </data>
+  <data name="Scaffold_ColumnPropertyFailed" xml:space="preserve">
+    <value>Column property {0}.{1}: {2}</value>
+  </data>
+  <data name="Scaffold_ColumnPropertyNotSet" xml:space="preserve">
+    <value>{0}.{1}: property '{2}' was not set to {3}: {4}</value>
+  </data>
+  <data name="Scaffold_AdoxTypeNotSupportedInInsert" xml:space="preserve">
+    <value>ADOX column type {0} is not supported when inserting data.</value>
+  </data>
+  <data name="Scaffold_DaoUnavailableRelation" xml:space="preserve">
+    <value>{0}.{1}: DAO ({2}) is unavailable, the non-enforced relation was created as enforced (ADOX).</value>
+  </data>
+  <data name="Scaffold_SeedNotSet" xml:space="preserve">
+    <value>{0}.{1}: Seed={2} was not set: {3}</value>
+  </data>
+  <data name="Scaffold_RelationNotCreated" xml:space="preserve">
+    <value>{0}.{1}: the relation was not created: {2}</value>
+  </data>
+  <data name="Scaffold_ComClassUnavailable" xml:space="preserve">
+    <value>The COM class {0} is unavailable.</value>
+  </data>
+  <data name="Scaffold_ComClassNotRegistered" xml:space="preserve">
+    <value>The COM class {0} is not registered (Jet/ADO in an x86 process is required).</value>
+  </data>
+  <data name="Scaffold_DaoRelationFailed" xml:space="preserve">
+    <value>DAO relation {0}.{1}: {2}</value>
+  </data>
+  <data name="Scaffold_DiffMissingTable" xml:space="preserve">
+    <value>schema: missing table {0}</value>
+  </data>
+  <data name="Scaffold_DiffExtraTable" xml:space="preserve">
+    <value>schema: extra table {0}</value>
+  </data>
+  <data name="Scaffold_DiffMissingView" xml:space="preserve">
+    <value>schema: missing view {0}</value>
+  </data>
+  <data name="Scaffold_DiffExtraView" xml:space="preserve">
+    <value>schema: extra view {0}</value>
+  </data>
+  <data name="Scaffold_DiffViewCommand" xml:space="preserve">
+    <value>schema: view {0} has a different SQL command</value>
+  </data>
+  <data name="Scaffold_DiffSchemaPath" xml:space="preserve">
+    <value>schema: {0}</value>
+  </data>
+  <data name="Scaffold_DiffColumnCount" xml:space="preserve">
+    <value>{0}: column count {1} -&gt; {2}</value>
+  </data>
+  <data name="Scaffold_DiffMissingColumn" xml:space="preserve">
+    <value>{0}: missing column {1}</value>
+  </data>
+  <data name="Scaffold_DiffColumnPosition" xml:space="preserve">
+    <value>{0}.{1}: position {2} -&gt; {3}</value>
+  </data>
+  <data name="Scaffold_DiffExtraColumn" xml:space="preserve">
+    <value>{0}: extra column {1}</value>
+  </data>
+  <data name="Scaffold_DiffIndexLabel" xml:space="preserve">
+    <value>{0}: index {1}</value>
+  </data>
+  <data name="Scaffold_DiffNotFound" xml:space="preserve">
+    <value>{0} does not exist</value>
+  </data>
+  <data name="Scaffold_DiffExtraIndex" xml:space="preserve">
+    <value>{0}: extra index {1}</value>
+  </data>
+  <data name="Scaffold_DiffKeyLabel" xml:space="preserve">
+    <value>{0}: key {1}</value>
+  </data>
+  <data name="Scaffold_DiffExtraKey" xml:space="preserve">
+    <value>{0}: extra key {1}</value>
+  </data>
+  <data name="Scaffold_DiffMissingTableData" xml:space="preserve">
+    <value>data: missing data of table {0}</value>
+  </data>
+  <data name="Scaffold_DiffExtraTableData" xml:space="preserve">
+    <value>data: extra data of table {0}</value>
+  </data>
+  <data name="Scaffold_DiffDataPath" xml:space="preserve">
+    <value>data: {0}</value>
+  </data>
+  <data name="Scaffold_DiffColumnsChanged" xml:space="preserve">
+    <value>{0}: different columns ({1} -&gt; {2})</value>
+  </data>
+  <data name="Scaffold_DiffRowCount" xml:space="preserve">
+    <value>{0}: row count {1} -&gt; {2}</value>
+  </data>
+  <data name="Scaffold_DiffCell" xml:space="preserve">
+    <value>{0}: row {1}, column {2}: {3} -&gt; {4}</value>
+  </data>
+  <data name="Scaffold_DiffTruncated" xml:space="preserve">
+    <value>... {0} further differences omitted ({1} in total)</value>
+  </data>
+  <data name="Scaffold_SourceMissing" xml:space="preserve">
+    <value>Source file not found: {0}</value>
+  </data>
+  <data name="Scaffold_NotProjectOrDatabase" xml:space="preserve">
+    <value>The file is neither a .vlp project nor a .udb database: {0}</value>
+  </data>
+  <data name="Scaffold_ModelNotDetected" xml:space="preserve">
+    <value>The model could not be determined from the HW_Elements table; give the identifier with the --id option.</value>
+  </data>
+  <data name="Scaffold_NoColumnSchema" xml:space="preserve">
+    <value>The provider did not return the column schema.</value>
+  </data>
+  <data name="Scaffold_SchemaReadFailed" xml:space="preserve">
+    <value>Reading the database schema (ADOX) failed: {0}</value>
+  </data>
+  <data name="Scaffold_AdoxOpenFailed" xml:space="preserve">
+    <value>The project database could not be opened through ADOX: {0}</value>
+  </data>
+  <data name="Scaffold_EmptyProjectNotVerified" xml:space="preserve">
+    <value>PRJ1xx verification does not support the schema of model '{0}' ({1} items are missing, e.g. {2}); the empty project matches the model pack checked at import. Confirm by opening it and running Build All in VisiLogic.</value>
+  </data>
+  <data name="Scaffold_NoPacks" xml:space="preserve">
+    <value>(no packs)</value>
+  </data>
+  <data name="Scaffold_PackNotFound" xml:space="preserve">
+    <value>Model pack '{0}' was not found in {1}. Available Id: {2}.</value>
+  </data>
+  <data name="Scaffold_AmbiguousModel" xml:space="preserve">
+    <value>Model '{0}' is ambiguous; give one of the Id values: {1}.</value>
+  </data>
+  <data name="Scaffold_InvalidPackFormat" xml:space="preserve">
+    <value>The model pack has an invalid format: {0}</value>
+  </data>
+  <data name="Scaffold_DataTableNotInSchema" xml:space="preserve">
+    <value>The model pack contains data for table '{0}', but its schema has no such table.</value>
+  </data>
+  <data name="Scaffold_DataColumnNotInSchema" xml:space="preserve">
+    <value>Column '{0}.{1}' from the data does not exist in the pack schema.</value>
+  </data>
+  <data name="Scaffold_RowValueCount" xml:space="preserve">
+    <value>A row of table '{0}' has {1} values instead of {2}.</value>
+  </data>
+  <data name="Scaffold_PackNotObject" xml:space="preserve">
+    <value>A model pack must be a JSON object.</value>
+  </data>
+  <data name="Scaffold_UnsupportedFormatVersion" xml:space="preserve">
+    <value>Unsupported model pack format version: {0} (supported: {1}).</value>
+  </data>
+  <data name="Scaffold_NoSchema" xml:space="preserve">
+    <value>The model pack contains no schema.</value>
+  </data>
+  <data name="Scaffold_RowTooManyValues" xml:space="preserve">
+    <value>A row of table '{0}' has more values than columns ({1}).</value>
+  </data>
+  <data name="Scaffold_PackFieldMissing" xml:space="preserve">
+    <value>The model pack does not contain the field '{0}'.</value>
+  </data>
+</root>

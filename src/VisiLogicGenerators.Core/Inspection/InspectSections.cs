@@ -1,8 +1,9 @@
-using System.Globalization;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Sekcje raportu <c>inspect</c> wybierane opcją <c>--section</c>.</summary>
+/// <summary>Sections of the <c>inspect</c> report selected with the <c>--section</c> option.</summary>
 [Flags]
 public enum InspectSections
 {
@@ -15,16 +16,16 @@ public enum InspectSections
     Tables = 32,
     All = 63,
 
-    /// <summary>Szczegółowa drabinka (szczeble, elementy, operandy); poza <see cref="All"/>, bo raport jest duży.</summary>
+    /// <summary>Detailed ladder (rungs, elements, operands); outside <see cref="All"/> because the report is large.</summary>
     Ladder = 64,
 }
 
-/// <summary>Parsowanie listy sekcji z wiersza poleceń.</summary>
+/// <summary>Parsing of the section list from the command line.</summary>
 public static class InspectSectionsParser
 {
     private const string Allowed = "hardware, subroutines, operands, displays, trends, tables, ladder, all";
 
-    /// <summary>Pusta wartość lub <c>all</c> daje wszystkie sekcje; nieznana nazwa to <see cref="ArgumentException"/> z listą dozwolonych.</summary>
+    /// <summary>An empty value or <c>all</c> gives all sections; an unknown name is an <see cref="ArgumentException"/> with the list of allowed ones.</summary>
     public static InspectSections Parse(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -46,13 +47,13 @@ public static class InspectSectionsParser
                 "tables" => InspectSections.Tables,
                 "ladder" => InspectSections.Ladder,
                 _ => throw new ArgumentException(
-                    string.Create(CultureInfo.InvariantCulture, $"Nieznana sekcja '{part}'. Dozwolone: {Allowed}."),
+                    Msg.Format(CoreText.Common_UnknownSection, part, Allowed),
                     nameof(value)),
             };
         }
 
         return result == InspectSections.None
-            ? throw new ArgumentException($"Nie podano żadnej sekcji. Dozwolone: {Allowed}.", nameof(value))
+            ? throw new ArgumentException(Msg.Format(CoreText.Common_NoSectionGiven, Allowed), nameof(value))
             : result;
     }
 }

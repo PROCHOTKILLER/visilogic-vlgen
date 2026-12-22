@@ -1,20 +1,20 @@
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
-/// <summary>Kody problemów poleceń <c>model import</c> i <c>model list</c> (prefiks MOD).</summary>
+/// <summary>Issue codes of the <c>model import</c> and <c>model list</c> commands (prefix MOD).</summary>
 public static class ModelIssueCodes
 {
-    /// <summary>Błąd: plik paczki o tym identyfikatorze już istnieje (użyj --force).</summary>
+    /// <summary>Error: a pack file with this identifier already exists (use --force).</summary>
     public const string PackExists = "MOD001";
 
-    /// <summary>Błąd: samosprawdzenie wykryło różnice między paczką a bazą zbudowaną z niej i ponownie zaimportowaną.</summary>
+    /// <summary>Error: the self-check found differences between the pack and the database built from it and imported again.</summary>
     public const string SelfCheckDifference = "MOD010";
 
-    /// <summary>Ostrzeżenie: budowa bazy zgłosiła uwagę (np. relacja bez wymuszania zapisana przez ADOX zamiast DAO).</summary>
+    /// <summary>Warning: the database build reported a remark (e.g. a non-enforced relation written through ADOX instead of DAO).</summary>
     public const string BuilderWarning = "MOD011";
 
-    /// <summary>Ostrzeżenie: schemat paczki nie spełnia wymagań zapisu manifestu (project --new z manifestem zakończy się błędem PRJ036).</summary>
+    /// <summary>Warning: the pack schema does not meet the manifest write requirements (project --new with a manifest will fail with PRJ036).</summary>
     public const string ManifestUnsupported = "MOD020";
 
-    /// <summary>Ostrzeżenie: plik w katalogu modeli nie jest poprawną paczką i został pominięty.</summary>
+    /// <summary>Warning: a file in the model directory is not a valid pack and was skipped.</summary>
     public const string PackUnreadable = "MOD030";
 }

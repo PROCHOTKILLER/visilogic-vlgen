@@ -5,7 +5,7 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Testy polecenia inspect bez Jet: rozpoznanie kontenera, wydobycie bazy, agregacja migawki i JSON.</summary>
+/// <summary>Tests of the inspect command without Jet: container detection, database extraction, snapshot aggregation and JSON.</summary>
 public sealed class InspectionTests
 {
     private static readonly byte[] ZipHeader = [0x50, 0x4B, 0x03, 0x04];
@@ -535,7 +535,7 @@ public sealed class InspectionTests
         Assert.Null(result.Report.Ladder);
     }
 
-    // --- Pomocnicze ---
+    // --- Helpers ---
 
     private static string NewTempDirectory()
     {

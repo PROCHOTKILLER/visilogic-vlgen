@@ -1,13 +1,13 @@
-## Zakres zmian
+## Scope of changes
 
-<!-- Opisz co zmieniono i dlaczego. -->
+<!-- Describe what was changed and why. -->
 
-## Weryfikacja
+## Verification
 
 - [ ] `dotnet build`
 - [ ] `dotnet test`
-- [ ] Sprawdzenie poprawności wygenerowanego projektu w VisiLogic
+- [ ] Checked that the generated project is correct in VisiLogic
 
-## Ryzyka i wpływ
+## Risks and impact
 
-<!-- Wskaż zmiany formatów, kodów błędów, CLI lub schematów wejściowych. -->
+<!-- List changes to formats, error codes, CLI or input schemas. -->

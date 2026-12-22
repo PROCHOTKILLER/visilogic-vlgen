@@ -1,17 +1,17 @@
-# Kodeks postępowania
+# Code of conduct
 
-Założeniem projektu jest konstruktywna, techniczna i szanująca różne osoby współpraca.
+The project is founded on constructive, technical collaboration that respects different people.
 
-## Oczekiwane zachowanie
+## Expected behavior
 
-- używaj języka, który nie jest obraźliwy ani zastraszający,
-- skupiaj się na problemie i dowodach,
-- przyjmuj informację zwrotną i krytykę bez atakowania osób,
-- szanuj poufność danych i zakaz ujawniania projektów klientów,
-- odnotowuj problemy w sposób pozwalający je odtworzyć i sprawdzić.
+- use language that is not offensive or intimidating,
+- focus on the problem and the evidence,
+- accept feedback and criticism without attacking people,
+- respect data confidentiality and the ban on disclosing customer projects,
+- record problems in a way that allows them to be reproduced and checked.
 
-## Nieakceptowane zachowanie
+## Unacceptable behavior
 
-Nie tolerujemy molestowania, groźb, dyskryminacji, nękania ani publikowania danych osobowych lub poufnych bez zgody.
+We do not tolerate harassment, threats, discrimination, bullying or publishing personal or confidential data without consent.
 
-Naruszenia można zgłaszać przez funkcję prywatnego raportowania GitHub lub kontakt na profilu właściciela repozytorium.
+Violations can be reported through GitHub private reporting or the contact on the repository owner's profile.

@@ -2,9 +2,9 @@ using VisiLogicGenerators.Core.Hardware;
 
 namespace VisiLogicGenerators.Tests;
 
-// [INTENCJA I POWÓD DZIAŁANIA]
-// Wspólny dostęp do katalogu ini z repozytorium dla testów reguł sprzętowych i weryfikatora; katalog szukamy w górę drzewa,
-// dzięki czemu testy działają z Visual Studio i z wiersza poleceń.
+// [INTENT AND RATIONALE]
+// Shared access to the repository ini catalog for hardware rule and verifier tests; the catalog is searched for up the tree,
+// so the tests work from Visual Studio and from the command line.
 internal static class HardwareTestCatalog
 {
     private static readonly Lazy<HardwareCatalog> Shared = new(() => HardwareCatalog.Load(Directory()));
@@ -26,10 +26,10 @@ internal static class HardwareTestCatalog
         }
 
         throw new DirectoryNotFoundException(
-            $"Nie znaleziono src/VisiLogicGenerators.Cli/templates/hwcfg powyżej {AppContext.BaseDirectory}.");
+            $"src/VisiLogicGenerators.Cli/templates/hwcfg not found above {AppContext.BaseDirectory}.");
     }
 
-    /// <summary>Pierwsza para kanałów konfiguracji I/O dzieląca ten sam punkt fizyczny (kierunek i DestOperand).</summary>
+    /// <summary>First pair of I/O configuration channels sharing the same physical point (direction and DestOperand).</summary>
     public static (HardwareElement Element, HardwareMemoryLinkedIo First, HardwareMemoryLinkedIo Second) FindSharedPointPair()
     {
         foreach (var element in Catalog.Elements.Where(e => e.Kind == HardwareElementKind.IoConfiguration))
@@ -50,10 +50,10 @@ internal static class HardwareTestCatalog
             }
         }
 
-        throw new InvalidOperationException("Katalog nie zawiera pary kanałów ze wspólnym punktem fizycznym.");
+        throw new InvalidOperationException("The catalog contains no pair of channels with a shared physical point.");
     }
 
-    /// <summary>Pierwsza para kanałów konfiguracji I/O bez wspólnego punktu fizycznego (analogowe lub różne punkty).</summary>
+    /// <summary>First pair of I/O configuration channels without a shared physical point (analog or different points).</summary>
     public static (HardwareElement Element, HardwareMemoryLinkedIo First, HardwareMemoryLinkedIo Second) FindIndependentPair()
     {
         foreach (var element in Catalog.Elements.Where(e => e.Kind == HardwareElementKind.IoConfiguration))
@@ -65,6 +65,6 @@ internal static class HardwareTestCatalog
             }
         }
 
-        throw new InvalidOperationException("Katalog nie zawiera konfiguracji I/O z dwoma wejściami analogowymi.");
+        throw new InvalidOperationException("The catalog contains no I/O configuration with two analog inputs.");
     }
 }

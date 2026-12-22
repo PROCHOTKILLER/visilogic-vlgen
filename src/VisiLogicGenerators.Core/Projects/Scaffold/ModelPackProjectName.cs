@@ -5,19 +5,19 @@ using VisiLogicGenerators.Core.Database;
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
 /// <summary>
-/// Pole nazwy projektu (ProjectTable ID 24, <c>ePTR_ProjectName</c>): VisiLogic zapisuje w nim pełną ścieżkę pliku .vlp.
-/// Paczka modelu przechowuje je puste, a <c>project --new</c> wpisuje ścieżkę pliku wynikowego.
+/// The project name field (ProjectTable ID 24, <c>ePTR_ProjectName</c>): VisiLogic stores the full path of the .vlp file in it.
+/// A model pack keeps it empty, and <c>project --new</c> writes the path of the output file into it.
 /// </summary>
 public static class ModelPackProjectName
 {
-    /// <summary>ID wiersza ProjectTable z nazwą (ścieżką) projektu.</summary>
+    /// <summary>ID of the ProjectTable row with the project name (path).</summary>
     public const int ProjectTableId = 24;
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Ścieżka zawiera nazwę konta Windows i układ katalogów osoby, która zapisała pusty projekt. Paczki trafiają do
-    // publicznego repozytorium i wydania, więc import zeruje to pole. Zerowanie działa tak samo przy imporcie i przy
-    // ponownym imporcie w samosprawdzeniu, dlatego nie powoduje różnic MOD010.
-    /// <summary>Zwraca dane z pustym <c>StringField</c> w wierszu ProjectTable 24; brak tabeli, kolumn lub wiersza = dane bez zmian.</summary>
+    // [INTENT AND RATIONALE]
+    // The path contains the Windows account name and the directory layout of the person who saved the empty project. Packs
+    // go into a public repository and release, so the import clears this field. Clearing works the same way during the
+    // import and during the repeated import in the self-check, so it causes no MOD010 differences.
+    /// <summary>Returns the data with an empty <c>StringField</c> in ProjectTable row 24; a missing table, column or row leaves the data unchanged.</summary>
     public static ModelPackData Clear(ModelPackData data)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -30,7 +30,7 @@ public static class ModelPackProjectName
         return new ModelPackData(tables);
     }
 
-    /// <summary>Wpisuje <paramref name="projectPath"/> do ProjectTable 24 zbudowanej bazy; zwraca liczbę zmienionych wierszy (0, gdy wiersza brak).</summary>
+    /// <summary>Writes <paramref name="projectPath"/> into ProjectTable 24 of the built database; returns the number of changed rows (0 when the row is missing).</summary>
     public static int Write(VisiLogicDatabaseOptions database, string databasePath, string projectPath)
     {
         ArgumentNullException.ThrowIfNull(database);

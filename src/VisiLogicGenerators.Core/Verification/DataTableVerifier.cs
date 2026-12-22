@@ -2,68 +2,81 @@ using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using VisiLogicGenerators.Core.DataTables;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Operands;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Verification;
 
-/// <summary>Weryfikacja pliku XML Data Tables: struktura, typy kolumn i zgodność rozmiaru CellsData z deklaracją.</summary>
+/// <summary>Verification of a Data Tables XML file (<c>PLC_DB</c>): structure, column types, sizes and element descriptions.</summary>
 public static class DataTableVerifier
 {
+    private const int MaxXmlFieldType = 6;
+    private const int MaxValue = 65535;
+
     public static VerificationReport VerifyFile(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var report = new VerificationReport(path);
         if (!File.Exists(path))
         {
-            report.Error("DT001", "Plik nie istnieje.");
+            report.Error("DT001", CoreText.Common_FileNotFound);
             return report;
         }
 
-        return VerifyXml(File.ReadAllText(path), path);
+        // [INTENT AND RATIONALE]
+        // The parser reads the bytes itself so that the encoding declared by the file (windows-1250) is honoured.
+        _ = OperandsCsvFormat.FileEncoding;
+        using var stream = File.OpenRead(path);
+        return Verify(settings => XmlReader.Create(stream, settings), report);
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Parser z DtdProcessing.Prohibit i bez resolvera: plik pochodzi z zewnątrz, więc encje i DTD są odrzucane (XXE).
     public static VerificationReport VerifyXml(string xml, string target = "datatables")
     {
         ArgumentNullException.ThrowIfNull(xml);
-        var report = new VerificationReport(target);
+        using var stringReader = new StringReader(xml);
+        return Verify(settings => XmlReader.Create(stringReader, settings), new VerificationReport(target));
+    }
 
+    // [WARNINGS AND CONSEQUENCES]
+    // Parser with DtdProcessing.Prohibit and no resolver: the file comes from outside, so entities and DTDs are rejected (XXE).
+    private static VerificationReport Verify(Func<XmlReaderSettings, XmlReader> open, VerificationReport report)
+    {
         XDocument document;
         try
         {
             var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-            using var stringReader = new StringReader(xml);
-            using var reader = XmlReader.Create(stringReader, settings);
+            using var reader = open(settings);
             document = XDocument.Load(reader);
         }
         catch (XmlException ex)
         {
-            report.Error("DT002", $"Niepoprawny XML: {ex.Message}");
+            report.Error("DT002", Msg.Format(CoreText.Verification_DtInvalidXml, ex.Message));
             return report;
         }
 
-        if (document.Root is not { Name.LocalName: "DataTables" } root)
+        if (document.Root is not { Name.LocalName: "PLC_DB" } root)
         {
-            report.Error("DT003", "Elementem głównym musi być <DataTables>.");
+            report.Error("DT003", CoreText.Verification_DtRootElement);
             return report;
         }
 
-        var tables = root.Elements("DataTable").ToList();
+        var tables = root.Elements("Table").ToList();
         if (tables.Count == 0)
         {
-            report.Error("DT004", "Brak elementów <DataTable>.");
+            report.Error("DT004", CoreText.Verification_DtNoTables);
             return report;
         }
 
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var t = 0; t < tables.Count; t++)
         {
-            VerifyTable(tables[t], $"tabela {t + 1}", names, report);
+            VerifyTable(tables[t], Msg.Format(CoreText.Verification_DtTablePlace, t + 1), names, report);
         }
 
         if (report.IsValid)
         {
-            report.Info("DT000", $"Zweryfikowano tabel: {tables.Count}.");
+            report.Info("DT000", Msg.Format(CoreText.Verification_DtSummary, tables.Count));
         }
 
         return report;
@@ -71,79 +84,70 @@ public static class DataTableVerifier
 
     private static void VerifyTable(XElement table, string place, HashSet<string> names, VerificationReport report)
     {
-        var name = table.Element("Name")?.Value.Trim() ?? string.Empty;
+        var name = table.Element("Description")?.Value.Trim() ?? string.Empty;
         if (name.Length == 0)
         {
-            report.Error("DT010", "Brak nazwy tabeli.", place);
+            report.Error("DT010", CoreText.Verification_DtNoTableName, place);
         }
         else if (!names.Add(name))
         {
-            report.Warning("DT011", $"Nazwa tabeli '{name}' powtarza się.", place);
+            report.Warning("DT011", Msg.Format(CoreText.Verification_DtDuplicateTableName, name), place);
         }
 
-        if (!int.TryParse(table.Element("NumOfRows")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var rows) || rows < 1)
+        if (!TryReadNumber(table, "RowsCount", out var rows) || rows < 1)
         {
-            report.Error("DT012", "NumOfRows musi być liczbą dodatnią.", place);
-            return;
+            report.Error("DT012", CoreText.Verification_DtNumOfRows, place);
         }
 
-        var columns = table.Element("Columns")?.Elements("Column").ToList() ?? [];
+        var columns = table.Elements("Column").ToList();
         if (columns.Count == 0)
         {
-            report.Error("DT013", "Tabela nie ma kolumn.", place);
+            report.Error("DT013", CoreText.Verification_DtNoColumns, place);
             return;
         }
 
-        long rowWidth = 0;
-        var columnsValid = true;
+        if (!TryReadNumber(table, "FieldsCount", out var fields) || fields != columns.Count)
+        {
+            report.Error("DT013", Msg.Format(CoreText.Verification_DtFieldsCount, columns.Count), place);
+        }
+
         for (var c = 0; c < columns.Count; c++)
         {
-            var columnPlace = $"{place}, kolumna {c + 1}";
-            if (string.IsNullOrWhiteSpace(columns[c].Element("Description")?.Value))
-            {
-                report.Error("DT014", "Brak opisu kolumny.", columnPlace);
-            }
+            VerifyColumn(columns[c], Msg.Format(CoreText.Verification_DtColumnPlace, place, c + 1), report);
+        }
+    }
 
-            var typeOk = int.TryParse(columns[c].Element("DataType")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var typeCode)
-                && DataTableTypes.IsKnown(typeCode);
-            var sizeOk = int.TryParse(columns[c].Element("Size")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var size) && size >= 1;
-            if (!typeOk || !sizeOk)
-            {
-                report.Error("DT015", "DataType (1..9) lub Size (>= 1) niepoprawne.", columnPlace);
-                columnsValid = false;
-                continue;
-            }
-
-            rowWidth += (long)DataTableTypes.ElementWidth((DataTableType)typeCode) * size;
+    private static void VerifyColumn(XElement column, string place, VerificationReport report)
+    {
+        if (string.IsNullOrWhiteSpace(column.Element("Description")?.Value))
+        {
+            report.Error("DT014", CoreText.Verification_DtNoColumnDescription, place);
         }
 
-        if (!columnsValid)
+        DataTableType? type = TryReadNumber(column, "FieldType", out var fieldType) && fieldType <= MaxXmlFieldType
+            ? DataTableTypes.FromFieldType(fieldType)
+            : null;
+        var sizeOk = TryReadNumber(column, "Size", out var size) && size is >= 1 and <= MaxValue;
+        var elementsOk = TryReadNumber(column, "ElementsCount", out var elements) && elements is >= 1 and <= MaxValue;
+
+        var consistent = type is { } known && sizeOk && elementsOk
+            && (known == DataTableType.String
+                ? elements == 1
+                : DataTableTypes.ByteWidth(known, elements) == size);
+        if (!consistent)
         {
+            report.Error("DT015", CoreText.Verification_DtBadTypeOrSize, place);
             return;
         }
 
-        var cells = table.Element("CellsData")?.Value.Trim();
-        if (string.IsNullOrEmpty(cells))
+        // [WARNINGS AND CONSEQUENCES]
+        // VisiLogic imports an array column without a message, but it cannot open the tables of that project afterwards.
+        if (elements > 1)
         {
-            report.Error("DT016", "CellsData jest puste.", place);
-        }
-        else
-        {
-            var buffer = new byte[(cells.Length * 3 / 4) + 3];
-            if (!Convert.TryFromBase64String(cells, buffer, out var written))
-            {
-                report.Error("DT017", "CellsData nie jest poprawnym Base64.", place);
-            }
-            else if (written != rows * rowWidth)
-            {
-                report.Error("DT018", $"CellsData ma {written} B, oczekiwano {rows * rowWidth} B (wiersze x szerokość wiersza).", place);
-            }
-        }
-
-        var rowCount = table.Element("Rows")?.Elements("Row").Count() ?? 0;
-        if (rowCount != rows)
-        {
-            report.Warning("DT019", $"Liczba <Row> ({rowCount}) różni się od NumOfRows ({rows}).", place);
+            report.Error("DT016", Msg.Format(CoreText.Verification_DtArrayColumn, elements), place);
         }
     }
+
+    private static bool TryReadNumber(XElement parent, string name, out int value) =>
+        int.TryParse(parent.Element(name)?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out value);
 }

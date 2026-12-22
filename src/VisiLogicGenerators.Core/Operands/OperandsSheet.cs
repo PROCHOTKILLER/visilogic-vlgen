@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Text;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Operands;
 
-/// <summary>Pełna przestrzeń opisów operandów (8192 adresy × 17 typów) do importu w VisiLogic.</summary>
+/// <summary>The full operand description space (8192 addresses × 17 types) for import into VisiLogic.</summary>
 public sealed class OperandsSheet
 {
     private readonly Dictionary<string, string[]> _grid = OperandsCsvFormat.Columns
@@ -19,7 +21,7 @@ public sealed class OperandsSheet
             OperandsCsvFormat.SanitizeDescription(description, OperandsCsvFormat.SystemColumns.Contains(key));
     }
 
-    /// <summary>Wczytuje istniejący plik (np. szablon z fabrycznymi opisami SB/SI/SL/SDW).</summary>
+    /// <summary>Loads an existing file (e.g. a template with factory SB/SI/SL/SDW descriptions).</summary>
     public static OperandsSheet Load(TextReader reader)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -28,7 +30,7 @@ public sealed class OperandsSheet
         var header = reader.ReadLine();
         if (header is null || header.TrimEnd(OperandsCsvFormat.Delimiter) != OperandsCsvFormat.Header)
         {
-            throw new InvalidDataException($"Nagłówek CSV niezgodny ze specyfikacją: '{header}'.");
+            throw new InvalidDataException(Msg.Format(CoreText.Operands_CsvHeader, header));
         }
 
         var lineNumber = 1;
@@ -40,14 +42,14 @@ public sealed class OperandsSheet
                 continue;
             }
 
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Wiersze danych kończą się przecinkiem, więc Split daje 19 elementów; ostatni jest pusty.
+            // [ERROR HANDLING AND EDGE CASES]
+            // Data rows end with a comma, so Split yields 19 elements; the last one is empty.
             var fields = line.Split(OperandsCsvFormat.Delimiter);
             if (fields.Length < OperandsCsvFormat.Columns.Count
                 || !int.TryParse(fields[0], NumberStyles.None, CultureInfo.InvariantCulture, out var address)
                 || address >= OperandsCsvFormat.AddressCount)
             {
-                throw new InvalidDataException($"Wiersz {lineNumber}: niepoprawny format lub adres.");
+                throw new InvalidDataException(Msg.Format(CoreText.Operands_CsvLine, lineNumber));
             }
 
             for (var c = 1; c < OperandsCsvFormat.Columns.Count; c++)
@@ -98,12 +100,12 @@ public sealed class OperandsSheet
     private string[] Column(string type) =>
         _grid.TryGetValue(NormalizeType(type), out var column)
             ? column
-            : throw new ArgumentException($"Nieobsługiwany typ operandu: '{type}'.", nameof(type));
+            : throw new ArgumentException(Msg.Format(CoreText.Operands_SheetUnsupportedType, type), nameof(type));
 
     private static string NormalizeType(string type) => type.Trim().ToUpperInvariant();
 
     private static int CheckAddress(string type, int address) =>
         (uint)address < OperandsCsvFormat.AddressCount
             ? address
-            : throw new ArgumentOutOfRangeException(nameof(address), address, $"{type}: dozwolony zakres 0..{OperandsCsvFormat.AddressCount - 1}.");
+            : throw new ArgumentOutOfRangeException(nameof(address), address, Msg.Format(CoreText.Operands_SheetRange, type, OperandsCsvFormat.AddressCount - 1));
 }

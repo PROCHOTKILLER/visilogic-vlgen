@@ -1,16 +1,19 @@
 root = true
 
-# Reguły analizy kodu (AnalysisLevel latest-recommended w Directory.Build.props).
-# Każde wyłączenie ma podany powód; pozostałe ostrzeżenia poprawia się w kodzie,
-# bo build traktuje ostrzeżenia jak błędy (TreatWarningsAsErrors).
+# Code analysis rules (AnalysisLevel latest-recommended in Directory.Build.props).
+# Every suppression states its reason; other warnings are fixed in code,
+# because the build treats warnings as errors (TreatWarningsAsErrors).
 
 [*.cs]
-# CA1720: identyfikatory odwzorowują nazwy typów i kolumn VisiLogic (DataTableType.Integer, .String, kolumna GUID)
-# oraz pola kontraktu JSON (--json, vlgen schema). Zmiana nazwy złamałaby zgodność wejścia i wyjścia.
+# CA1720: identifiers mirror VisiLogic type and column names (DataTableType.Integer, .String, column GUID)
+# and fields of the JSON contract (--json, vlgen schema). Renaming would break input and output compatibility.
 dotnet_diagnostic.CA1720.severity = none
+# CA1863: message templates come from localized resources looked up for the current UI culture at call time;
+# a cached CompositeFormat would freeze one language, and these messages are built on error paths, not hot paths.
+dotnet_diagnostic.CA1863.severity = none
 
 [tests/**.cs]
-# CA1707: nazwy testów xUnit w konwencji Metoda_Warunek_Wynik.
+# CA1707: xUnit test names follow the Method_Condition_Result convention.
 dotnet_diagnostic.CA1707.severity = none
-# CA1861: stałe tablice w asercjach i danych testowych; reguła dotyczy wydajności gorących ścieżek, nie testów.
+# CA1861: constant arrays in assertions and test data; the rule targets hot-path performance, not tests.
 dotnet_diagnostic.CA1861.severity = none

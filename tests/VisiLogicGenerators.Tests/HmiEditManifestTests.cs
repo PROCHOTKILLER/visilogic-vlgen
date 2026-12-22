@@ -3,11 +3,11 @@ using VisiLogicGenerators.Core.Projects;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Walidacja składniowa <c>displays.operations</c> manifestu projektu (bez Jet i bez migawki projektu).</summary>
+/// <summary>Syntax validation of the project manifest <c>displays.operations</c> (without Jet and without a project snapshot).</summary>
 public sealed class HmiEditManifestTests
 {
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // JSON zawiera sekwencje '}}', więc szablon używa trzech znaków '$' i interpolacji '{{{...}}}'.
+    // [ERROR HANDLING AND EDGE CASES]
+    // The JSON contains '}}' sequences, so the template uses three '$' characters and '{{{...}}}' interpolation.
     private static ResolvedProjectManifest Resolve(string operations) =>
         ProjectManifest.Parse($$$"""{"displays":{"operations":[{{{operations}}}]}}""").Resolve(AppContext.BaseDirectory);
 
@@ -65,7 +65,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"explode","element":1}""");
 
-        Assert.True(Mentions(exception, "nieznana operacja"));
+        Assert.True(Mentions(exception, "unknown operation"));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"remove","element":10}""");
 
-        Assert.True(Mentions(exception, "'expect' jest wymagane"));
+        Assert.True(Mentions(exception, "'expect' is required"));
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"remove","element":10,"expect":{}}""");
 
-        Assert.True(Mentions(exception, "co najmniej jedną wartość"));
+        Assert.True(Mentions(exception, "at least one value"));
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class HmiEditManifestTests
         var exception = Assert.Throws<DefinitionException>(
             () => ProjectManifest.Parse("""{"displays":{"operations":[]}}""").Resolve(AppContext.BaseDirectory));
 
-        Assert.True(Mentions(exception, "pustą listą"));
+        Assert.True(Mentions(exception, "an empty list"));
     }
 
     [Theory]
@@ -113,7 +113,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected($$$"""{"op":"rebind","element":2,"expect":{"x":1},"operand":"{{{operand}}}"}""");
 
-        Assert.True(Mentions(exception, "jest niepoprawny"));
+        Assert.True(Mentions(exception, "is invalid"));
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"rebind","element":2,"expect":{"x":1}}""");
 
-        Assert.True(Mentions(exception, "rebind wymaga pola 'operand'"));
+        Assert.True(Mentions(exception, "rebind requires the field 'operand'"));
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"rebind","element":2,"expect":{"x":1},"operand":"none"}""");
 
-        Assert.True(Mentions(exception, "jest niepoprawny"));
+        Assert.True(Mentions(exception, "is invalid"));
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"move","element":2,"expect":{"x":1},"x":1,"y":1,"purpose":"touch"}""");
 
-        Assert.True(Mentions(exception, "dotyczy tylko operacji rebind"));
+        Assert.True(Mentions(exception, "applies only to the rebind operation"));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class HmiEditManifestTests
             {"op":"clone","element":3,"expect":{"x":1},"x":2,"y":2,"alias":"K"}
             """);
 
-        Assert.True(Mentions(exception, "powtarza się"));
+        Assert.True(Mentions(exception, "is repeated"));
     }
 
     [Theory]
@@ -158,7 +158,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected($$$"""{"op":"style","element":3,"expect":{"x":1},"flat3D":{{{value}}} }""");
 
-        Assert.True(Mentions(exception, "'flat3D' musi być w zakresie"));
+        Assert.True(Mentions(exception, "'flat3D' must be in the range"));
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"style","element":3,"expect":{"x":1}}""");
 
-        Assert.True(Mentions(exception, "style wymaga co najmniej jednego"));
+        Assert.True(Mentions(exception, "style requires at least one"));
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"relabel","element":1,"expect":{"x":1},"text":"A","texts":["a","b"]}""");
 
-        Assert.True(Mentions(exception, "dokładnie jednego"));
+        Assert.True(Mentions(exception, "exactly one"));
     }
 
     [Fact]
@@ -182,14 +182,14 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"relabel","element":1,"expect":{"x":1},"texts":["a"]}""");
 
-        Assert.True(Mentions(exception, "dokładnie dwa teksty"));
+        Assert.True(Mentions(exception, "exactly two texts"));
     }
 
     [Theory]
-    [InlineData("""{"op":"move","element":1,"expect":{"x":1},"x":-1,"y":0}""", "pole 'x'")]
-    [InlineData("""{"op":"move","element":1,"expect":{"x":1},"x":1}""", "pole 'y'")]
-    [InlineData("""{"op":"resize","element":1,"expect":{"x":1},"w":0,"h":5}""", "pole 'w'")]
-    [InlineData("""{"op":"clone","element":1,"expect":{"x":1},"x":1}""", "pole 'y'")]
+    [InlineData("""{"op":"move","element":1,"expect":{"x":1},"x":-1,"y":0}""", "field 'x'")]
+    [InlineData("""{"op":"move","element":1,"expect":{"x":1},"x":1}""", "field 'y'")]
+    [InlineData("""{"op":"resize","element":1,"expect":{"x":1},"w":0,"h":5}""", "field 'w'")]
+    [InlineData("""{"op":"clone","element":1,"expect":{"x":1},"x":1}""", "field 'y'")]
     public void Resolve_GeometryOutOfRange_IsRejected(string operation, string fragment)
     {
         var exception = Rejected(operation);
@@ -214,7 +214,7 @@ public sealed class HmiEditManifestTests
     {
         var exception = Rejected("""{"op":"rename-display","display":"Glowny","expect":{"name":"Glowny"}}""");
 
-        Assert.True(Mentions(exception, "niepustego pola 'name'"));
+        Assert.True(Mentions(exception, "a non-empty field 'name'"));
     }
 
     [Fact]

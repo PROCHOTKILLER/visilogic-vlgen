@@ -1,9 +1,11 @@
 using System.Globalization;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Operands;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Verification;
 
-/// <summary>Weryfikacja pliku CSV operandów: nagłówek, 8192 kolejne adresy, liczba pól i limity opisów.</summary>
+/// <summary>Verification of an operand CSV file: header, 8192 consecutive addresses, field count and description limits.</summary>
 public static class OperandsCsvVerifier
 {
     public static VerificationReport VerifyFile(string path)
@@ -12,7 +14,7 @@ public static class OperandsCsvVerifier
         if (!File.Exists(path))
         {
             var missing = new VerificationReport(path);
-            missing.Error("OP001", "Plik nie istnieje.");
+            missing.Error("OP001", CoreText.Common_FileNotFound);
             return missing;
         }
 
@@ -28,7 +30,7 @@ public static class OperandsCsvVerifier
         var header = reader.ReadLine();
         if (header is null || header.TrimEnd(OperandsCsvFormat.Delimiter) != OperandsCsvFormat.Header)
         {
-            report.Error("OP002", $"Nagłówek niezgodny ze specyfikacją (oczekiwano: {OperandsCsvFormat.Header}).", "wiersz 1");
+            report.Error("OP002", Msg.Format(CoreText.Verification_CsvHeader, OperandsCsvFormat.Header), Msg.Format(CoreText.Verification_Line, 1));
             return report;
         }
 
@@ -43,23 +45,23 @@ public static class OperandsCsvVerifier
                 continue;
             }
 
-            var place = $"wiersz {lineNumber}";
+            var place = Msg.Format(CoreText.Verification_Line, lineNumber);
             if (line.Contains('"', StringComparison.Ordinal))
             {
-                report.Warning("OP003", "Cudzysłów w wierszu: parser VisiLogic go nie obsługuje.", place);
+                report.Warning("OP003", CoreText.Verification_CsvQuote, place);
             }
 
             var fields = line.TrimEnd(OperandsCsvFormat.Delimiter).Split(OperandsCsvFormat.Delimiter);
             if (fields.Length > fieldCount)
             {
-                report.Error("OP004", $"Za dużo pól ({fields.Length} > {fieldCount}); opis zawiera przecinek?", place);
+                report.Error("OP004", Msg.Format(CoreText.Verification_CsvTooManyFields, fields.Length, fieldCount), place);
                 expected++;
                 continue;
             }
 
             if (!int.TryParse(fields[0], NumberStyles.None, CultureInfo.InvariantCulture, out var address) || address != expected)
             {
-                report.Error("OP005", $"Adres '{fields[0]}' poza kolejnością (oczekiwano {expected}).", place);
+                report.Error("OP005", Msg.Format(CoreText.Verification_CsvAddressOrder, fields[0], expected), place);
             }
 
             expected++;
@@ -68,19 +70,19 @@ public static class OperandsCsvVerifier
                 var column = OperandsCsvFormat.Columns[c];
                 if (!OperandsCsvFormat.SystemColumns.Contains(column) && fields[c].Length > OperandsCsvFormat.MaxDescriptionLength)
                 {
-                    report.Error("OP006", $"Opis {column} dłuższy niż {OperandsCsvFormat.MaxDescriptionLength} znaków.", place);
+                    report.Error("OP006", Msg.Format(CoreText.Verification_CsvDescriptionTooLong, column, OperandsCsvFormat.MaxDescriptionLength), place);
                 }
             }
         }
 
         if (expected != OperandsCsvFormat.AddressCount)
         {
-            report.Error("OP007", $"Liczba wierszy danych {expected}, oczekiwano {OperandsCsvFormat.AddressCount}.");
+            report.Error("OP007", Msg.Format(CoreText.Verification_CsvRowCount, expected, OperandsCsvFormat.AddressCount));
         }
 
         if (report.IsValid)
         {
-            report.Info("OP000", $"Zweryfikowano {expected} adresów.");
+            report.Info("OP000", Msg.Format(CoreText.Verification_CsvSummary, expected));
         }
 
         return report;

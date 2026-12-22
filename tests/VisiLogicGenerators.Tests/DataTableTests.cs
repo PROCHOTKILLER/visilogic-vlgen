@@ -14,8 +14,8 @@ public sealed class DataTableTests
 
     static DataTableTests()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Dekodowanie tekstu Windows-1250 w testach wymaga zarejestrowanego dostawcy stron kodowych.
+        // [INTENT AND RATIONALE]
+        // Decoding Windows-1250 text in tests requires a registered code page provider.
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 
@@ -41,22 +41,33 @@ public sealed class DataTableTests
         AllTypeColumns,
         [["200", "-1234", "65535", "-100000", "4000000000", "1.5", "true", "Zażółć", "123456", "1;2;3"]]);
 
+    // [INTENT AND RATIONALE]
+    // Only the columns the VisiLogic XML import supports (no UInt16, Float or Timer, no arrays).
+    private static DataTableSpec XmlSpec() => new(
+        "Rec&Test",
+        2,
+        PartOfProject: true,
+        ReadOnly: false,
+        [
+            new("Bajt", DataTableType.Byte, 1),
+            new("Calkowita", DataTableType.Integer, 1),
+            new("Dluga", DataTableType.Long, 1),
+            new("Bez znaku 32", DataTableType.UInt32, 1),
+            new("Logiczna", DataTableType.Boolean, 1),
+            new("Tekst", DataTableType.String, 8),
+        ],
+        []);
+
     private static string SingleColumnJson(string type, int size, string cell) =>
         SingleColumnTemplate
             .Replace("__TYPE__", type, StringComparison.Ordinal)
             .Replace("__SIZE__", size.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal)
             .Replace("__CELL__", cell, StringComparison.Ordinal);
 
-    private static byte[] DecodeCells(string xml, int tableIndex = 0)
-    {
-        var table = XDocument.Parse(xml).Root!.Elements("DataTable").ElementAt(tableIndex);
-        return Convert.FromBase64String(table.Element("CellsData")!.Value);
-    }
-
-    private static string ReplaceCells(string xml, string newValue)
+    private static string MutateFirst(string xml, string element, string value)
     {
         var document = XDocument.Parse(xml);
-        document.Descendants("CellsData").First().Value = newValue;
+        document.Descendants(element).First().Value = value;
         return document.ToString();
     }
 
@@ -70,15 +81,15 @@ public sealed class DataTableTests
         Assert.Equal(4, table.NumOfRows);
         Assert.True(table.PartOfProject);
         Assert.Equal(4, table.Columns.Count);
-        Assert.Equal(16 + 2 + 4 + 2, table.RowByteSize);
+        Assert.Equal(16 + 2 + 4 + 1, table.RowByteSize);
 
         var cells = table.BuildCellsData();
         Assert.Equal(4 * table.RowByteSize, cells.Length);
-        Assert.Equal("Pompa 1", Encoding.GetEncoding(1250).GetString(cells, 0, 16).TrimEnd());
+        Assert.Equal("Pompa 1", Encoding.GetEncoding(1250).GetString(cells, 0, 16).TrimEnd('\0'));
         Assert.Equal(10, BinaryPrimitives.ReadInt16LittleEndian(cells.AsSpan(16)));
         Assert.Equal(3600, BinaryPrimitives.ReadInt32LittleEndian(cells.AsSpan(18)));
-        Assert.Equal(1, BinaryPrimitives.ReadInt16LittleEndian(cells.AsSpan(22)));
-        Assert.Equal(0, BinaryPrimitives.ReadInt16LittleEndian(cells.AsSpan(table.RowByteSize + 22)));
+        Assert.Equal(1, cells[22]);
+        Assert.Equal(0, cells[table.RowByteSize + 22]);
         Assert.Equal(1800, BinaryPrimitives.ReadInt32LittleEndian(cells.AsSpan(table.RowByteSize + 18)));
     }
 
@@ -94,10 +105,10 @@ public sealed class DataTableTests
 
         var ex = Assert.Throws<DefinitionException>(() => DataTableDefinition.Parse(json).Resolve());
 
-        Assert.Contains("niepoprawny typ 'Bogus'", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("nazwa 'A' powtarza się", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("nazwa kolumny 'x' powtarza się", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("podano 2 wierszy danych", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("invalid type 'Bogus'", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("name 'A' is repeated", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("column name 'x' is repeated", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("2 data rows were given", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -105,29 +116,43 @@ public sealed class DataTableTests
     {
         var ex = Assert.Throws<DefinitionException>(() => DataTableDefinition.Parse("""{"tables":[]}""").Resolve());
 
-        Assert.Contains("brak tabel", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("no tables", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Resolve_DefaultsFormatToOneAndRejectsOutOfRangeFormat()
+    {
+        var column = Assert.Single(Assert.Single(DataTableDefinition.Parse(SingleColumnJson("Integer", 1, "1")).Resolve()).Columns);
+        Assert.Equal(1, column.Format);
+
+        const string json = """{"tables":[{"name":"T","rows":1,"columns":[{"name":"A","type":"Integer","format":70000}],"data":[]}]}""";
+        var ex = Assert.Throws<DefinitionException>(() => DataTableDefinition.Parse(json).Resolve());
+
+        Assert.Contains("outside the range 0..65535", ex.Message, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("Byte", 1, "256", "poza zakresem")]
-    [InlineData("Byte", 1, "-1", "poza zakresem")]
-    [InlineData("Integer", 1, "40000", "poza zakresem")]
-    [InlineData("UInt16", 1, "-5", "poza zakresem")]
-    [InlineData("Long", 1, "3000000000", "poza zakresem")]
-    [InlineData("UInt32", 1, "4294967296", "poza zakresem")]
-    [InlineData("Timer", 1, "-1", "poza zakresem")]
-    [InlineData("Integer", 1, "1.5", "nie jest liczbą całkowitą")]
-    [InlineData("Float", 1, "\"abc\"", "nie jest liczbą zmiennoprzecinkową")]
-    [InlineData("Boolean", 1, "\"maybe\"", "nie jest wartością logiczną")]
-    [InlineData("Integer", 2, "[1,2,3]", "podano 3 wartości")]
-    [InlineData("String", 4, "\"abcde\"", "tekst ma 5 znaków")]
-    [InlineData("String", 8, "\"Привет\"", "spoza strony kodowej Windows-1250")]
+    [InlineData("Byte", 1, "256", "is outside the range")]
+    [InlineData("Byte", 1, "-1", "is outside the range")]
+    [InlineData("Integer", 1, "40000", "is outside the range")]
+    [InlineData("UInt16", 1, "-5", "is outside the range")]
+    [InlineData("Long", 1, "3000000000", "is outside the range")]
+    [InlineData("UInt32", 1, "4294967296", "is outside the range")]
+    [InlineData("Timer", 1, "-1", "is outside the range")]
+    [InlineData("Timer", 1, "36000000", "is outside the range")]
+    [InlineData("Timer", 1, "\"100:00:00\"", "is not a Timer value")]
+    [InlineData("Integer", 1, "1.5", "is not an integer")]
+    [InlineData("Float", 1, "\"abc\"", "is not a floating-point number")]
+    [InlineData("Boolean", 1, "\"maybe\"", "is not a Boolean value")]
+    [InlineData("Integer", 2, "[1,2,3]", "3 values were given")]
+    [InlineData("String", 4, "\"abcde\"", "the text has 5 characters")]
+    [InlineData("String", 8, "\"Привет\"", "outside the Windows-1250 code page")]
     public void Resolve_RejectsInvalidCellValues(string type, int size, string cell, string expectedFragment)
     {
         var ex = Assert.Throws<DefinitionException>(() => DataTableDefinition.Parse(SingleColumnJson(type, size, cell)).Resolve());
 
         Assert.Contains(expectedFragment, ex.Message, StringComparison.Ordinal);
-        Assert.Contains("wiersz 1", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("row 1", ex.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -138,6 +163,8 @@ public sealed class DataTableTests
     [InlineData("UInt32", 1, "4294967295")]
     [InlineData("String", 4, "\"abcd\"")]
     [InlineData("Boolean", 1, "false")]
+    [InlineData("Timer", 1, "35999999")]
+    [InlineData("Timer", 1, "\"99:59:59.99\"")]
     public void Resolve_AcceptsValuesAtRangeBoundaries(string type, int size, string cell)
     {
         var tables = DataTableDefinition.Parse(SingleColumnJson(type, size, cell)).Resolve();
@@ -180,78 +207,126 @@ public sealed class DataTableTests
     [InlineData(DataTableType.Long, 4)]
     [InlineData(DataTableType.UInt32, 4)]
     [InlineData(DataTableType.Float, 4)]
-    [InlineData(DataTableType.Boolean, 2)]
+    [InlineData(DataTableType.Boolean, 1)]
     [InlineData(DataTableType.String, 1)]
-    [InlineData(DataTableType.Timer, 4)]
-    public void Types_ElementWidthMatchesVisiLogicLayout(DataTableType type, int width)
+    [InlineData(DataTableType.Timer, 12)]
+    public void Types_ByteWidthMatchesVisiLogicLayout(DataTableType type, int width)
     {
-        Assert.Equal(width, DataTableTypes.ElementWidth(type));
+        Assert.Equal(width, DataTableTypes.ByteWidth(type, 1));
+    }
+
+    [Theory]
+    [InlineData(DataTableType.Boolean, 1)]
+    [InlineData(DataTableType.Integer, 2)]
+    [InlineData(DataTableType.Long, 3)]
+    [InlineData(DataTableType.UInt32, 4)]
+    [InlineData(DataTableType.Byte, 5)]
+    [InlineData(DataTableType.String, 6)]
+    [InlineData(DataTableType.Timer, 18)]
+    [InlineData(DataTableType.Float, 19)]
+    public void Types_FieldTypeRoundtrips(DataTableType type, int fieldType)
+    {
+        Assert.Equal(fieldType, DataTableTypes.FieldType(type));
+        Assert.Equal(type, DataTableTypes.FromFieldType(fieldType));
     }
 
     [Fact]
-    public void XmlWriter_BuildsExpectedStructure()
+    public void Types_UInt16HasNoFieldType()
     {
-        var xml = DataTableXmlWriter.Build([AllTypesSpec()]);
-
-        var root = XDocument.Parse(xml).Root!;
-        Assert.Equal("DataTables", root.Name.LocalName);
-        Assert.Equal("1.0.0", root.Attribute("Version")?.Value);
-
-        var table = Assert.Single(root.Elements("DataTable"));
-        Assert.Equal("Rec&Test", table.Element("Name")!.Value);
-        Assert.Equal("2", table.Element("NumOfRows")!.Value);
-        Assert.Equal("1", table.Element("PartOfProject")!.Value);
-        Assert.Equal("0", table.Element("ReadOnly")!.Value);
-        Assert.Equal("0", table.Element("CreateOperands")!.Value);
-
-        var columns = table.Element("Columns")!.Elements("Column").ToList();
-        Assert.Equal(10, columns.Count);
-        Assert.Equal(
-            new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "2" },
-            columns.Select(c => c.Element("DataType")!.Value).ToArray());
-        Assert.Equal("8", columns[7].Element("Size")!.Value);
-        Assert.Equal("3", columns[9].Element("Size")!.Value);
-
-        var rows = table.Element("Rows")!.Elements("Row").ToList();
-        Assert.Equal(2, rows.Count);
-        Assert.All(rows, row => Assert.Equal(10, row.Elements("Cell").Count()));
-        Assert.Equal("200", rows[0].Elements("Cell").First().Value);
-        Assert.Equal("0", rows[1].Elements("Cell").First().Value);
-        Assert.Equal(string.Empty, rows[1].Elements("Cell").ElementAt(7).Value);
+        Assert.Null(DataTableTypes.FieldType(DataTableType.UInt16));
+        Assert.Null(DataTableTypes.FromFieldType(7));
     }
 
     [Fact]
-    public void XmlWriter_CellsDataRoundtripsEveryFieldType()
+    public void Encoder_CellsRoundtripEveryFieldType()
     {
-        var bytes = DecodeCells(DataTableXmlWriter.Build([AllTypesSpec()]));
+        var bytes = AllTypesSpec().BuildCellsData();
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Wiersz = 1+2+2+4+4+4+2+8+4+3*2 = 37 B; dwa wiersze pokrywają całą zadeklarowaną macierz.
-        Assert.Equal(74, bytes.Length);
+        // [INTENT AND RATIONALE]
+        // Row = 1+2+2+4+4+4+1+8+12+3*2 = 44 B; two rows cover the whole declared matrix.
+        Assert.Equal(88, bytes.Length);
         Assert.Equal(200, bytes[0]);
         Assert.Equal(-1234, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(1)));
         Assert.Equal(65535, BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(3)));
         Assert.Equal(-100000, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(5)));
         Assert.Equal(4000000000u, BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(9)));
-        Assert.Equal(1.5f, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(13)));
-        Assert.Equal(1, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(17)));
-        Assert.Equal("Zażółć", Encoding.GetEncoding(1250).GetString(bytes, 19, 8).TrimEnd());
-        Assert.Equal(123456u, BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(27)));
-        Assert.Equal(1, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(31)));
-        Assert.Equal(2, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(33)));
-        Assert.Equal(3, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(35)));
+        Assert.Equal(new byte[] { 0xC0, 0x3F, 0x00, 0x00 }, bytes[13..17]);
+        Assert.Equal(1, bytes[17]);
+        Assert.Equal("Zażółć", Encoding.GetEncoding(1250).GetString(bytes, 18, 8).TrimEnd('\0'));
+        Assert.Equal(123456u, BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(28)));
+        Assert.Equal(1, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(38)));
+        Assert.Equal(2, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(40)));
+        Assert.Equal(3, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(42)));
+
+        // The second row has no data: everything is zero, including the text.
+        Assert.All(bytes[44..], b => Assert.Equal(0, b));
+    }
+
+    [Theory]
+    [InlineData(DataTableType.Float, "1.5", "C03F0000")]
+    [InlineData(DataTableType.Timer, "5", "000005000000000000000000")]
+    [InlineData(DataTableType.Timer, "00:00:00.05", "000005000000000000000000")]
+    [InlineData(DataTableType.Long, "123123123", "B3B55607")]
+    public void Encoder_MatchesReferenceVectors(DataTableType type, string text, string hex)
+    {
+        Assert.Equal(hex, Convert.ToHexString(DataTableEncoder.Encode(new("A", type, 1), text)));
     }
 
     [Fact]
-    public void XmlWriter_FillsMissingRowsWithZerosAndSpaces()
+    public void Encoder_PacksBooleanArraysIntoBits()
     {
-        var bytes = DecodeCells(DataTableXmlWriter.Build([AllTypesSpec()]));
+        Assert.Equal(new byte[] { 0x05 }, DataTableEncoder.Encode(new("A", DataTableType.Boolean, 4), "1;0;1;0"));
+    }
 
-        var second = bytes.AsSpan(37, 37).ToArray();
+    [Fact]
+    public void XmlWriter_BuildsExpectedStructure()
+    {
+        var xml = DataTableXmlWriter.Build([XmlSpec()]);
 
-        Assert.All(second.Take(19), b => Assert.Equal(0, b));
-        Assert.All(second.Skip(19).Take(8), b => Assert.Equal((byte)' ', b));
-        Assert.All(second.Skip(27), b => Assert.Equal(0, b));
+        var root = XDocument.Parse(xml).Root!;
+        Assert.Equal("PLC_DB", root.Name.LocalName);
+
+        var table = Assert.Single(root.Elements("Table"));
+        Assert.Equal("1", table.Attribute("TABLE_ID")?.Value);
+        Assert.Equal("6", table.Element("FieldsCount")!.Value);
+        Assert.Equal("2", table.Element("RowsCount")!.Value);
+        Assert.Equal("Rec&Test", table.Element("Description")!.Value);
+
+        var columns = table.Elements("Column").ToList();
+        Assert.Equal(new[] { "5", "2", "3", "4", "1", "6" }, columns.Select(c => c.Element("FieldType")!.Value).ToArray());
+        Assert.Equal(new[] { "1", "2", "4", "4", "1", "8" }, columns.Select(c => c.Element("Size")!.Value).ToArray());
+        Assert.Equal("Bajt", columns[0].Attribute("COL_ID")?.Value);
+        Assert.All(columns, c => Assert.Equal("1", c.Element("ElementsCount")!.Value));
+        Assert.All(columns, c => Assert.Equal(string.Empty, c.Element("ElementsDescriptions")!.Value));
+        Assert.Equal("8", columns[5].Element("StringLength")!.Value);
+        Assert.All(columns, c => Assert.Equal("True", c.Element("ReadOnly")!.Value));
+        Assert.All(columns, c => Assert.Equal("True", c.Element("PartOfProject")!.Value));
+    }
+
+    [Fact]
+    public void XmlWriter_RejectsTypesTheImportDoesNotAccept()
+    {
+        Assert.Throws<DefinitionException>(() => DataTableXmlWriter.Build([AllTypesSpec()]));
+    }
+
+    [Fact]
+    public void XmlWriter_RejectsArrayColumns()
+    {
+        var spec = XmlSpec() with { Columns = [new("Values", DataTableType.Integer, 3)] };
+
+        var ex = Assert.Throws<DefinitionException>(() => DataTableXmlWriter.Build([spec]));
+
+        Assert.Contains("Rec&Test.Values", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("array column", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void XmlWriter_DetectsCellDataAndNonAsciiNames()
+    {
+        Assert.False(DataTableXmlWriter.HasCellData([XmlSpec()]));
+        Assert.True(DataTableXmlWriter.HasCellData([AllTypesSpec()]));
+        Assert.False(DataTableXmlWriter.HasNonAsciiNames([XmlSpec()]));
+        Assert.True(DataTableXmlWriter.HasNonAsciiNames([XmlSpec() with { Name = "Zażółć" }]));
     }
 
     [Fact]
@@ -267,7 +342,7 @@ public sealed class DataTableTests
         var path = Path.Combine(directory, "tables.xml");
         try
         {
-            DataTableXmlWriter.Save(path, [AllTypesSpec()]);
+            DataTableXmlWriter.Save(path, [XmlSpec()]);
 
             var raw = File.ReadAllBytes(path);
             Assert.Equal((byte)'<', raw[0]);
@@ -285,7 +360,7 @@ public sealed class DataTableTests
     [Fact]
     public void Verifier_AcceptsGeneratedXml()
     {
-        var report = DataTableVerifier.VerifyXml(DataTableXmlWriter.Build([AllTypesSpec()]));
+        var report = DataTableVerifier.VerifyXml(DataTableXmlWriter.Build([XmlSpec()]));
 
         Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Issues));
         Assert.True(report.Has("DT000"));
@@ -303,42 +378,18 @@ public sealed class DataTableTests
     }
 
     [Fact]
-    public void Verifier_FlagsCorruptedBase64()
-    {
-        var xml = ReplaceCells(DataTableXmlWriter.Build([AllTypesSpec()]), "!!to-nie-jest-base64!!");
-
-        var report = DataTableVerifier.VerifyXml(xml);
-
-        Assert.False(report.IsValid);
-        Assert.True(report.Has("DT017"));
-    }
-
-    [Fact]
-    public void Verifier_FlagsWrongCellsDataLengthAndEmptyCells()
-    {
-        var generated = DataTableXmlWriter.Build([AllTypesSpec()]);
-
-        var shortReport = DataTableVerifier.VerifyXml(ReplaceCells(generated, Convert.ToBase64String(new byte[10])));
-        var emptyReport = DataTableVerifier.VerifyXml(ReplaceCells(generated, string.Empty));
-
-        Assert.True(shortReport.Has("DT018"));
-        Assert.True(emptyReport.Has("DT016"));
-    }
-
-    [Fact]
     public void Verifier_FlagsStructuralProblems()
     {
         Assert.True(DataTableVerifier.VerifyXml("to nie jest xml").Has("DT002"));
         Assert.True(DataTableVerifier.VerifyXml("<Inne/>").Has("DT003"));
-        Assert.True(DataTableVerifier.VerifyXml("<DataTables/>").Has("DT004"));
+        Assert.True(DataTableVerifier.VerifyXml("<DataTables/>").Has("DT003"));
+        Assert.True(DataTableVerifier.VerifyXml("<PLC_DB/>").Has("DT004"));
 
-        var badType = XDocument.Parse(DataTableXmlWriter.Build([AllTypesSpec()]));
-        badType.Descendants("DataType").First().Value = "42";
-        Assert.True(DataTableVerifier.VerifyXml(badType.ToString()).Has("DT015"));
-
-        var noRows = XDocument.Parse(DataTableXmlWriter.Build([AllTypesSpec()]));
-        noRows.Descendants("NumOfRows").First().Value = "0";
-        Assert.True(DataTableVerifier.VerifyXml(noRows.ToString()).Has("DT012"));
+        var xml = DataTableXmlWriter.Build([XmlSpec()]);
+        Assert.True(DataTableVerifier.VerifyXml(MutateFirst(xml, "FieldType", "19")).Has("DT015"));
+        Assert.True(DataTableVerifier.VerifyXml(MutateFirst(xml, "RowsCount", "0")).Has("DT012"));
+        Assert.True(DataTableVerifier.VerifyXml(MutateFirst(xml, "FieldsCount", "2")).Has("DT013"));
+        Assert.True(DataTableVerifier.VerifyXml(MutateFirst(MutateFirst(xml, "ElementsCount", "2"), "Size", "2")).Has("DT016"));
     }
 
     [Fact]
@@ -346,8 +397,8 @@ public sealed class DataTableTests
     {
         const string xml = """
             <?xml version="1.0"?>
-            <!DOCTYPE DataTables [<!ENTITY x "y">]>
-            <DataTables />
+            <!DOCTYPE PLC_DB [<!ENTITY x "y">]>
+            <PLC_DB />
             """;
 
         Assert.True(DataTableVerifier.VerifyXml(xml).Has("DT002"));
@@ -410,14 +461,14 @@ public sealed class DataTableTests
     }
 
     [Theory]
-    [InlineData("", "pusty")]
-    [InlineData("A:foo\r\n1", "niepoprawny typ 'foo'")]
-    [InlineData("A:string:x\r\nabc", "niepoprawny rozmiar 'x'")]
-    [InlineData("Level:integer\r\n99999", "poza zakresem")]
-    [InlineData("Name:string:3\r\nabcd", "tekst ma 4 znaków")]
-    [InlineData("A:integer,B:integer\r\n1,2,3", "komórek przy 2 kolumnach")]
-    [InlineData("A:integer\r\nabc", "nie jest liczbą całkowitą")]
-    [InlineData("Name:string:10\r\nПривет", "spoza strony kodowej Windows-1250")]
+    [InlineData("", "is empty")]
+    [InlineData("A:foo\r\n1", "invalid type 'foo'")]
+    [InlineData("A:string:x\r\nabc", "invalid size 'x'")]
+    [InlineData("Level:integer\r\n99999", "is outside the range")]
+    [InlineData("Name:string:3\r\nabcd", "the text has 4 characters")]
+    [InlineData("A:integer,B:integer\r\n1,2,3", "cells for 2 columns")]
+    [InlineData("A:integer\r\nabc", "is not an integer")]
+    [InlineData("Name:string:10\r\nПривет", "outside the Windows-1250 code page")]
     public void Csv_ReportsErrors(string csv, string expectedFragment)
     {
         var ex = Assert.Throws<DefinitionException>(() => DataTableCsvImporter.Parse(csv, "T", 1, false, false));

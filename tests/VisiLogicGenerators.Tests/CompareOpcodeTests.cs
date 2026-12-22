@@ -4,9 +4,9 @@ namespace VisiLogicGenerators.Tests;
 
 public sealed class CompareOpcodeTests
 {
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Test złoty kodów porównań VisiLogic (ElmntType 300..305 = GT, GE, EQ, NE, LE, LT). Wzorzec: szczebel projektu
-    // zapisanego w VisiLogic, w którym kod 300 (MI, #4) -> MOV 0 ogranicza wartości powyżej 4, czyli 300 = GT.
+    // [ALGORITHM AND MATH]
+    // Golden test of VisiLogic compare codes (ElmntType 300..305 = GT, GE, EQ, NE, LE, LT). Reference: a rung of a project
+    // saved in VisiLogic where code 300 (MI, #4) -> MOV 0 limits values above 4, i.e. 300 = GT.
     [Theory]
     [InlineData("gt", 300, "compare-gt")]
     [InlineData("ge", 301, "compare-ge")]

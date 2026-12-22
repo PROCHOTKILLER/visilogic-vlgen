@@ -3,114 +3,116 @@ using System.Globalization;
 using System.Text.Json.Serialization;
 using VisiLogicGenerators.Core.Common;
 using VisiLogicGenerators.Core.HmiDisplays;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Oczekiwany stan elementu albo ekranu HMI sprawdzany przed operacją edycji.</summary>
-[Description("Oczekiwany stan elementu (albo ekranu przy rename-display) w projekcie, sprawdzany przed operacją. Wymagane co najmniej jedno pole; wartości pochodzą z polecenia inspect --section displays --display. Niezgodność przerywa cały plan kodem PRJ072, także przy --dry-run, i plik nie powstaje.")]
+/// <summary>Expected state of an HMI element or screen, checked before an edit operation.</summary>
+[Description("Expected state of the element (or of the screen for rename-display) in the project, checked before the operation. At least one field is required; the values come from the command inspect --section displays --display. A mismatch aborts the whole plan with code PRJ072, also with --dry-run, and no file is created.")]
 public sealed class HmiExpectDefinition
 {
-    [Description("Oczekiwany typ elementu: nazwa z inspect (rectangle, line, label, button, variable) albo rodzaj zmiennej (binary-text, numeric, gauge, trend, bargraph, tank).")]
+    [Description("Expected element type: a name from inspect (rectangle, line, label, button, variable) or a variable kind (binary-text, numeric, gauge, trend, bargraph, tank).")]
     public string? Type { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Oczekiwany ekran elementu: Id (liczba) albo nazwa ekranu.")]
+    [Description("Expected screen of the element: Id (number) or screen name.")]
     public string? Display { get; set; }
 
-    [Description("Oczekiwany tekst: label i button kolumna Text; tekst dwustanowy część wspólna bez końcówki ':0' i ':1' (albo txt_1); zmienna numeryczna format razem z postfiksem.")]
+    [Description("Expected text: for label and button the Text column; for a two-state text the common part without the ':0' and ':1' suffixes (or txt_1); for a numeric variable the format together with the postfix.")]
     public string? Text { get; set; }
 
-    [Description("Oczekiwane dwa teksty tekstu dwustanowego dokładnie jak w property bag: [txt_1, txt_2].")]
+    [Description("Expected two texts of a two-state text exactly as in the property bag: [txt_1, txt_2].")]
     public List<string>? Texts { get; set; }
 
-    [Description("Oczekiwany operand zmiennej elementu, np. 'MB 42' albo 'MI 7'.")]
+    [Description("Expected operand of the element variable, e.g. 'MB 42' or 'MI 7'.")]
     public string? Operand { get; set; }
 
-    [Description("Oczekiwana kolumna x (Xs) elementu.")]
+    [Description("Expected column x (Xs) of the element.")]
     public int? X { get; set; }
 
-    [Description("Oczekiwana linia y (Ys) elementu.")]
+    [Description("Expected line y (Ys) of the element.")]
     public int? Y { get; set; }
 
-    [Description("Oczekiwana szerokość (Dx) elementu.")]
+    [Description("Expected width (Dx) of the element.")]
     public int? W { get; set; }
 
-    [Description("Oczekiwana wysokość (Dy) elementu.")]
+    [Description("Expected height (Dy) of the element.")]
     public int? H { get; set; }
 
-    [Description("Oczekiwana dotychczasowa nazwa ekranu (tylko rename-display).")]
+    [Description("Expected current screen name (rename-display only).")]
     public string? Name { get; set; }
 }
 
-/// <summary>Pojedyncza operacja na istniejącym ekranie HMI.</summary>
-[Description("Operacja edycji istniejącego ekranu HMI. Pole 'op': relabel (element + text albo texts), rebind (element + operand, opcjonalnie purpose i name), move (element + x i y), resize (element + w i h), style (element + co najmniej jedno z font, flat3D, color, background), remove (element), clone (element + x i y, opcjonalnie display, alias, touchOperand), rename-display (display + name). 'element' to HMI_Elements.ID (liczba) albo '@alias' klona utworzonego wcześniej w tym manifeście. Operacje wykonują się po kolei na stanie rosnącym; 'expect' porównuje się ze stanem projektu przed manifestem i jest wymagane dla elementów i ekranów istniejących w projekcie.")]
+/// <summary>A single operation on an existing HMI screen.</summary>
+[Description("Edit operation on an existing HMI screen. Field 'op': relabel (element + text or texts), rebind (element + operand, optionally purpose and name), move (element + x and y), resize (element + w and h), style (element + at least one of font, flat3D, color, background), remove (element), clone (element + x and y, optionally display, alias, touchOperand), rename-display (display + name). 'element' is HMI_Elements.ID (number) or '@alias' of a clone created earlier in this manifest. Operations run one after another on the cumulative state; 'expect' is compared with the project state before the manifest and is required for elements and screens that exist in the project.")]
 public sealed class HmiOperationDefinition
 {
-    [Description("Rodzaj operacji: relabel, rebind, move, resize, style, remove, clone albo rename-display.")]
+    [Description("Operation kind: relabel, rebind, move, resize, style, remove, clone or rename-display.")]
     public string? Op { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Element docelowy: HMI_Elements.ID (liczba) albo '@alias' klona z tego manifestu.")]
+    [Description("Target element: HMI_Elements.ID (number) or '@alias' of a clone from this manifest.")]
     public string? Element { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Ekran: Id (liczba) albo nazwa (Pages.Description). Wymagany w rename-display; w clone opcjonalny (domyślnie ekran źródła).")]
+    [Description("Screen: Id (number) or name (Pages.Description). Required in rename-display; optional in clone (defaults to the source screen).")]
     public string? Display { get; set; }
 
-    [Description("Oczekiwany stan elementu albo ekranu (wymagany dla celów istniejących w projekcie, opcjonalny dla '@alias').")]
+    [Description("Expected state of the element or screen (required for targets that exist in the project, optional for '@alias').")]
     public HmiExpectDefinition? Expect { get; set; }
 
-    [Description("Nowy tekst (relabel): label i button kolumna Text; tekst dwustanowy tekst bazowy zapisywany jako '<tekst>:0' i '<tekst>:1' (tylko gdy obecne teksty mają taki wzorzec, w przeciwnym razie użyj 'texts').")]
+    [Description("New text (relabel): for label and button the Text column; for a two-state text the base text saved as '<text>:0' and '<text>:1' (only when the current texts follow this pattern, otherwise use 'texts').")]
     public string? Text { get; set; }
 
-    [Description("Dwa nowe teksty tekstu dwustanowego (relabel): [stan 0, stan 1], zapisywane dokładnie.")]
+    [Description("Two new texts of a two-state text (relabel): [state 0, state 1], saved exactly.")]
     public List<string>? Texts { get; set; }
 
-    [Description("Cel zmiany operandu (rebind): variable (domyślnie; zmienna elementu), touch (dotyk; tylko element z operandem dotyku MB) albo visible (widoczność; MB).")]
+    [Description("Target of the operand change (rebind): variable (default; element variable), touch (only an element with an MB touch operand) or visible (visibility; MB).")]
     public string? Purpose { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Nowy operand (rebind), np. 'MB 42' albo 'MI 7'. Dla purpose visible wartość 'none' usuwa operand widoczności.")]
+    [Description("New operand (rebind), e.g. 'MB 42' or 'MI 7'. For purpose visible the value 'none' removes the visibility operand.")]
     public string? Operand { get; set; }
 
-    [Description("Nowa nazwa: rename-display nowa nazwa ekranu (maks. 50 znaków, unikalna); rebind opcjonalnie nowa kolumna Text elementu.")]
+    [Description("New name: for rename-display the new screen name (max. 50 characters, unique); for rebind optionally the new Text column of the element.")]
     public string? Name { get; set; }
 
-    [Description("Nowa kolumna x (move, clone), liczba całkowita >= 0.")]
+    [Description("New column x (move, clone), integer >= 0.")]
     public int? X { get; set; }
 
-    [Description("Nowa linia y (move, clone), liczba całkowita >= 0.")]
+    [Description("New line y (move, clone), integer >= 0.")]
     public int? Y { get; set; }
 
-    [Description("Nowa szerokość (resize), liczba całkowita >= 1.")]
+    [Description("New width (resize), integer >= 1.")]
     public int? W { get; set; }
 
-    [Description("Nowa wysokość (resize), liczba całkowita >= 1.")]
+    [Description("New height (resize), integer >= 1.")]
     public int? H { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Czcionka (style): nazwa z szablonu (Small, Medium, MediumBold, Large, XLarge, ArialSmall, ArialLarge) albo numer FontCRC istniejący w szablonie.")]
+    [Description("Font (style): a name from the template (Small, Medium, MediumBold, Large, XLarge, ArialSmall, ArialLarge) or a FontCRC number that exists in the template.")]
     public string? Font { get; set; }
 
-    [Description("Styl ramki 3D (style): wartość kolumny Flat3D 0..3 (0 płasko).")]
+    [Description("3D frame style (style): value of the Flat3D column 0..3 (0 flat).")]
     public int? Flat3D { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Kolor tekstu (style, tylko label i button): nazwa koloru z palety albo indeks -1..255.")]
+    [Description("Text color (style, label and button only): palette color name or index -1..255.")]
     public string? Color { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Kolor tła (style, tylko label i button): nazwa koloru z palety albo indeks -1..255.")]
+    [Description("Background color (style, label and button only): palette color name or index -1..255.")]
     public string? Background { get; set; }
 
-    [Description("Alias klona (clone), unikalny w manifeście; potem 'element' może go wskazywać jako '@alias'. Litery, cyfry, '_' i '-'.")]
+    [Description("Clone alias (clone), unique in the manifest; 'element' can then point to it as '@alias'. Letters, digits, '_' and '-'.")]
     public string? Alias { get; set; }
 
-    [Description("Operand dotyku klona (clone), np. 'MB 120'. Wymagany, gdy element źródłowy ma operand dotyku (inaczej dwa elementy miałyby ten sam dotyk).")]
+    [Description("Touch operand of the clone (clone), e.g. 'MB 120'. Required when the source element has a touch operand (otherwise two elements would share the same touch).")]
     public string? TouchOperand { get; set; }
 }
 
-/// <summary>Rodzaj operacji edycji ekranu HMI.</summary>
+/// <summary>Kind of HMI screen edit operation.</summary>
 public enum HmiOp
 {
     Relabel,
@@ -123,7 +125,7 @@ public enum HmiOp
     RenameDisplay,
 }
 
-/// <summary>Cel zmiany operandu elementu (<c>HMI_Operands.OprndPurpose</c> 1, 2 albo 5).</summary>
+/// <summary>Target of an element operand change (<c>HMI_Operands.OprndPurpose</c> 1, 2 or 5).</summary>
 public enum HmiRebindPurpose
 {
     Variable,
@@ -131,10 +133,10 @@ public enum HmiRebindPurpose
     Visible,
 }
 
-/// <summary>Operand HMI: kod typu (<c>OprndType</c>) i adres.</summary>
+/// <summary>HMI operand: type code (<c>OprndType</c>) and address.</summary>
 public sealed record HmiOperandValue(int Type, int Address);
 
-/// <summary>Zwalidowane oczekiwania wobec elementu albo ekranu; pole null = bez kontroli.</summary>
+/// <summary>Validated expectations for an element or screen; a null field means no check.</summary>
 public sealed record ResolvedHmiExpect(
     string? Type,
     string? Display,
@@ -147,12 +149,12 @@ public sealed record ResolvedHmiExpect(
     int? H,
     string? Name);
 
-/// <summary>Zwalidowana operacja edycji ekranu HMI; użyte pola zależą od <see cref="Op"/>.</summary>
-/// <param name="Index">Numer operacji (od 1) do lokalizacji komunikatów.</param>
-/// <param name="ElementId">HMI_Elements.ID celu (null przy alias albo rename-display).</param>
-/// <param name="ElementAlias">Alias klona wskazany jako element (bez '@').</param>
-/// <param name="ClearOperand">rebind visible z wartością 'none': usunięcie operandu widoczności.</param>
-/// <param name="Alias">clone: alias nowego elementu.</param>
+/// <summary>Validated HMI screen edit operation; which fields are used depends on <see cref="Op"/>.</summary>
+/// <param name="Index">Operation number (from 1) used to locate messages.</param>
+/// <param name="ElementId">HMI_Elements.ID of the target (null for an alias or rename-display).</param>
+/// <param name="ElementAlias">Clone alias given as the element (without '@').</param>
+/// <param name="ClearOperand">rebind visible with the value 'none': removal of the visibility operand.</param>
+/// <param name="Alias">clone: alias of the new element.</param>
 public sealed record ResolvedHmiOperation(
     int Index,
     HmiOp Op,
@@ -177,7 +179,7 @@ public sealed record ResolvedHmiOperation(
     string? Alias,
     HmiOperandValue? TouchOperand);
 
-/// <summary>Walidacja składniowa operacji edycji ekranów (<c>displays.operations</c>); stan projektu ocenia planer.</summary>
+/// <summary>Syntax validation of screen edit operations (<c>displays.operations</c>); the planner evaluates the project state.</summary>
 internal static class HmiEditManifestResolver
 {
     public const int MaxDisplayNameLength = 50;
@@ -202,17 +204,17 @@ internal static class HmiEditManifestResolver
 
         if (entries.Count == 0)
         {
-            errors.Add("displays", "'operations' nie może być pustą listą");
+            errors.Add("displays", ManifestText.OperationsEmptyList);
             return result;
         }
 
         var aliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < entries.Count; i++)
         {
-            var location = $"displays, operacja {i + 1}";
+            var location = Msg.Format(ManifestText.OperationLocation, "displays", i + 1);
             if (entries[i] is null)
             {
-                errors.Add(location, "pusta pozycja");
+                errors.Add(location, CoreText.Operands_EntryEmpty);
                 continue;
             }
 
@@ -244,7 +246,7 @@ internal static class HmiEditManifestResolver
         };
         if (op is null)
         {
-            errors.Add(location, $"nieznana operacja 'op' '{entry.Op}' (dozwolone: {string.Join(", ", Operations)})");
+            errors.Add(location, Msg.Format(ManifestText.UnknownOperation, entry.Op, string.Join(", ", Operations)));
             return null;
         }
 
@@ -260,7 +262,7 @@ internal static class HmiEditManifestResolver
         var needsExpect = op == HmiOp.RenameDisplay || elementId is not null;
         if (needsExpect && entry.Expect is null)
         {
-            errors.Add(location, "pole 'expect' jest wymagane dla elementu albo ekranu istniejącego w projekcie");
+            errors.Add(location, ManifestText.ExpectRequiredForExisting);
         }
 
         var purpose = ReadPurpose(entry.Purpose, op.Value, location, errors);
@@ -291,19 +293,19 @@ internal static class HmiEditManifestResolver
             case HmiOp.Relabel:
                 if ((text is null) == (texts is null))
                 {
-                    errors.Add(location, "relabel wymaga dokładnie jednego z pól 'text' albo 'texts'");
+                    errors.Add(location, ManifestText.RelabelTextOrTexts);
                 }
 
                 if (texts is not null && texts.Count != 2)
                 {
-                    errors.Add(location, "pole 'texts' musi mieć dokładnie dwa teksty: stan 0 i stan 1");
+                    errors.Add(location, ManifestText.TextsTwoStates);
                 }
 
                 break;
             case HmiOp.Rebind:
                 if (operand is null && !clear)
                 {
-                    errors.Add(location, "rebind wymaga pola 'operand' (np. 'MB 42'; dla purpose visible także 'none')");
+                    errors.Add(location, ManifestText.RebindOperandRequired);
                 }
 
                 break;
@@ -318,12 +320,12 @@ internal static class HmiEditManifestResolver
             case HmiOp.Style:
                 if (font is null && entry.Flat3D is null && color is null && background is null)
                 {
-                    errors.Add(location, "style wymaga co najmniej jednego z pól 'font', 'flat3D', 'color', 'background'");
+                    errors.Add(location, ManifestText.StyleFieldRequired);
                 }
 
                 if (entry.Flat3D is { } flat && (flat < 0 || flat > MaxFlat3D))
                 {
-                    errors.Add(location, $"'flat3D' musi być w zakresie 0..{MaxFlat3D}");
+                    errors.Add(location, Msg.Format(ManifestText.Flat3DRange, MaxFlat3D));
                 }
 
                 break;
@@ -335,12 +337,12 @@ internal static class HmiEditManifestResolver
             case HmiOp.RenameDisplay:
                 if (display is null)
                 {
-                    errors.Add(location, "rename-display wymaga pola 'display'");
+                    errors.Add(location, ManifestText.RenameDisplayNeedsDisplay);
                 }
 
                 if (string.IsNullOrEmpty(newName))
                 {
-                    errors.Add(location, "rename-display wymaga niepustego pola 'name'");
+                    errors.Add(location, ManifestText.RenameDisplayNeedsName);
                 }
 
                 break;
@@ -383,7 +385,7 @@ internal static class HmiEditManifestResolver
         var text = value?.Trim();
         if (string.IsNullOrEmpty(text))
         {
-            errors.Add(location, "brak pola 'element' (HMI_Elements.ID albo '@alias')");
+            errors.Add(location, ManifestText.ElementMissing);
             return (null, null);
         }
 
@@ -392,7 +394,7 @@ internal static class HmiEditManifestResolver
             var alias = text[1..];
             if (!IsAlias(alias))
             {
-                errors.Add(location, $"alias '{text}' jest niepoprawny (litery, cyfry, '_' i '-')");
+                errors.Add(location, Msg.Format(ManifestText.AliasInvalid, text));
                 return (null, null);
             }
 
@@ -404,7 +406,7 @@ internal static class HmiEditManifestResolver
             return (id, null);
         }
 
-        errors.Add(location, $"'element' '{text}' musi być liczbą >= 1 (HMI_Elements.ID) albo '@alias'");
+        errors.Add(location, Msg.Format(ManifestText.ElementReferenceInvalid, text));
         return (null, null);
     }
 
@@ -421,11 +423,11 @@ internal static class HmiEditManifestResolver
         var trimmed = alias.Trim();
         if (!IsAlias(trimmed))
         {
-            errors.Add(location, $"alias '{trimmed}' jest niepoprawny (litery, cyfry, '_' i '-', maks. 32 znaki)");
+            errors.Add(location, Msg.Format(ManifestText.AliasInvalidWithLength, trimmed));
         }
         else if (!aliases.Add(trimmed))
         {
-            errors.Add(location, $"alias '{trimmed}' powtarza się w manifeście");
+            errors.Add(location, Msg.Format(ManifestText.AliasRepeated, trimmed));
         }
     }
 
@@ -439,12 +441,12 @@ internal static class HmiEditManifestResolver
         var type = expect.Type?.Trim().ToLowerInvariant();
         if (type is not null && !ExpectTypes.Contains(type))
         {
-            errors.Add(location, $"expect.type '{expect.Type}' jest nieznany (dozwolone: {string.Join(", ", ExpectTypes.Order(StringComparer.Ordinal))})");
+            errors.Add(location, Msg.Format(ManifestText.ExpectTypeUnknown, expect.Type, string.Join(", ", ExpectTypes.Order(StringComparer.Ordinal))));
         }
 
         if (expect.Texts is not null && expect.Texts.Count != 2)
         {
-            errors.Add(location, "expect.texts musi mieć dokładnie dwa teksty: txt_1 i txt_2");
+            errors.Add(location, ManifestText.ExpectTextsTwo);
         }
 
         var operand = string.IsNullOrWhiteSpace(expect.Operand) ? null : ParseOperand(expect.Operand, "expect.operand", location, errors);
@@ -453,7 +455,7 @@ internal static class HmiEditManifestResolver
         if (type is null && display is null && expect.Text is null && expect.Texts is null && operand is null
             && expect.X is null && expect.Y is null && expect.W is null && expect.H is null && expect.Name is null)
         {
-            errors.Add(location, "pole 'expect' musi zawierać co najmniej jedną wartość");
+            errors.Add(location, ManifestText.ExpectEmpty);
         }
 
         return result;
@@ -468,7 +470,7 @@ internal static class HmiEditManifestResolver
 
         if (op != HmiOp.Rebind)
         {
-            errors.Add(location, "pole 'purpose' dotyczy tylko operacji rebind");
+            errors.Add(location, ManifestText.PurposeOnlyRebind);
             return HmiRebindPurpose.Variable;
         }
 
@@ -481,7 +483,7 @@ internal static class HmiEditManifestResolver
             case "visible":
                 return HmiRebindPurpose.Visible;
             default:
-                errors.Add(location, $"'purpose' '{purpose}' jest nieznany (dozwolone: variable, touch, visible)");
+                errors.Add(location, Msg.Format(ManifestText.PurposeUnknown, purpose));
                 return HmiRebindPurpose.Variable;
         }
     }
@@ -494,7 +496,7 @@ internal static class HmiEditManifestResolver
             || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var address)
             || address > HmiCodes.MaxOperandAddress)
         {
-            errors.Add(location, $"'{field}' '{text}' jest niepoprawny (oczekiwano np. 'MB 42', typ: {string.Join(", ", HmiCodes.OperandTypeNames)}, adres 0..{HmiCodes.MaxOperandAddress})");
+            errors.Add(location, Msg.Format(ManifestText.HmiOperandInvalid, field, text, string.Join(", ", HmiCodes.OperandTypeNames), HmiCodes.MaxOperandAddress));
             return null;
         }
 
@@ -513,7 +515,7 @@ internal static class HmiEditManifestResolver
             return number;
         }
 
-        errors.Add(location, $"'font' '{font}' jest nieznany (dozwolone: {string.Join(", ", HmiFonts.KnownNames)} albo numer czcionki z szablonu)");
+        errors.Add(location, Msg.Format(ManifestText.FontUnknown, font, string.Join(", ", HmiFonts.KnownNames)));
         return null;
     }
 
@@ -529,7 +531,7 @@ internal static class HmiEditManifestResolver
             return index;
         }
 
-        errors.Add(location, $"'{field}' '{color}' jest nieznany (nazwa koloru: {string.Join(", ", HmiColors.KnownNames)} albo indeks -1..255)");
+        errors.Add(location, Msg.Format(ManifestText.ColorUnknown, field, color, string.Join(", ", HmiColors.KnownNames)));
         return null;
     }
 
@@ -537,7 +539,7 @@ internal static class HmiEditManifestResolver
     {
         if (value is null or < 0)
         {
-            errors.Add(location, $"pole '{field}' jest wymagane i musi być liczbą >= 0");
+            errors.Add(location, Msg.Format(ManifestText.FieldRequiredNonNegative, field));
         }
     }
 
@@ -545,7 +547,7 @@ internal static class HmiEditManifestResolver
     {
         if (value is null or < 1)
         {
-            errors.Add(location, $"pole '{field}' jest wymagane i musi być liczbą >= 1");
+            errors.Add(location, Msg.Format(ManifestText.FieldRequiredPositive, field));
         }
     }
 }

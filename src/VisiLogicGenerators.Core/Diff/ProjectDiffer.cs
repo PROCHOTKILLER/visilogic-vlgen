@@ -6,16 +6,18 @@ using System.Text.Json.Serialization.Metadata;
 using VisiLogicGenerators.Core.Database;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Diff;
 
-/// <summary>Raport porównania razem z ustaleniami odczytu obu plików (kody INS…).</summary>
+/// <summary>Comparison report together with the read findings of both files (INS… codes).</summary>
 public sealed record ProjectDiffResult(ProjectDiffReport Report, IReadOnlyList<ToolIssue> Issues);
 
 /// <summary>
-/// Fasada polecenia <c>diff</c>: odczyt dwóch plików (tylko odczyt, kopie robocze jak w <c>inspect</c>) i porównanie
-/// przez <see cref="ProjectDiffBuilder"/>.
+/// Facade of the <c>diff</c> command: reads two files (read only, working copies as in <c>inspect</c>) and compares them
+/// with <see cref="ProjectDiffBuilder"/>.
 /// </summary>
 public static class ProjectDiffer
 {
@@ -42,15 +44,15 @@ public static class ProjectDiffer
         return new ProjectDiffResult(ProjectDiffBuilder.Build(before.Report, after.Report, sections), issues);
     }
 
-    // [ARCHITEKTURA I ADR]
-    // Diff potrzebuje szczegółów elementów wszystkich ekranów, a lista Id ekranów jest znana dopiero po odczycie Pages. Dlatego
-    // czytamy bazę raz z DisplayDetails=true (Binary elementów wczytywany tylko, gdy sekcja displays jest potrzebna), a do
-    // InspectionBuilder przekazujemy Id wszystkich stron jako "displays".
+    // [ARCHITECTURE AND ADR]
+    // Diff needs the element details of all screens, and the list of screen Ids is known only after reading Pages. Therefore
+    // the database is read once with DisplayDetails=true (element Binary is loaded only when the displays section is needed), and
+    // the Ids of all pages are passed to InspectionBuilder as "displays".
     private static InspectionResult Read(VisiLogicDatabaseOptions database, string path, DiffSections sections)
     {
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException($"Brak pliku: {path}", path);
+            throw new FileNotFoundException(Msg.Format(CoreText.Common_FileMissing, path), path);
         }
 
         var wantDisplays = sections.HasFlag(DiffSections.Displays);
@@ -94,7 +96,7 @@ public static class ProjectDiffer
     }
 }
 
-/// <summary>Serializacja <see cref="ProjectDiffReport"/> do <see cref="JsonNode"/> (camelCase, bez pól null).</summary>
+/// <summary>Serialization of <see cref="ProjectDiffReport"/> to <see cref="JsonNode"/> (camelCase, without null fields).</summary>
 public static class ProjectDiffJson
 {
     private static readonly JsonSerializerOptions Options = new()
@@ -108,6 +110,6 @@ public static class ProjectDiffJson
     {
         ArgumentNullException.ThrowIfNull(report);
         return JsonSerializer.SerializeToNode(report, Options)
-            ?? throw new InvalidOperationException("Serializacja raportu zwróciła null.");
+            ?? throw new InvalidOperationException(CoreText.Common_SerializationNull);
     }
 }

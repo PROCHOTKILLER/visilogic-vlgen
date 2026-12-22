@@ -1,11 +1,13 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Operands;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.DataTables;
 
-/// <summary>Typy kolumn Data Tables zapisywane w <c>&lt;DataType&gt;</c> (1..9).</summary>
+/// <summary>Data Tables column types of the input files (1..9); VisiLogic uses its own field type codes.</summary>
 public enum DataTableType
 {
     Byte = 1,
@@ -19,27 +21,57 @@ public enum DataTableType
     Timer = 9,
 }
 
-/// <summary>Szerokości elementów i rozpoznawanie nazw typów.</summary>
+/// <summary>Cell widths, VisiLogic field types, default limits and type name recognition.</summary>
 public static class DataTableTypes
 {
-    /// <summary>Szerokość jednego elementu w bajtach (dla String: jeden znak).</summary>
-    public static int ElementWidth(DataTableType type) => type switch
+    // [ALGORITHM AND MATH]
+    // Bytes of one cell. Booleans are packed bits (element 1 = bit 0); Size is the character count for String.
+    public static int ByteWidth(DataTableType type, int size) => type switch
     {
-        DataTableType.Byte => 1,
+        DataTableType.Byte => size,
+        DataTableType.Integer => 2 * size,
+        DataTableType.UInt16 => 2 * size,
+        DataTableType.Long => 4 * size,
+        DataTableType.UInt32 => 4 * size,
+        DataTableType.Float => 4 * size,
+        DataTableType.Boolean => (size + 7) / 8,
+        DataTableType.String => size,
+        DataTableType.Timer => 12 * size,
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, CoreText.DataTables_UnsupportedColumnType),
+    };
+
+    /// <summary>VisiLogic field type code; <c>null</c> for a type VisiLogic does not have (UInt16).</summary>
+    public static int? FieldType(DataTableType type) => type switch
+    {
+        DataTableType.Boolean => 1,
         DataTableType.Integer => 2,
-        DataTableType.UInt16 => 2,
-        DataTableType.Long => 4,
+        DataTableType.Long => 3,
         DataTableType.UInt32 => 4,
-        DataTableType.Float => 4,
-        DataTableType.Boolean => 2,
-        DataTableType.String => 1,
-        DataTableType.Timer => 4,
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Nieobsługiwany typ kolumny."),
+        DataTableType.Byte => 5,
+        DataTableType.String => 6,
+        DataTableType.Timer => 18,
+        DataTableType.Float => 19,
+        _ => null,
+    };
+
+    /// <summary>Type of a VisiLogic field type code; <c>null</c> for codes this tool only passes through.</summary>
+    public static DataTableType? FromFieldType(int fieldType) =>
+        Enum.GetValues<DataTableType>().Cast<DataTableType?>().FirstOrDefault(t => FieldType(t!.Value) == fieldType);
+
+    /// <summary>Default minimum and maximum VisiLogic stores for a column of the type.</summary>
+    public static (int Min, int Max) Limits(DataTableType type) => type switch
+    {
+        DataTableType.Long => (int.MinValue, int.MaxValue),
+        DataTableType.UInt32 => (0, -1),
+        DataTableType.Byte => (0, 255),
+        DataTableType.Timer => (0, 11_922_000),
+        DataTableType.Float => (0, 0),
+        _ => (short.MinValue, short.MaxValue),
     };
 
     public static bool IsKnown(int code) => Enum.IsDefined(typeof(DataTableType), code);
 
-    /// <summary>Akceptuje nazwę (bez względu na wielkość liter) lub numer typu 1..9.</summary>
+    /// <summary>Accepts a name (any letter case) or a type number 1..9.</summary>
     public static bool TryParse(string? text, out DataTableType type)
     {
         type = default;
@@ -64,13 +96,13 @@ public static class DataTableTypes
     }
 }
 
-/// <summary>Definicja kolumny. Rozmiar to liczba znaków (String) lub liczba elementów tablicy (pozostałe typy).</summary>
-public sealed record DataTableColumnSpec(string Description, DataTableType Type, int Size, int Format = 0)
+/// <summary>Column definition. Size is the number of characters (String) or of array elements (other types).</summary>
+public sealed record DataTableColumnSpec(string Description, DataTableType Type, int Size, int Format = 1)
 {
-    public int ByteWidth => DataTableTypes.ElementWidth(Type) * Size;
+    public int ByteWidth => DataTableTypes.ByteWidth(Type, Size);
 }
 
-/// <summary>Zwalidowana tabela: komórki trzymane jako tekst (elementy tablicy rozdzielone średnikiem).</summary>
+/// <summary>A validated table: cells are kept as text (array elements separated by semicolons).</summary>
 public sealed record DataTableSpec(
     string Name,
     int NumOfRows,
@@ -81,9 +113,9 @@ public sealed record DataTableSpec(
 {
     public int RowByteSize => Columns.Sum(c => c.ByteWidth);
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // VisiLogic wymaga, by CellsData pokrywało całą zadeklarowaną macierz (NumOfRows * rozmiar wiersza);
-    // wiersze bez danych są wypełniane zerami (liczby) lub spacjami (tekst).
+    // [INTENT AND RATIONALE]
+    // VisiLogic stores the whole declared matrix (NumOfRows * row size), row by row;
+    // rows and cells without data are filled with zeros.
     public byte[] BuildCellsData()
     {
         var buffer = new byte[checked(NumOfRows * RowByteSize)];
@@ -104,16 +136,21 @@ public sealed record DataTableSpec(
     }
 }
 
-/// <summary>Kodowanie komórek do binarnego obrazu VisiLogic (little-endian).</summary>
+/// <summary>Encoding of cells into the VisiLogic binary image (little-endian).</summary>
 public static class DataTableEncoder
 {
     private const char ArraySeparator = ';';
+    private const int TimerWidth = 12;
+    private const int TimerValueOffset = 2;
+    private const long MaxTimerUnits = 35_999_999;
+
+    private static readonly string[] TimerFormats = [@"h\:m\:s", @"h\:m\:s\.f", @"h\:m\:s\.ff"];
 
     private static readonly string[] TrueTexts = ["1", "TRUE", "YES", "ON", "T"];
     private static readonly string[] FalseTexts = ["0", "FALSE", "NO", "OFF", "F"];
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Tekst koduje się w Windows-1250; znak spoza strony kodowej jest błędem, a nie cichym '?'.
+    // [ERROR HANDLING AND EDGE CASES]
+    // Text is encoded in Windows-1250; a character outside the code page is an error, not a silent '?'.
     private static Encoding StrictEncoding
     {
         get
@@ -123,7 +160,7 @@ public static class DataTableEncoder
         }
     }
 
-    /// <summary>Koduje komórkę; zgłasza <see cref="FormatException"/> z opisem problemu przy wartości niepoprawnej.</summary>
+    /// <summary>Encodes a cell; an invalid value throws <see cref="FormatException"/> describing the problem.</summary>
     public static byte[] Encode(DataTableColumnSpec column, string? text)
     {
         ArgumentNullException.ThrowIfNull(column);
@@ -134,16 +171,16 @@ public static class DataTableEncoder
             var value = text ?? string.Empty;
             if (value.Length > column.Size)
             {
-                throw new FormatException($"tekst ma {value.Length} znaków, kolumna pozwala na {column.Size}");
+                throw new FormatException(Msg.Format(CoreText.DataTables_TextTooLong, value.Length, column.Size));
             }
 
             try
             {
-                StrictEncoding.GetBytes(value.PadRight(column.Size, ' ')).CopyTo(buffer, 0);
+                StrictEncoding.GetBytes(value).CopyTo(buffer, 0);
             }
             catch (EncoderFallbackException)
             {
-                throw new FormatException("tekst zawiera znak spoza strony kodowej Windows-1250");
+                throw new FormatException(CoreText.DataTables_TextNotCp1250);
             }
 
             return buffer;
@@ -152,10 +189,24 @@ public static class DataTableEncoder
         string[] items = string.IsNullOrWhiteSpace(text) ? [] : text.Split(ArraySeparator);
         if (items.Length > column.Size)
         {
-            throw new FormatException($"podano {items.Length} wartości, kolumna ma {column.Size} elementów");
+            throw new FormatException(Msg.Format(CoreText.DataTables_ValueCount, items.Length, column.Size));
         }
 
-        var width = DataTableTypes.ElementWidth(column.Type);
+        if (column.Type == DataTableType.Boolean)
+        {
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i].Trim();
+                if (item.Length > 0 && ParseBoolean(item))
+                {
+                    buffer[i / 8] |= (byte)(1 << (i % 8));
+                }
+            }
+
+            return buffer;
+        }
+
+        var width = DataTableTypes.ByteWidth(column.Type, 1);
         for (var i = 0; i < items.Length; i++)
         {
             EncodeElement(column.Type, items[i].Trim(), buffer.AsSpan(i * width, width));
@@ -186,17 +237,21 @@ public static class DataTableEncoder
                 BinaryPrimitives.WriteInt32LittleEndian(destination, (int)ParseInteger(text, int.MinValue, int.MaxValue));
                 break;
             case DataTableType.UInt32:
-            case DataTableType.Timer:
                 BinaryPrimitives.WriteUInt32LittleEndian(destination, (uint)ParseInteger(text, uint.MinValue, uint.MaxValue));
                 break;
-            case DataTableType.Float:
-                BinaryPrimitives.WriteSingleLittleEndian(destination, ParseFloat(text));
+            case DataTableType.Timer:
+                BinaryPrimitives.WriteUInt32LittleEndian(destination.Slice(TimerValueOffset, TimerWidth - TimerValueOffset), ParseTimer(text));
                 break;
-            case DataTableType.Boolean:
-                BinaryPrimitives.WriteInt16LittleEndian(destination, ParseBoolean(text) ? (short)1 : (short)0);
+            case DataTableType.Float:
+                // [ALGORITHM AND MATH]
+                // VisiLogic stores the high word of the IEEE 754 value first, each word little-endian.
+                Span<byte> single = stackalloc byte[4];
+                BinaryPrimitives.WriteSingleLittleEndian(single, ParseFloat(text));
+                single[2..].CopyTo(destination);
+                single[..2].CopyTo(destination[2..]);
                 break;
             default:
-                throw new FormatException($"nieobsługiwany typ kolumny {type}");
+                throw new FormatException(Msg.Format(CoreText.DataTables_UnsupportedType, type));
         }
     }
 
@@ -205,26 +260,46 @@ public static class DataTableEncoder
         if (!decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
             || value != decimal.Truncate(value))
         {
-            throw new FormatException($"'{text}' nie jest liczbą całkowitą");
+            throw new FormatException(Msg.Format(CoreText.DataTables_NotInteger, text));
         }
 
         if (value < min || value > max)
         {
-            throw new FormatException($"wartość {text} poza zakresem {min}..{max}");
+            throw new FormatException(Msg.Format(CoreText.DataTables_OutOfRange, text, min, max));
         }
 
         return (long)value;
+    }
+
+    // [INTENT AND RATIONALE]
+    // A timer is either a whole number of 10 ms units or a time "hh:mm:ss" with optional hundredths (hours up to 99).
+    private static uint ParseTimer(string text)
+    {
+        if (!text.Contains(':', StringComparison.Ordinal))
+        {
+            return (uint)ParseInteger(text, 0, MaxTimerUnits);
+        }
+
+        var separator = text.IndexOf(':', StringComparison.Ordinal);
+        if (int.TryParse(text.AsSpan(0, separator), NumberStyles.None, CultureInfo.InvariantCulture, out var hours)
+            && hours <= 99
+            && TimeSpan.TryParseExact("0" + text[separator..], TimerFormats, CultureInfo.InvariantCulture, out var rest))
+        {
+            return (uint)((hours * 360_000L) + (rest.Ticks / (TimeSpan.TicksPerMillisecond * 10)));
+        }
+
+        throw new FormatException(Msg.Format(CoreText.DataTables_NotTimer, text));
     }
 
     private static float ParseFloat(string text)
     {
         if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || !double.IsFinite(value))
         {
-            throw new FormatException($"'{text}' nie jest liczbą zmiennoprzecinkową");
+            throw new FormatException(Msg.Format(CoreText.DataTables_NotFloat, text));
         }
 
         var single = (float)value;
-        return float.IsFinite(single) ? single : throw new FormatException($"wartość {text} poza zakresem typu Float");
+        return float.IsFinite(single) ? single : throw new FormatException(Msg.Format(CoreText.DataTables_OutOfFloatRange, text));
     }
 
     private static bool ParseBoolean(string text)
@@ -237,6 +312,6 @@ public static class DataTableEncoder
 
         return FalseTexts.Contains(upper)
             ? false
-            : throw new FormatException($"'{text}' nie jest wartością logiczną (dozwolone: 1/0, TRUE/FALSE, YES/NO, ON/OFF, T/F)");
+            : throw new FormatException(Msg.Format(CoreText.DataTables_NotBoolean, text));
     }
 }

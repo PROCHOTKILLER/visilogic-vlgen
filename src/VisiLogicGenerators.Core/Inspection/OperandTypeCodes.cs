@@ -1,6 +1,6 @@
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Kody typów operandów w bazie VisiLogic (<c>OprndType</c>, <c>Elmnt_Oprnd_Type</c>) i ich nazwy.</summary>
+/// <summary>Operand type codes in the VisiLogic database (<c>OprndType</c>, <c>Elmnt_Oprnd_Type</c>) and their names.</summary>
 public static class OperandTypeCodes
 {
     public const int Mb = 1;
@@ -17,16 +17,16 @@ public static class OperandTypeCodes
     public const int Mdw = 16;
     public const int Sdw = 36;
 
-    /// <summary>Strona HMI (adres = Id strony).</summary>
+    /// <summary>HMI page (address = page Id).</summary>
     public const int HmiPage = 30;
 
-    /// <summary>Wywołanie podprogramu (adres = FuncID).</summary>
+    /// <summary>Subroutine call (address = FuncID).</summary>
     public const int SubroutineCall = 31;
 
-    // Kolejność prezentacji typów w raporcie.
+    // Presentation order of the types in the report.
     private static readonly string[] DisplayOrder = ["MB", "MI", "ML", "MF", "MDW", "SB", "SI", "SL", "SDW", "I", "O", "T", "C"];
 
-    /// <summary>Nazwa typu dla znanego kodu; null dla pozostałych (w tym ignorowanych).</summary>
+    /// <summary>Type name for a known code; null for the others (including ignored ones).</summary>
     public static string? NameOf(int code) => code switch
     {
         Mb => "MB",
@@ -45,10 +45,10 @@ public static class OperandTypeCodes
         _ => null,
     };
 
-    /// <summary>Kody pomijane bez ostrzeżenia: stałe bezpośrednie (15, 34, 35, 37, 38), strona HMI i wywołanie podprogramu.</summary>
+    /// <summary>Codes skipped without a warning: immediate constants (15, 34, 35, 37, 38), HMI page and subroutine call.</summary>
     public static bool IsIgnored(int code) => code is 15 or 34 or 35 or 37 or 38 or HmiPage or SubroutineCall;
 
-    /// <summary>Pozycja typu w kolejności prezentacji (nieznany typ na końcu).</summary>
+    /// <summary>Position of the type in the presentation order (an unknown type goes last).</summary>
     public static int OrderOf(string typeName)
     {
         var index = Array.IndexOf(DisplayOrder, typeName);

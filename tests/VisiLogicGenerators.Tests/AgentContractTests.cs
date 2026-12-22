@@ -7,7 +7,7 @@ using VisiLogicGenerators.Core.Verification;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Kontrakt dla agenta AI: schematy wejścia, koperta wyniku JSON i lokalizacje błędów walidacji.</summary>
+/// <summary>Contract for the AI agent: input schemas, JSON result envelope and validation error locations.</summary>
 public sealed class AgentContractTests
 {
     public static TheoryData<string, string[]> SchemaProperties => new()
@@ -29,7 +29,7 @@ public sealed class AgentContractTests
         var properties = Assert.IsType<JsonObject>(schema["properties"]);
         foreach (var expected in expectedProperties)
         {
-            Assert.True(properties.ContainsKey(expected), $"Schemat '{name}' nie zawiera właściwości '{expected}'.");
+            Assert.True(properties.ContainsKey(expected), $"Schema '{name}' does not contain the property '{expected}'.");
         }
     }
 
@@ -71,11 +71,12 @@ public sealed class AgentContractTests
 
         var json = ToolResultJson.Serialize(result, "2.0.0-test");
 
-        Assert.All(json, c => Assert.True(c < 128, $"Znak spoza ASCII (U+{(int)c:X4}) w kopercie JSON."));
+        Assert.All(json, c => Assert.True(c < 128, $"Non-ASCII character (U+{(int)c:X4}) in the JSON envelope."));
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         Assert.Equal(ToolResult.SchemaVersion, root.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("vlgen", root.GetProperty("tool").GetString());
+        Assert.Equal("en", root.GetProperty("language").GetString());
         Assert.False(root.GetProperty("ok").GetBoolean());
         Assert.Equal(3, root.GetProperty("exitCode").GetInt32());
         var issue = root.GetProperty("issues")[0];

@@ -1,9 +1,11 @@
+using VisiLogicGenerators.Core.DataTables;
+
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Tabela bazy z liczbą wierszy.</summary>
+/// <summary>A database table with its row count.</summary>
 public sealed record DatabaseTableInfo(string Name, int Rows);
 
-/// <summary>Element sprzętu; <see cref="ElementId"/>, <see cref="InputsPnp"/> i <see cref="OutputsPnp"/> są null przy odczycie podstawowym (starsze schematy).</summary>
+/// <summary>A hardware element; <see cref="ElementId"/>, <see cref="InputsPnp"/> and <see cref="OutputsPnp"/> are null in the basic read (older schemas).</summary>
 public sealed record HwElementRow(int GeneralType, string Model, int RailIndex, int ElementPosition)
 {
     public int? ElementId { get; init; }
@@ -14,7 +16,7 @@ public sealed record HwElementRow(int GeneralType, string Model, int RailIndex, 
 }
 
 /// <summary>
-/// Operand sprzętu. Pola dodatkowe są null przy odczycie podstawowym; wtedy wiersz nie buduje list elementu, ale liczy się w przypisaniach I/O.
+/// A hardware operand. The additional fields are null in the basic read; the row then does not build the element lists but counts in the I/O assignments.
 /// </summary>
 public sealed record HwOperandRow(int TypeCode, int Address)
 {
@@ -47,15 +49,15 @@ public sealed record ElementOperandRow(int ElementId, int TypeCode, int Address)
 
 public sealed record OperandRow(int TypeCode, int Address, string? Description, string? PowerUp, bool PowerUpEnabled);
 
-/// <summary>Ekran HMI; <see cref="Guid"/> jest null, gdy schemat nie ma kolumny GUID albo odczyt nie obejmował szczegółów.</summary>
+/// <summary>An HMI screen; <see cref="Guid"/> is null when the schema has no GUID column or the read did not include details.</summary>
 public sealed record PageRow(int Id, string? Description)
 {
     public int? Guid { get; init; }
 }
 
 /// <summary>
-/// Element ekranu HMI. Pola dodatkowe są null przy odczycie podstawowym albo gdy schemat bazy nie ma danej kolumny
-/// (rodzina D nie ma m.in. OrderIndex, Flat3D, GUID, VisibleOpAddr). <see cref="Binary"/> jest wczytywany tylko dla <c>--display</c>.
+/// An HMI screen element. The additional fields are null in the basic read or when the database schema does not have the column
+/// (family D lacks, among others, OrderIndex, Flat3D, GUID, VisibleOpAddr). <see cref="Binary"/> is read only for <c>--display</c>.
 /// </summary>
 public sealed record HmiElementRow(int Id, int DisplayId)
 {
@@ -103,15 +105,15 @@ public sealed record HmiElementRow(int Id, int DisplayId)
 }
 
 /// <summary>
-/// Operand użyty w kolumnach tabel HMI, trendów i krzywych, których nie odzwierciedla <c>HMI_Operands</c> (źródło dla <c>xref</c>).
+/// An operand used in HMI, trend and curve table columns that <c>HMI_Operands</c> does not reflect (a source for <c>xref</c>).
 /// </summary>
-/// <param name="Source">Tabela źródłowa: HMI_Elements, Pages, HMIJumps, Trends albo Curves.</param>
-/// <param name="Role">Rola kolumny, np. enabled, highlight, keypadSuccess, isDisplayed, jump, eraseHistory.</param>
-/// <param name="OwnerId">Id elementu, ekranu, trendu lub krzywej (dla skoków numer ekranu).</param>
-/// <param name="PageId">Ekran, do którego należy użycie (null dla trendów i krzywych).</param>
-/// <param name="TypeCode">Kod typu operandu (dla kolumn bez osobnej kolumny typu wartość stała z definicji kolumny).</param>
-/// <param name="Address">Adres operandu.</param>
-/// <param name="Access">read, write albo unknown.</param>
+/// <param name="Source">Source table: HMI_Elements, Pages, HMIJumps, Trends or Curves.</param>
+/// <param name="Role">Column role, e.g. enabled, highlight, keypadSuccess, isDisplayed, jump, eraseHistory.</param>
+/// <param name="OwnerId">Id of the element, screen, trend or curve (the screen number for jumps).</param>
+/// <param name="PageId">Screen the use belongs to (null for trends and curves).</param>
+/// <param name="TypeCode">Operand type code (for columns without a separate type column, a constant from the column definition).</param>
+/// <param name="Address">Operand address.</param>
+/// <param name="Access">read, write or unknown.</param>
 public sealed record OperandRefRow(string Source, string Role, int OwnerId, int? PageId, int TypeCode, int Address, string Access);
 
 public sealed record HmiOperandRow(int ElementId, int TypeCode, int Address, int Purpose);
@@ -122,24 +124,24 @@ public sealed record TrendRow(int Id, string? Name, int SamplingInterval, int Hi
 
 public sealed record CurveRow(int Id);
 
-/// <summary>Funkcja z typem (<c>FunctionType</c>: 1 = _Start, 2 = 00_MAIN, 3 = podprogram użytkownika), potrzebna sekcji <c>ladder</c>.</summary>
+/// <summary>A function with its type (<c>FunctionType</c>: 1 = _Start, 2 = 00_MAIN, 3 = user subroutine), needed by the <c>ladder</c> section.</summary>
 public sealed record LadderFunctionRow(int Id, string Name, int FunctionType);
 
-/// <summary>Szczebel z numerem (<c>SeqNum</c>), komentarzem, etykietą i wysokością.</summary>
+/// <summary>A rung with its number (<c>SeqNum</c>), comment, label and height.</summary>
 public sealed record LadderStripRow(int StripId, int FuncId, int SeqNum, bool IsReturnStrip, string? Comment, string? Label, int Height);
 
-/// <summary>Element drabinki z geometrią (<c>Xs</c>, <c>Ys</c>, <c>Dx</c>, <c>Dy</c>) i kierunkiem przepływu linii.</summary>
+/// <summary>A ladder element with its geometry (<c>Xs</c>, <c>Ys</c>, <c>Dx</c>, <c>Dy</c>) and line flow direction.</summary>
 public sealed record LadderElementRow(int ElementId, int StripId, int Type, int Xs, int Ys, int Dx, int Dy, int Flow);
 
-/// <summary>Powiązanie operandu z elementem; pin wejściowy = <c>InIdx</c> (OutIdx 0), pin wyjściowy = <c>OutIdx</c> (InIdx 0).</summary>
+/// <summary>Binding of an operand to an element; input pin = <c>InIdx</c> (OutIdx 0), output pin = <c>OutIdx</c> (InIdx 0).</summary>
 public sealed record LadderBindingRow(int ElementId, int TypeCode, int Address, int InIdx, int OutIdx);
 
 /// <summary>
-/// Surowe wiersze odczytane z bazy, niezależne od OleDb (testowalne bez Jet).
+/// Raw rows read from the database, independent of OleDb (testable without Jet).
 /// </summary>
 /// <remarks>
-/// [ARCHITEKTURA I ADR]
-/// Brakująca tabela daje pustą listę i wpis w <see cref="MissingTables"/>; błąd odczytu sekcji trafia do <see cref="ReadErrors"/>.
+/// [ARCHITECTURE AND ADR]
+/// A missing table gives an empty list and an entry in <see cref="MissingTables"/>; a section read error goes to <see cref="ReadErrors"/>.
 /// </remarks>
 public sealed record InspectionSnapshot
 {
@@ -171,7 +173,7 @@ public sealed record InspectionSnapshot
 
     public IReadOnlyList<CurveRow> Curves { get; init; } = [];
 
-    /// <summary>Dane sekcji <c>ladder</c>; wypełniane tylko, gdy czytnik poproszono o drabinkę.</summary>
+    /// <summary>Data of the <c>ladder</c> section; filled only when the reader was asked for the ladder.</summary>
     public IReadOnlyList<LadderFunctionRow> LadderFunctions { get; init; } = [];
 
     public IReadOnlyList<LadderStripRow> LadderStrips { get; init; } = [];
@@ -180,8 +182,11 @@ public sealed record InspectionSnapshot
 
     public IReadOnlyList<LadderBindingRow> LadderBindings { get; init; } = [];
 
-    /// <summary>Operandy z kolumn HMI, trendów i krzywych poza <c>HMI_Operands</c>; wypełniane tylko dla <c>xref</c>.</summary>
+    /// <summary>Operands from HMI, trend and curve columns outside <c>HMI_Operands</c>; filled only for <c>xref</c>.</summary>
     public IReadOnlyList<OperandRefRow> OperandRefs { get; init; } = [];
+
+    /// <summary>Data Tables decoded from <c>PLC_DB_Blocks</c>; null when the table is absent or unreadable (then see <see cref="ReadErrors"/>).</summary>
+    public IReadOnlyList<PlcDbTable>? DataTables { get; init; }
 
     public IReadOnlyList<string> MissingTables { get; init; } = [];
 

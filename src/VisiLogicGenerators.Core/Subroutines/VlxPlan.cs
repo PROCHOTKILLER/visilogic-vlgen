@@ -1,6 +1,6 @@
 namespace VisiLogicGenerators.Core.Subroutines;
 
-/// <summary>Wartość operandu elementu: adres (typ + numer) albo stała liczbowa (<see cref="VlxOperandTypes.Constant"/>).</summary>
+/// <summary>Element operand value: an address (type + number) or a numeric constant (<see cref="VlxOperandTypes.Constant"/>).</summary>
 public sealed record VlxValue(int TypeCode, int Address, decimal? Constant = null)
 {
     public bool IsConstant => Constant.HasValue;
@@ -8,17 +8,17 @@ public sealed record VlxValue(int TypeCode, int Address, decimal? Constant = nul
     public static VlxValue ForConstant(decimal value) => new(VlxOperandTypes.Constant, 0, value);
 }
 
-/// <summary>Powiązanie operandu z elementem: indeksy wejścia/wyjścia zgodne z tabelą <c>expimp_LdrElmsOprs</c>.</summary>
+/// <summary>Binding of an operand to an element: input/output indexes matching the <c>expimp_LdrElmsOprs</c> table.</summary>
 public sealed record VlxBindingSpec(VlxValue Value, int InIndex, int OutIndex);
 
-/// <summary>Element rungu przed rozmieszczeniem na siatce.</summary>
+/// <summary>Rung element before placement on the grid.</summary>
 public sealed record VlxElementSpec(
     VlxOpcode Opcode,
     int Width,
     IReadOnlyList<VlxBindingSpec> Bindings,
     string MoreParamsText = "");
 
-/// <summary>Pozycja logiki szeregowej rungu: pojedynczy element albo grupa gałęzi równoległych (OR).</summary>
+/// <summary>A position in the series logic of a rung: a single element or a group of parallel (OR) branches.</summary>
 public abstract record VlxSeriesItem
 {
     private protected VlxSeriesItem()
@@ -30,22 +30,22 @@ public abstract record VlxSeriesItem
     public static VlxSeriesItem FromVlxElementSpec(VlxElementSpec element) => new VlxSingleItem(element);
 }
 
-/// <summary>Pojedynczy element w szeregu.</summary>
+/// <summary>A single element in series.</summary>
 public sealed record VlxSingleItem(VlxElementSpec Element) : VlxSeriesItem;
 
-/// <summary>Grupa gałęzi równoległych; każda gałąź to ciąg elementów połączonych szeregowo, gałąź 0 leży w rzędzie głównym.</summary>
+/// <summary>Group of parallel branches; each branch is a chain of series elements, branch 0 lies in the main row.</summary>
 public sealed record VlxParallelSpec(IReadOnlyList<IReadOnlyList<VlxElementSpec>> Branches) : VlxSeriesItem;
 
-/// <summary>Rung: komentarz, pozycje szeregowe (elementy i grupy OR) oraz wyjścia (cewki, timery, bloki) ułożone w kolumnie cewki.</summary>
+/// <summary>Rung: comment, series positions (elements and OR groups) and outputs (coils, timers, blocks) stacked in the coil column.</summary>
 public sealed record VlxRungSpec(string Comment, IReadOnlyList<VlxSeriesItem> Items, IReadOnlyList<VlxElementSpec> Outputs)
 {
-    /// <summary>Rung szeregowy z jednym wyjściem (zgodny z modelem sprzed gałęzi równoległych).</summary>
+    /// <summary>Series rung with one output (compatible with the model preceding parallel branches).</summary>
     public VlxRungSpec(string comment, IReadOnlyList<VlxElementSpec> elements, VlxElementSpec output)
         : this(comment, [.. elements.Select(e => (VlxSeriesItem)new VlxSingleItem(e))], [output])
     {
     }
 
-    /// <summary>Wszystkie elementy rungu (także z gałęzi i wszystkie wyjścia) w kolejności wystąpienia.</summary>
+    /// <summary>All rung elements (including branches and all outputs) in order of occurrence.</summary>
     public IEnumerable<VlxElementSpec> EnumerateElements()
     {
         foreach (var item in Items)
@@ -72,19 +72,19 @@ public sealed record VlxRungSpec(string Comment, IReadOnlyList<VlxSeriesItem> It
     }
 }
 
-/// <summary>Opis operandu (opis tekstowy, wartość początkowa timera) zapisywany w <c>expimp_LdrOperands</c>.</summary>
+/// <summary>Operand information (description text, timer power-up value) stored in <c>expimp_LdrOperands</c>.</summary>
 public sealed record VlxOperandInfo(string Description, decimal PresetValue);
 
-/// <summary>Zwalidowany podprogram gotowy do rozmieszczenia na siatce.</summary>
+/// <summary>A validated subroutine ready to be laid out on the grid.</summary>
 public sealed record VlxSubroutineSpec(
     string Name,
     IReadOnlyList<VlxRungSpec> Rungs,
     IReadOnlyDictionary<(int TypeCode, int Address), VlxOperandInfo> OperandInfo);
 
-/// <summary>Powiązanie operandu w planie (wiersz <c>expimp_LdrElmsOprs</c>).</summary>
+/// <summary>Operand binding in the plan (row of <c>expimp_LdrElmsOprs</c>).</summary>
 public sealed record PlannedBinding(int TypeCode, int Address, int InIndex, int OutIndex);
 
-/// <summary>Element planu (wiersz <c>expimp_LdrElements</c>), także przewody.</summary>
+/// <summary>Plan element (row of <c>expimp_LdrElements</c>), wires included.</summary>
 public sealed record PlannedElement(
     int ElementId,
     int StripId,
@@ -97,7 +97,7 @@ public sealed record PlannedElement(
     IReadOnlyList<PlannedBinding> Bindings,
     int Flow = 0);
 
-/// <summary>Rung planu (wiersz <c>expimp_LdrStrips</c>); <paramref name="Height"/> trafia do <c>LdrStrips.Height</c>.</summary>
+/// <summary>Plan rung (row of <c>expimp_LdrStrips</c>); <paramref name="Height"/> goes to <c>LdrStrips.Height</c>.</summary>
 public sealed record PlannedStrip(
     int StripId,
     int SequenceNumber,
@@ -106,7 +106,7 @@ public sealed record PlannedStrip(
     IReadOnlyList<PlannedElement> Elements,
     int Height = VlxGeometry.StripHeight);
 
-/// <summary>Operand planu (wiersz <c>expimp_LdrOperands</c>).</summary>
+/// <summary>Plan operand (row of <c>expimp_LdrOperands</c>).</summary>
 public sealed record PlannedOperand(
     int TypeCode,
     int Address,
@@ -114,7 +114,7 @@ public sealed record PlannedOperand(
     string Description,
     decimal PowerUp);
 
-/// <summary>Kompletny, czysty (bez bazy danych) plan zawartości pliku .vlx.</summary>
+/// <summary>Complete, pure (database free) plan of the .vlx file content.</summary>
 public sealed record VlxPlan(
     string FunctionName,
     IReadOnlyList<PlannedStrip> Strips,

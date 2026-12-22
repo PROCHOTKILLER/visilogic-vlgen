@@ -1,12 +1,13 @@
 using System.Globalization;
+using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
 
 /// <summary>
-/// <c>vlgen hardware list [--type all|unit|io|module|other] [--compatible-with &lt;model&gt;] [--catalog &lt;katalog&gt;]</c>
-/// oraz <c>vlgen hardware show &lt;model&gt; [--catalog &lt;katalog&gt;]</c>: odczyt katalogu sprzętu VisiLogic (tylko odczyt).
+/// <c>vlgen hardware list [--type all|unit|io|module|other] [--compatible-with &lt;model&gt;] [--catalog &lt;directory&gt;]</c>
+/// and <c>vlgen hardware show &lt;model&gt; [--catalog &lt;directory&gt;]</c>: reads the VisiLogic hardware catalog (read-only).
 /// </summary>
 internal static class HardwareCommand
 {
@@ -17,7 +18,7 @@ internal static class HardwareCommand
         ArgumentNullException.ThrowIfNull(context);
         if (args.Length == 0)
         {
-            throw new UsageException("Podaj podpolecenie: list albo show.");
+            throw new UsageException(CliText.Hardware_SubcommandRequired);
         }
 
         var rest = args[1..];
@@ -25,7 +26,7 @@ internal static class HardwareCommand
         {
             "list" => List(rest, context),
             "show" => Show(rest, context),
-            var other => throw new UsageException($"Nieznane podpolecenie 'hardware {other}' (dozwolone: list, show)."),
+            var other => throw new UsageException(Msg.Format(CliText.Hardware_SubcommandUnknown, other)),
         };
     }
 
@@ -34,7 +35,7 @@ internal static class HardwareCommand
         var options = CliOptions.Parse(args);
         if (options.Positional.Count != 0)
         {
-            throw new UsageException("Polecenie 'hardware list' nie przyjmuje argumentów pozycyjnych.");
+            throw new UsageException(CliText.Hardware_ListNoPositional);
         }
 
         var type = (options.Get("--type") ?? "all").ToLowerInvariant();
@@ -42,7 +43,7 @@ internal static class HardwareCommand
         {
             throw new CommandFailedException(
                 HardwareIssueCodes.InvalidType,
-                $"Nieprawidłowa wartość --type '{type}' (dozwolone: {string.Join(", ", TypeFilters)}).",
+                Msg.Format(CliText.Hardware_TypeInvalid, type, string.Join(", ", TypeFilters)),
                 ExitCodes.Usage);
         }
 
@@ -64,7 +65,7 @@ internal static class HardwareCommand
             var target = catalog.Find(compatibleWith)
                 ?? throw new CommandFailedException(
                     HardwareIssueCodes.ModelNotFound,
-                    $"Nie znaleziono modelu '{compatibleWith}' w katalogu sprzętu {catalog.DirectoryPath}.",
+                    Msg.Format(CliText.Hardware_ModelNotFound, compatibleWith, catalog.DirectoryPath),
                     ExitCodes.Error);
             candidates = catalog.CompatibleWith(target);
             result.Summary["compatibleWith"] = target.ElementModel;
@@ -89,11 +90,19 @@ internal static class HardwareCommand
             })
             .ToArray();
 
-        result.Messages.Add($"Elementy sprzętowe w {catalog.DirectoryPath}: {selected.Length} (typ: {type})");
+        result.Messages.Add(Msg.Format(CliText.Hardware_ListHeader, catalog.DirectoryPath, selected.Length, type));
         foreach (var element in selected)
         {
             result.Messages.Add(
-                $"{element.ElementModel}  {element.Kind}  rodzina={element.PanelFamily}  DI={element.DigitalInputsCount}  DO={element.DigitalOutputsCount}  MLIO={element.MemoryLinkedIos.Count}  {element.Description}");
+                Msg.Format(
+                    CliText.Hardware_ListRow,
+                    element.ElementModel,
+                    element.Kind,
+                    element.PanelFamily,
+                    element.DigitalInputsCount,
+                    element.DigitalOutputsCount,
+                    element.MemoryLinkedIos.Count,
+                    element.Description));
         }
 
         return result;
@@ -104,12 +113,12 @@ internal static class HardwareCommand
         var options = CliOptions.Parse(args);
         if (options.Positional.Count > 1)
         {
-            throw new UsageException("Polecenie 'hardware show' przyjmuje jeden model (pozycyjnie albo --model).");
+            throw new UsageException(CliText.Hardware_ShowOnlyOne);
         }
 
         var model = options.Positional.Count == 1
             ? options.Positional[0]
-            : options.Get("--model") ?? throw new UsageException("Podaj model: hardware show <model>.");
+            : options.Get("--model") ?? throw new UsageException(CliText.Hardware_ShowModelRequired);
 
         var result = new ToolResult("hardware");
         var catalog = LoadCatalog(options, context, result);
@@ -122,7 +131,7 @@ internal static class HardwareCommand
         var element = catalog.Find(model)
             ?? throw new CommandFailedException(
                 HardwareIssueCodes.ModelNotFound,
-                $"Nie znaleziono modelu '{model}' w katalogu sprzętu {catalog.DirectoryPath}.",
+                Msg.Format(CliText.Hardware_ModelNotFound, model, catalog.DirectoryPath),
                 ExitCodes.Error);
         var compatible = catalog.CompatibleWith(element).Select(e => e.ElementModel).ToArray();
 
@@ -172,32 +181,50 @@ internal static class HardwareCommand
             .ToArray();
         result.Summary["compatible"] = compatible;
 
-        result.Messages.Add($"{element.ElementModel} ({element.Caption})  {element.Kind}  GeneralType={element.GeneralType}  plik={element.SourceFile}");
         result.Messages.Add(
-            $"Rodzina panelu={element.PanelFamily}  port rozszerzeń={element.ExpansionsPort}  adapter wewnętrzny={element.InternalAdapter}  DI={element.DigitalInputsCount} ({element.DigitalInputsPnpStatus})  DO={element.DigitalOutputsCount} ({element.DigitalOutputsPnpStatus})");
+            Msg.Format(CliText.Hardware_ShowHead, element.ElementModel, element.Caption, element.Kind, element.GeneralType, element.SourceFile));
+        result.Messages.Add(
+            Msg.Format(
+                CliText.Hardware_ShowPanel,
+                element.PanelFamily,
+                element.ExpansionsPort,
+                element.InternalAdapter,
+                element.DigitalInputsCount,
+                element.DigitalInputsPnpStatus,
+                element.DigitalOutputsCount,
+                element.DigitalOutputsPnpStatus));
         if (element.Description.Length > 0)
         {
-            result.Messages.Add($"Opis: {element.Description}");
+            result.Messages.Add(Msg.Format(CliText.Hardware_ShowDescription, element.Description));
         }
 
-        result.Messages.Add($"Memory Linked IO: {element.MemoryLinkedIos.Count} (deklarowane {element.MemoryLinkedIosCount})");
+        result.Messages.Add(Msg.Format(CliText.Hardware_ShowMlio, element.MemoryLinkedIos.Count, element.MemoryLinkedIosCount));
         foreach (var io in element.MemoryLinkedIos)
         {
             result.Messages.Add(
-                $"  [{io.SectionIndex}] {io.Kind} (typ {io.GeneralType})  numer w typie={io.IoIndexForType}  opcje={string.Join(',', io.AvailableOptions)}  operandy={io.Operands.Count}/{io.OperandsCount}  dest={io.DestOperand}");
+                Msg.Format(
+                    CliText.Hardware_ShowMlioRow,
+                    io.SectionIndex,
+                    io.Kind,
+                    io.GeneralType,
+                    io.IoIndexForType,
+                    string.Join(',', io.AvailableOptions),
+                    io.Operands.Count,
+                    io.OperandsCount,
+                    io.DestOperand));
         }
 
         result.Messages.Add(
             compatible.Length == 0
-                ? "Zgodne elementy: brak (heurystyka po PanelFamily i ExpansionsPort)"
-                : $"Zgodne elementy ({compatible.Length.ToString(CultureInfo.InvariantCulture)}): {string.Join(", ", compatible)}");
+                ? CliText.Hardware_ShowCompatibleNone
+                : Msg.Format(CliText.Hardware_ShowCompatible, compatible.Length.ToString(CultureInfo.InvariantCulture), string.Join(", ", compatible)));
         return result;
     }
 
-    /// <summary>Wczytuje katalog (opcja <c>--catalog</c> albo domyślny <c>templates\hwcfg</c>) i przenosi jego problemy do wyniku.</summary>
+    /// <summary>Loads the catalog (option <c>--catalog</c> or the default <c>templates\hwcfg</c>) and moves its problems into the result.</summary>
     /// <remarks>
-    /// [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    /// Problem o wadze Error (brak katalogu, HWC001) ustawia kod wyjścia błędu; pozostałe są ostrzeżeniami i nie blokują wyniku.
+    /// [ERROR HANDLING AND EDGE CASES]
+    /// A problem of severity Error (missing directory, HWC001) sets the error exit code; the others are warnings and do not block the result.
     /// </remarks>
     private static HardwareCatalog LoadCatalog(CliOptions options, CommandContext context, ToolResult result)
     {

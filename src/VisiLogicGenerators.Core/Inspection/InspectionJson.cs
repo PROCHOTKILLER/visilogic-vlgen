@@ -2,10 +2,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Serializacja <see cref="InspectionReport"/> do <see cref="JsonNode"/> (camelCase, bez pól null).</summary>
+/// <summary>Serialization of <see cref="InspectionReport"/> to <see cref="JsonNode"/> (camelCase, null fields omitted).</summary>
 public static class InspectionJson
 {
     private static readonly JsonSerializerOptions Options = new()
@@ -19,14 +20,14 @@ public static class InspectionJson
     {
         ArgumentNullException.ThrowIfNull(report);
         return JsonSerializer.SerializeToNode(report, Options)
-            ?? throw new InvalidOperationException("Serializacja raportu zwróciła null.");
+            ?? throw new InvalidOperationException(CoreText.Common_SerializationNull);
     }
 
-    /// <summary>Serializacja raportu <c>xref</c> tymi samymi opcjami (camelCase, bez pól null).</summary>
+    /// <summary>Serialization of the <c>xref</c> report with the same options (camelCase, null fields omitted).</summary>
     public static JsonNode ToJson(Xref.XrefReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
         return JsonSerializer.SerializeToNode(report, Options)
-            ?? throw new InvalidOperationException("Serializacja raportu zwróciła null.");
+            ?? throw new InvalidOperationException(CoreText.Common_SerializationNull);
     }
 }

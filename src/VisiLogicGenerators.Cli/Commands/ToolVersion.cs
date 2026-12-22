@@ -2,13 +2,13 @@ using System.Reflection;
 
 namespace VisiLogicGenerators.Cli.Commands;
 
-/// <summary>Wersja narzędzia z atrybutu <see cref="AssemblyInformationalVersionAttribute"/> (z <c>Version</c> w Directory.Build.props).</summary>
+/// <summary>Tool version from <see cref="AssemblyInformationalVersionAttribute"/> (from <c>Version</c> in Directory.Build.props).</summary>
 internal static class ToolVersion
 {
     public static string Current { get; } = Resolve();
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // SDK dopisuje do wersji informacyjnej sufiks "+<hash commitu>"; w kopercie JSON zostaje sama wersja.
+    // [ERROR HANDLING AND EDGE CASES]
+    // The SDK appends the suffix "+<commit hash>" to the informational version; the JSON envelope keeps only the version.
     private static string Resolve()
     {
         var version = typeof(ToolVersion).Assembly

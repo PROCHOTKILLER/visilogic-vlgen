@@ -1,19 +1,21 @@
 using System.Globalization;
 using VisiLogicGenerators.Core.HmiDisplays;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
 /// <summary>
-/// Budowa szczegółów elementów jednego ekranu (<c>inspect --section displays --display</c>) z migawki bazy, bez OleDb.
+/// Builds the element details of one screen (<c>inspect --section displays --display</c>) from a database snapshot, without OleDb.
 /// </summary>
 /// <remarks>
-/// [ARCHITEKTURA I ADR]
-/// Pola kolumn, których schemat nie ma, są null i znikają z JSON. Pola z property bag (txt_1, txt_2, drawingtext_txt, format, postfix, fontnumber)
-/// czytane są przez <see cref="HmiPropertyBag.Parse"/>; uszkodzony bag daje INS005 i element bez tych pól, a nie błąd całego polecenia.
-/// [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-/// Kolumny lustrzane (VarOprnd*, TouchOprndAddr, VisibleOpAddr) i wiersze <c>HMI_Operands</c> (cele 1, 2, 5) powinny wskazywać to samo;
-/// rozbieżność jest tylko informacją INS006, bo to znak ręcznej edycji bazy, a nie błąd generatora.
+/// [ARCHITECTURE AND ADR]
+/// Column fields that the schema does not have are null and disappear from the JSON. Fields from the property bag (txt_1, txt_2, drawingtext_txt, format, postfix, fontnumber)
+/// are read with <see cref="HmiPropertyBag.Parse"/>; a corrupt bag gives INS005 and an element without these fields, not a failure of the whole command.
+/// [ERROR HANDLING AND EDGE CASES]
+/// The mirror columns (VarOprnd*, TouchOprndAddr, VisibleOpAddr) and the <c>HMI_Operands</c> rows (purposes 1, 2, 5) should point to the same thing;
+/// a difference is only the INS006 information, because it is a sign of manual database editing, not a generator error.
 /// </remarks>
 internal static class DisplayDetailsBuilder
 {
@@ -81,8 +83,8 @@ internal static class DisplayDetailsBuilder
     private static string? ColumnOperand(int? type, int? address) =>
         type is { } t && address is { } a && !OperandFormat.IsNone(t, a) ? OperandFormat.Format(t, a) : null;
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Bag jest opcjonalny: elementy statyczne mogą go nie mieć. Błąd struktury to ostrzeżenie INS005 dla elementu.
+    // [ERROR HANDLING AND EDGE CASES]
+    // The bag is optional: static elements may not have it. A structure error is an INS005 warning for the element.
     private static Dictionary<string, string> ReadBag(HmiElementRow row, int displayId, List<ToolIssue> issues)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -101,7 +103,7 @@ internal static class DisplayDetailsBuilder
             issues.Add(new ToolIssue(
                 ToolIssueSeverity.Warning,
                 InspectionIssueCodes.CorruptPropertyBag,
-                $"Uszkodzony property bag elementu {row.Id.ToString(CultureInfo.InvariantCulture)} ekranu {displayId.ToString(CultureInfo.InvariantCulture)}: {ex.Message}"));
+                Msg.Format(CoreText.Inspection_CorruptPropertyBag, row.Id, displayId, ex.Message)));
             return result;
         }
 
@@ -122,17 +124,17 @@ internal static class DisplayDetailsBuilder
         var differences = new List<string>();
         if (row.VarOprndType is { } varType && row.VarOprndAddr is { } varAddress)
         {
-            Compare("zmienna", Normalize(varType, varAddress), Operand(operands, PurposeVariable), differences);
+            Compare(CoreText.Inspection_FieldVariable, Normalize(varType, varAddress), Operand(operands, PurposeVariable), differences);
         }
 
         if (row.TouchOprndAddr is { } touch)
         {
-            Compare("dotyk", Normalize(OperandTypeCodes.Mb, touch), Operand(operands, PurposeTouch), differences);
+            Compare(CoreText.Inspection_FieldTouch, Normalize(OperandTypeCodes.Mb, touch), Operand(operands, PurposeTouch), differences);
         }
 
         if (row.VisibleOpAddr is { } visible)
         {
-            Compare("widoczność", Normalize(OperandTypeCodes.Mb, visible), Operand(operands, PurposeVisibility), differences);
+            Compare(CoreText.Inspection_FieldVisibility, Normalize(OperandTypeCodes.Mb, visible), Operand(operands, PurposeVisibility), differences);
         }
 
         if (differences.Count == 0)
@@ -143,7 +145,7 @@ internal static class DisplayDetailsBuilder
         issues.Add(new ToolIssue(
             ToolIssueSeverity.Info,
             InspectionIssueCodes.MirrorColumnMismatch,
-            $"Element {row.Id.ToString(CultureInfo.InvariantCulture)} ekranu {displayId.ToString(CultureInfo.InvariantCulture)}: kolumny i HMI_Operands różnią się ({string.Join("; ", differences)})."));
+            Msg.Format(CoreText.Inspection_ColumnsDiffer, row.Id, displayId, string.Join("; ", differences))));
     }
 
     private static (int Type, int Address)? Normalize(int type, int address) =>
@@ -162,8 +164,8 @@ internal static class DisplayDetailsBuilder
             return;
         }
 
-        var left = column is { } c ? OperandFormat.Format(c.Type, c.Address) : "brak";
-        var right = operand is { } o ? OperandFormat.Format(o.Type, o.Address) : "brak";
-        differences.Add($"{name}: kolumna {left}, HMI_Operands {right}");
+        var left = column is { } c ? OperandFormat.Format(c.Type, c.Address) : CoreText.Inspection_None;
+        var right = operand is { } o ? OperandFormat.Format(o.Type, o.Address) : CoreText.Inspection_None;
+        differences.Add(Msg.Format(CoreText.Inspection_ColumnVsOperands, name, left, right));
     }
 }

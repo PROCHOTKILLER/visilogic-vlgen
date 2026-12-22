@@ -2,7 +2,7 @@ using System.Text;
 
 namespace VisiLogicGenerators.Core.Operands;
 
-/// <summary>Specyfikacja pliku importu operandów VisiLogic (CSV).</summary>
+/// <summary>Specification of the VisiLogic operand import file (CSV).</summary>
 public static class OperandsCsvFormat
 {
     public const int AddressCount = 8192;
@@ -11,11 +11,11 @@ public static class OperandsCsvFormat
     public const char CommaReplacement = '|';
     public const string LineEnding = "\r\n";
 
-    // [OPTYMALIZACJA WYDAJNOŚCI (PERFORMANCE)]
-    // Separatory wierszy w opisie operandu: jedna tablica zamiast alokacji przy każdym wywołaniu.
+    // [PERFORMANCE]
+    // Line separators inside an operand description: one array instead of an allocation on every call.
     private static readonly char[] LineBreakChars = ['\r', '\n'];
 
-    /// <summary>Kolumny w stałej kolejności; pierwsza to numer adresu.</summary>
+    /// <summary>Columns in a fixed order; the first one is the address number.</summary>
     public static IReadOnlyList<string> Columns { get; } =
     [
         "Address", "MB", "MI", "MF", "ML", "MDW",
@@ -24,13 +24,13 @@ public static class OperandsCsvFormat
         "XB", "XI", "XL", "XDW",
     ];
 
-    /// <summary>Kolumny systemowe: opisy fabryczne Unitronics, bez limitu długości.</summary>
+    /// <summary>System columns: Unitronics factory descriptions, without a length limit.</summary>
     public static IReadOnlySet<string> SystemColumns { get; } = new HashSet<string>(StringComparer.Ordinal) { "SB", "SI", "SL", "SDW" };
 
     public static string Header => string.Join(Delimiter, Columns);
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // VisiLogic importuje CSV w Windows-1250. W .NET kodowania stron kodowych wymagają rejestracji providera.
+    // [ERROR HANDLING AND EDGE CASES]
+    // VisiLogic imports the CSV as Windows-1250. In .NET, code page encodings require provider registration.
     public static Encoding FileEncoding
     {
         get
@@ -40,7 +40,7 @@ public static class OperandsCsvFormat
         }
     }
 
-    /// <summary>Usuwa znaki nowej linii, zamienia przecinki na '|' i przycina opis użytkownika do 50 znaków.</summary>
+    /// <summary>Removes line breaks, replaces commas with '|' and truncates a user description to 50 characters.</summary>
     public static string SanitizeDescription(string? raw, bool isSystemColumn)
     {
         if (string.IsNullOrWhiteSpace(raw))
@@ -48,8 +48,8 @@ public static class OperandsCsvFormat
             return string.Empty;
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Parser VisiLogic nie obsługuje cudzysłowów: każdy przecinek przesuwa opisy do sąsiedniej kolumny.
+        // [INTENT AND RATIONALE]
+        // The VisiLogic parser does not support quotes: every comma shifts descriptions into the next column.
         var clean = string.Join(' ', raw.Split(LineBreakChars, StringSplitOptions.RemoveEmptyEntries)).Trim()
             .Replace(Delimiter, CommaReplacement);
 

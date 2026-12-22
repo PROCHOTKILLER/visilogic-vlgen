@@ -2,126 +2,128 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using VisiLogicGenerators.Core.Common;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Operands;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Subroutines;
 
-/// <summary>Opis operandu podprogramu: opis tekstowy i (dla timerów) wartość początkowa.</summary>
-[Description("Opis operandu użytego w podprogramie: opis tekstowy i (dla timera) wartość zadana.")]
+/// <summary>Subroutine operand description: text and (for timers) the power-up value.</summary>
+[Description("Description of an operand used in the subroutine: description text and (for a timer) the preset value.")]
 public sealed class SubroutineOperandDefinition
 {
-    [Description("Adres operandu: typ MB, SB, MI, SI, ML, SL, MF, I, O, T, C, MDW lub SDW i numer 0..8191, np. 'MB 20' lub 'T 1'.")]
+    [Description("Operand address: type MB, SB, MI, SI, ML, SL, MF, I, O, T, C, MDW or SDW and number 0..8191, e.g. 'MB 20' or 'T 1'.")]
     public string? Address { get; set; }
 
-    [Description("Opis operandu, maks. 50 znaków; pusty jest dozwolony.")]
+    [Description("Operand description, max. 50 characters; empty is allowed.")]
     public string? Description { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Wartość zadana timera (liczba >= 0, np. 50); tylko dla operandów typu T.")]
+    [Description("Timer preset value (number >= 0, e.g. 50); only for operands of type T.")]
     public string? Preset { get; set; }
 }
 
-/// <summary>Element rungu w pliku JSON; użyte pola zależą od <see cref="Type"/> (contact, compare, math, store, inc, dec, linearize, call, coil, timer).</summary>
-[Description("Element rungu; użyte pola zależą od 'type'. Wartość stała to tekst niezaczynający się od litery (np. 100) i jest dozwolona tylko w polach odczytu (left, right, source, x1, y1, x2, y2).")]
+/// <summary>A rung element in the JSON file; the fields used depend on <see cref="Type"/> (contact, compare, math, store, inc, dec, linearize, call, coil, timer).</summary>
+[Description("Rung element; the fields used depend on 'type'. A constant value is a text that does not start with a letter (e.g. 100) and is allowed only in read fields (left, right, source, x1, y1, x2, y2).")]
 public sealed class ElementDefinition
 {
-    [Description("Typ elementu: contact, compare, math, store, inc, dec, linearize, call albo parallel (grupa gałęzi równoległych OR, tylko wśród elementów szeregowych, pola 'branches'); w polu output: coil lub timer; w polu outputs: coil, timer, store, math, inc, dec, call (linearize tylko jako jedyne wyjście).")]
+    [Description("Element type: contact, compare, math, store, inc, dec, linearize, call or parallel (group of parallel OR branches, only among series elements, field 'branches'); in the output field: coil or timer; in the outputs field: coil, timer, store, math, inc, dec, call (linearize only as the sole output).")]
     public string? Type { get; set; }
 
-    [Description("Odmiana elementu. contact: no (domyślnie), nc, rising, falling. coil: direct (domyślnie), inverted, set, reset, toggle. compare (wymagane): lt, gt, eq, le, ge, ne. math (wymagane): add, sub, mul, div, mod. Pozostałe typy nie używają tego pola.")]
+    [Description("Element variant. contact: no (default), nc, rising, falling. coil: direct (default), inverted, set, reset, toggle. compare (required): lt, gt, eq, le, ge, ne. math (required): add, sub, mul, div, mod. Other types do not use this field.")]
     public string? Kind { get; set; }
 
-    [Description("Operand elementu. contact: bit MB, SB, I, O, T lub C. coil: bit MB, SB lub O. timer: operand T. inc i dec: operand liczbowy (nie bit).")]
+    [Description("Element operand. contact: bit MB, SB, I, O, T or C. coil: bit MB, SB or O. timer: T operand. inc and dec: numeric operand (not a bit).")]
     public string? Operand { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("compare, math: lewy argument; operand liczbowy (nie bit) albo stała liczbowa.")]
+    [Description("compare, math: left argument; numeric operand (not a bit) or numeric constant.")]
     public string? Left { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("compare, math: prawy argument; operand liczbowy (nie bit) albo stała liczbowa.")]
+    [Description("compare, math: right argument; numeric operand (not a bit) or numeric constant.")]
     public string? Right { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("store: źródło; operand liczbowy (nie bit) albo stała liczbowa.")]
+    [Description("store: source; numeric operand (not a bit) or numeric constant.")]
     public string? Source { get; set; }
 
-    [Description("math, store, linearize: cel zapisu; operand liczbowy (nie bit), bez stałych.")]
+    [Description("math, store, linearize: write target; numeric operand (not a bit), no constants.")]
     public string? Destination { get; set; }
 
-    [Description("linearize: wejście X; operand liczbowy (nie bit), bez stałych.")]
+    [Description("linearize: input X; numeric operand (not a bit), no constants.")]
     public string? Input { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("linearize: X1, stała liczbowa; musi różnić się od x2.")]
+    [Description("linearize: X1, numeric constant; must differ from x2.")]
     public string? X1 { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("linearize: Y1, stała liczbowa.")]
+    [Description("linearize: Y1, numeric constant.")]
     public string? Y1 { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("linearize: X2, stała liczbowa; musi różnić się od x1.")]
+    [Description("linearize: X2, numeric constant; must differ from x1.")]
     public string? X2 { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("linearize: Y2, stała liczbowa.")]
+    [Description("linearize: Y2, numeric constant.")]
     public string? Y2 { get; set; }
 
-    [Description("call: nazwa wywoływanego podprogramu, 1..50 znaków bez znaków sterujących.")]
+    [Description("call: name of the called subroutine, 1..50 characters without control characters.")]
     public string? Name { get; set; }
 
-    [Description("parallel: co najmniej 2 gałęzie równoległe (OR). Pierwsza gałąź leży w rzędzie głównym, kolejne poniżej. Gałąź może zawierać tylko elementy contact i compare; zagnieżdżone gałęzie nie są obsługiwane.")]
+    [Description("parallel: at least 2 parallel (OR) branches. The first branch lies in the main row, the following ones below. A branch may contain only contact and compare elements; nested branches are not supported.")]
     public List<BranchDefinition>? Branches { get; set; }
 }
 
-/// <summary>Jedna gałąź grupy równoległej: elementy połączone szeregowo.</summary>
-[Description("Gałąź grupy równoległej: co najmniej jeden element contact albo compare, połączone szeregowo.")]
+/// <summary>One branch of a parallel group: elements connected in series.</summary>
+[Description("Branch of a parallel group: at least one contact or compare element, connected in series.")]
 public sealed class BranchDefinition
 {
-    [Description("Elementy gałęzi (contact, compare), od lewej do prawej; wymagany co najmniej jeden.")]
+    [Description("Branch elements (contact, compare), from left to right; at least one is required.")]
     public List<ElementDefinition>? Elements { get; set; }
 }
 
-/// <summary>Rung: komentarz, elementy szeregowe (styki, bloki, grupy OR) oraz element wyjściowy albo wyjścia równoległe.</summary>
-[Description("Rung drabinki: komentarz, elementy szeregowe przed cewką (także grupy parallel) i wyjście ('output') albo kilka wyjść równoległych ('outputs').")]
+/// <summary>A rung: comment, series elements (contacts, blocks, OR groups) and an output element or parallel outputs.</summary>
+[Description("Ladder rung: comment, series elements before the coil (including parallel groups) and an output ('output') or several parallel outputs ('outputs').")]
 public sealed class RungDefinition
 {
-    [Description("Komentarz rungu, maks. 255 znaków.")]
+    [Description("Rung comment, max. 255 characters.")]
     public string? Comment { get; set; }
 
-    [Description("Elementy szeregowe (styki, bloki i grupy równoległe type 'parallel') przed wyjściem; muszą mieścić się przed kolumną cewki (grupa zajmuje szerokość najszerszej gałęzi). Może być pusta.")]
+    [Description("Series elements (contacts, blocks and parallel groups of type 'parallel') before the output; they must fit before the coil column (a group takes the width of its widest branch). May be empty.")]
     public List<ElementDefinition>? Elements { get; set; }
 
-    [Description("Element wyjściowy rungu: type 'coil' albo 'timer'. Podaj dokładnie jedno z pól 'output' i 'outputs'.")]
+    [Description("Rung output element: type 'coil' or 'timer'. Specify exactly one of the fields 'output' and 'outputs'.")]
     public ElementDefinition? Output { get; set; }
 
-    [Description("Wyjścia równoległe rungu (jedno pod drugim w kolumnie cewki): coil, timer, store, math, inc, dec, call; linearize tylko jako jedyne wyjście. Podaj dokładnie jedno z pól 'output' i 'outputs'; 'outputs' z jedną pozycją jest równoważne 'output'.")]
+    [Description("Parallel rung outputs (one below another in the coil column): coil, timer, store, math, inc, dec, call; linearize only as the sole output. Specify exactly one of the fields 'output' and 'outputs'; 'outputs' with one entry is equivalent to 'output'.")]
     public List<ElementDefinition>? Outputs { get; set; }
 }
 
-/// <summary>Plik wejściowy JSON generatora podprogramu .vlx.</summary>
-[Description("Plik wejściowy generatora podprogramu LAD (.vlx): nazwa, opisy operandów i rungi.")]
+/// <summary>JSON input file of the .vlx subroutine generator.</summary>
+[Description("Input file of the LAD subroutine (.vlx) generator: name, operand descriptions and rungs.")]
 public sealed class SubroutineDefinition
 {
     public const int MaxNameLength = 50;
     public const int MaxCommentLength = 255;
     public const int MaxDescriptionLength = OperandsCsvFormat.MaxDescriptionLength;
 
-    [Description("Nazwa podprogramu (wymagana), maks. 50 znaków, bez znaków sterujących.")]
+    [Description("Subroutine name (required), max. 50 characters, without control characters.")]
     public string? Name { get; set; }
 
-    [Description("Opisy operandów użytych w podprogramie (opcjonalne); adres nie może się powtarzać.")]
+    [Description("Descriptions of the operands used in the subroutine (optional); an address must not be repeated.")]
     public List<SubroutineOperandDefinition>? Operands { get; set; }
 
-    [Description("Niepusta lista rungów (numerowanych od 1 w komunikatach błędów).")]
+    [Description("Non-empty list of rungs (numbered from 1 in error messages).")]
     public List<RungDefinition>? Rungs { get; set; }
 
     public static SubroutineDefinition Load(string path) => DefinitionJson.Load<SubroutineDefinition>(path);
 
     public static SubroutineDefinition Parse(string json) => DefinitionJson.Parse<SubroutineDefinition>(json, "subroutine");
 
-    /// <summary>Waliduje definicję (błędy zbiorczo z numerem rungu i elementu) i zamienia ją na model gotowy do rozmieszczenia.</summary>
+    /// <summary>Validates the definition (all errors at once, with rung and element numbers) and turns it into a model ready for layout.</summary>
     public VlxSubroutineSpec Resolve(string source = "subroutine")
     {
         var errors = new DefinitionErrors();
@@ -185,7 +187,7 @@ public sealed class SubroutineDefinition
             var rungs = new List<VlxRungSpec>();
             if (definition.Rungs is null || definition.Rungs.Count == 0)
             {
-                errors.Add("rungs", "brak rungów (oczekiwano niepustej tablicy 'rungs')");
+                errors.Add("rungs", CoreText.Subroutines_NoRungs);
             }
             else
             {
@@ -206,14 +208,14 @@ public sealed class SubroutineDefinition
         {
             if (string.IsNullOrWhiteSpace(name))
             {
-                errors.Add("name", "brak nazwy podprogramu");
+                errors.Add("name", CoreText.Subroutines_NameMissing);
                 return string.Empty;
             }
 
             var trimmed = name.Trim();
             if (trimmed.Length > MaxNameLength || trimmed.Any(char.IsControl))
             {
-                errors.Add("name", $"nazwa '{trimmed}' jest za długa (maks. {MaxNameLength}) lub zawiera znaki sterujące");
+                errors.Add("name", Msg.Format(CoreText.Subroutines_NameInvalid, trimmed, MaxNameLength));
             }
 
             return trimmed;
@@ -224,11 +226,11 @@ public sealed class SubroutineDefinition
             var info = new Dictionary<(int TypeCode, int Address), VlxOperandInfo>();
             for (var i = 0; i < (operands?.Count ?? 0); i++)
             {
-                var location = $"operands, pozycja {i + 1}";
+                var location = Msg.Format(CoreText.Subroutines_LocationOperand, i + 1);
                 var entry = operands![i];
                 if (entry is null)
                 {
-                    errors.Add(location, "pusta pozycja");
+                    errors.Add(location, CoreText.Subroutines_EntryEmpty);
                     continue;
                 }
 
@@ -241,7 +243,7 @@ public sealed class SubroutineDefinition
                 var description = entry.Description?.Trim() ?? string.Empty;
                 if (description.Length > MaxDescriptionLength)
                 {
-                    errors.Add(location, $"opis dłuższy niż {MaxDescriptionLength} znaków");
+                    errors.Add(location, Msg.Format(CoreText.Subroutines_DescriptionTooLong, MaxDescriptionLength));
                 }
 
                 var preset = 0m;
@@ -249,17 +251,17 @@ public sealed class SubroutineDefinition
                 {
                     if (value.TypeCode != 11)
                     {
-                        errors.Add(location, "'preset' dotyczy tylko timerów (typ T)");
+                        errors.Add(location, CoreText.Subroutines_PresetTimerOnly);
                     }
                     else if (!TryParseNumber(entry.Preset, out preset) || preset < 0)
                     {
-                        errors.Add(location, $"niepoprawny 'preset': '{entry.Preset}'");
+                        errors.Add(location, Msg.Format(CoreText.Subroutines_PresetInvalid, entry.Preset));
                     }
                 }
 
                 if (!info.TryAdd((value.TypeCode, value.Address), new VlxOperandInfo(description, preset)))
                 {
-                    errors.Add(location, $"operand '{entry.Address}' podany więcej niż raz");
+                    errors.Add(location, Msg.Format(CoreText.Subroutines_OperandDuplicate, entry.Address));
                 }
             }
 
@@ -268,23 +270,23 @@ public sealed class SubroutineDefinition
 
         private VlxRungSpec? BuildRung(RungDefinition? rung, int number)
         {
-            var location = $"rung {number}";
+            var location = Msg.Format(CoreText.Subroutines_LocationRung, number);
             if (rung is null)
             {
-                errors.Add(location, "pusty rung");
+                errors.Add(location, CoreText.Subroutines_RungEmpty);
                 return null;
             }
 
             var comment = rung.Comment?.Trim() ?? string.Empty;
             if (comment.Length > MaxCommentLength)
             {
-                errors.Add(location, $"komentarz dłuższy niż {MaxCommentLength} znaków");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_CommentTooLong, MaxCommentLength));
             }
 
             var items = new List<VlxSeriesItem>();
             for (var e = 0; e < (rung.Elements?.Count ?? 0); e++)
             {
-                var item = BuildItem(rung.Elements![e], $"{location}, element {e + 1}");
+                var item = BuildItem(rung.Elements![e], Msg.Format(CoreText.Subroutines_LocationElement, location, e + 1));
                 if (item is not null)
                 {
                     items.Add(item);
@@ -300,14 +302,14 @@ public sealed class SubroutineDefinition
             var fitError = VlxLayoutPlanner.CheckFit(items, outputs);
             if (fitError is not null)
             {
-                errors.Add(location, $"elementy nie mieszczą się przed wyjściem: {fitError}");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_DoesNotFit, fitError));
             }
 
             return new VlxRungSpec(comment, items, outputs);
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Pozycja szeregowa to pojedynczy element albo grupa 'parallel'; reszta typów przechodzi tą samą ścieżką co dotychczas.
+        // [INTENT AND RATIONALE]
+        // A series position is a single element or a 'parallel' group; all other types follow the single element path.
         private VlxSeriesItem? BuildItem(ElementDefinition? definition, string location)
         {
             if (definition is not null && string.Equals(definition.Type?.Trim(), "parallel", StringComparison.OrdinalIgnoreCase))
@@ -326,23 +328,23 @@ public sealed class SubroutineDefinition
             var count = definition.Branches?.Count ?? 0;
             if (count < 2)
             {
-                errors.Add(location, "'parallel' wymaga co najmniej 2 gałęzi w polu 'branches'");
+                errors.Add(location, CoreText.Subroutines_BranchTooFew);
             }
 
             for (var b = 0; b < count; b++)
             {
-                var branchLocation = $"{location}, branch {b + 1}";
+                var branchLocation = Msg.Format(CoreText.Subroutines_LocationBranch, location, b + 1);
                 var branch = definition.Branches![b];
                 if (branch?.Elements is not { Count: > 0 })
                 {
-                    errors.Add(branchLocation, "pusta gałąź (wymagany co najmniej jeden element contact albo compare)");
+                    errors.Add(branchLocation, CoreText.Subroutines_BranchEmpty);
                     continue;
                 }
 
                 var elements = new List<VlxElementSpec>(branch.Elements.Count);
                 for (var k = 0; k < branch.Elements.Count; k++)
                 {
-                    var element = BuildBranchElement(branch.Elements[k], $"{branchLocation}, element {k + 1}");
+                    var element = BuildBranchElement(branch.Elements[k], Msg.Format(CoreText.Subroutines_LocationElement, branchLocation, k + 1));
                     if (element is not null)
                     {
                         elements.Add(element);
@@ -359,46 +361,46 @@ public sealed class SubroutineDefinition
         {
             if (definition is null)
             {
-                errors.Add(location, "pusty element");
+                errors.Add(location, CoreText.Subroutines_ElementEmpty);
                 return null;
             }
 
             var type = definition.Type?.Trim().ToLowerInvariant();
             if (type == "parallel")
             {
-                errors.Add(location, "zagnieżdżone gałęzie nieobsługiwane (w gałęzi dozwolone tylko 'contact' i 'compare')");
+                errors.Add(location, CoreText.Subroutines_BranchNested);
                 return null;
             }
 
             if (type is not ("contact" or "compare"))
             {
-                errors.Add(location, $"w gałęzi dozwolone tylko elementy 'contact' i 'compare' (podano '{definition.Type}')");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_BranchElementType, definition.Type));
                 return null;
             }
 
             return BuildElement(definition, location, isOutput: false);
         }
 
-        // [ARCHITEKTURA I ADR]
-        // Pole 'output' zachowuje dotychczasową, ścisłą regułę (coil/timer); 'outputs' dopuszcza dodatkowo bloki. Linearyzacja
-        // ma szerokość 17 i wysokość bloku, więc nie łączymy jej w stos z innymi wyjściami.
+        // [ARCHITECTURE AND ADR]
+        // The 'output' field keeps the strict rule (coil/timer); 'outputs' additionally allows blocks. Linearization is
+        // 17 columns wide with the height of a block, so it is not stacked with other outputs.
         private List<VlxElementSpec>? BuildOutputs(RungDefinition rung, string location)
         {
             if (rung.Output is not null && rung.Outputs is not null)
             {
-                errors.Add(location, "podaj dokładnie jedno z pól 'output' i 'outputs'");
+                errors.Add(location, CoreText.Subroutines_OutputExclusive);
                 return null;
             }
 
             if (rung.Outputs is null)
             {
-                var output = BuildElement(rung.Output, $"{location}, wyjście", isOutput: true);
+                var output = BuildElement(rung.Output, Msg.Format(CoreText.Subroutines_LocationOutput, location), isOutput: true);
                 return output is null ? null : new List<VlxElementSpec> { output };
             }
 
             if (rung.Outputs.Count == 0)
             {
-                errors.Add(location, "brak wyjścia rungu ('outputs' jest puste)");
+                errors.Add(location, CoreText.Subroutines_OutputsEmpty);
                 return null;
             }
 
@@ -406,7 +408,8 @@ public sealed class SubroutineDefinition
             var outputs = new List<VlxElementSpec>(rung.Outputs.Count);
             for (var i = 0; i < rung.Outputs.Count; i++)
             {
-                var output = BuildOutputElement(rung.Outputs[i], $"{location}, wyjście {i + 1}", single: rung.Outputs.Count == 1);
+                var outputLocation = Msg.Format(CoreText.Subroutines_LocationOutputNumber, location, i + 1);
+                var output = BuildOutputElement(rung.Outputs[i], outputLocation, single: rung.Outputs.Count == 1);
                 if (output is not null)
                 {
                     outputs.Add(output);
@@ -420,7 +423,7 @@ public sealed class SubroutineDefinition
         {
             if (definition is null)
             {
-                errors.Add(location, "pusta pozycja wyjścia");
+                errors.Add(location, CoreText.Subroutines_OutputEntryEmpty);
                 return null;
             }
 
@@ -428,9 +431,7 @@ public sealed class SubroutineDefinition
             var allowed = type is "coil" or "timer" or "store" or "math" or "inc" or "dec" or "call" || (single && type == "linearize");
             if (!allowed)
             {
-                errors.Add(
-                    location,
-                    $"wyjście w 'outputs' ma niedozwolony typ '{definition.Type}' (dozwolone: coil, timer, store, math, inc, dec, call; linearize tylko jako jedyne wyjście)");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_OutputTypeNotAllowed, definition.Type));
                 return null;
             }
 
@@ -441,14 +442,14 @@ public sealed class SubroutineDefinition
         {
             if (definition is null)
             {
-                errors.Add(location, isOutput ? "brak wyjścia rungu ('output' albo 'outputs')" : "pusty element");
+                errors.Add(location, isOutput ? CoreText.Subroutines_OutputMissing : CoreText.Subroutines_ElementEmpty);
                 return null;
             }
 
             var type = definition.Type?.Trim().ToLowerInvariant();
             if (isOutput && type is not ("coil" or "timer"))
             {
-                errors.Add(location, $"wyjście rungu musi mieć typ 'coil' lub 'timer' (podano '{definition.Type}')");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_OutputMustBeCoilOrTimer, definition.Type));
                 return null;
             }
 
@@ -464,8 +465,8 @@ public sealed class SubroutineDefinition
                 "dec" => BuildIncDec(definition, location, VlxOpcode.Dec),
                 "linearize" => BuildLinearize(definition, location),
                 "call" => BuildCall(definition, location),
-                "parallel" => Fail<VlxElementSpec>(location, "grupa 'parallel' jest dozwolona tylko wśród elementów szeregowych rungu"),
-                _ => Fail<VlxElementSpec>(location, $"nieznany typ elementu '{definition.Type}'"),
+                "parallel" => Fail<VlxElementSpec>(location, CoreText.Subroutines_ParallelOnlySeries),
+                _ => Fail<VlxElementSpec>(location, Msg.Format(CoreText.Subroutines_UnknownElementType, definition.Type)),
             };
         }
 
@@ -539,8 +540,8 @@ public sealed class SubroutineDefinition
                 : new VlxElementSpec(opcode, VlxGeometry.BlockWidth, [new VlxBindingSpec(operand, 0, 1)]);
         }
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Linearyzacja: Y = Y1 + (X - X1) * (Y2 - Y1) / (X2 - X1). Wejścia: X (indeks 5), X1..Y2 (indeksy 1..4, stałe), wyjście Y (indeks 1 wyjściowy).
+        // [ALGORITHM AND MATH]
+        // Linearization: Y = Y1 + (X - X1) * (Y2 - Y1) / (X2 - X1). Inputs: X (index 5), X1..Y2 (indexes 1..4, constants), output Y (output index 1).
         private VlxElementSpec? BuildLinearize(ElementDefinition d, string location)
         {
             var input = ReadValue(d.Input, Slot.NumericRead, location, "input", allowConstant: false);
@@ -556,7 +557,7 @@ public sealed class SubroutineDefinition
 
             if (x1.Constant == x2.Constant)
             {
-                errors.Add(location, "x1 i x2 muszą się różnić (dzielenie przez zero w skalowaniu)");
+                errors.Add(location, CoreText.Subroutines_LinearizeX);
                 return null;
             }
 
@@ -578,7 +579,7 @@ public sealed class SubroutineDefinition
             var name = d.Name?.Trim();
             if (string.IsNullOrEmpty(name) || name.Length > MaxNameLength || name.Any(char.IsControl))
             {
-                errors.Add(location, $"wywołanie podprogramu wymaga pola 'name' (1..{MaxNameLength} znaków, bez znaków sterujących)");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_CallName, MaxNameLength));
                 return null;
             }
 
@@ -594,7 +595,7 @@ public sealed class SubroutineDefinition
                 return opcode;
             }
 
-            errors.Add(location, $"niepoprawne 'kind' '{kind}' (dozwolone: {string.Join(", ", map.Keys)})");
+            errors.Add(location, Msg.Format(CoreText.Subroutines_KindInvalid, kind, string.Join(", ", map.Keys)));
             return null;
         }
 
@@ -602,7 +603,7 @@ public sealed class SubroutineDefinition
         {
             if (string.IsNullOrWhiteSpace(text))
             {
-                errors.Add(location, $"brak pola '{field}'");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_FieldMissing, field));
                 return null;
             }
 
@@ -615,7 +616,7 @@ public sealed class SubroutineDefinition
 
             if (requireConstant)
             {
-                errors.Add(location, $"'{field}' musi być stałą liczbową (podano '{trimmed}')");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_FieldMustBeConstant, field, trimmed));
                 return null;
             }
 
@@ -640,8 +641,8 @@ public sealed class SubroutineDefinition
                 errors.Add(
                     location,
                     slot == Slot.Timer
-                        ? "timer wymaga operandu typu T (np. 'T 3')"
-                        : $"'{field}': operand {type} nie pasuje do tej pozycji elementu");
+                        ? CoreText.Subroutines_TimerNeedsT
+                        : Msg.Format(CoreText.Subroutines_OperandTypeMismatch, field, type));
                 return null;
             }
 
@@ -652,13 +653,13 @@ public sealed class SubroutineDefinition
         {
             if (!allowConstant || slot is not (Slot.NumericRead))
             {
-                errors.Add(location, $"'{field}': stała '{text}' jest niedozwolona w tej pozycji");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_ConstantNotAllowed, field, text));
                 return null;
             }
 
             if (!TryParseNumber(text, out var number))
             {
-                errors.Add(location, $"'{field}': '{text}' nie jest ani adresem operandu, ani liczbą");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_NotAddressOrNumber, field, text));
                 return null;
             }
 
@@ -669,19 +670,19 @@ public sealed class SubroutineDefinition
         {
             if (!OperandAddress.TryParse(text, out var address, out var error))
             {
-                errors.Add(location, $"'{field}': {error}");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_FieldError, field, error));
                 return null;
             }
 
             if (!VlxOperandTypes.TryGetCode(address.Type, out var code))
             {
-                errors.Add(location, $"'{field}': nieobsługiwany typ '{address.Type}' (dozwolone: {string.Join(", ", VlxOperandTypes.KnownTypes)})");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_FieldUnsupportedType, field, address.Type, string.Join(", ", VlxOperandTypes.KnownTypes)));
                 return null;
             }
 
             if (address.Index >= OperandsCsvFormat.AddressCount)
             {
-                errors.Add(location, $"'{field}': {address} poza zakresem 0..{OperandsCsvFormat.AddressCount - 1}");
+                errors.Add(location, Msg.Format(CoreText.Subroutines_FieldRange, field, address, OperandsCsvFormat.AddressCount - 1));
                 return null;
             }
 

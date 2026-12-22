@@ -4,14 +4,14 @@ using System.Text;
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
 /// <summary>
-/// Metryki czcionki projektu odczytane z <c>tblFonts.FontHeader</c>: wysokość komórki i szerokość każdego znaku CP1250.
-/// Czysta klasa bez dostępu do bazy.
+/// Project font metrics read from <c>tblFonts.FontHeader</c>: cell height and the width of every CP1250 character.
+/// A pure class without database access.
 /// </summary>
 /// <remarks>
-/// [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-/// Układ <c>FontHeader</c>: 8 bajtów nagłówka (int16 little-endian na offsecie 2 = wysokość komórki), po nich 256 wpisów
-/// po 8 bajtów {int16 wysokość, int16 szerokość, int32 offset danych}. Szerokość znaku o kodzie CP1250 <c>ch</c> to int16 na offsecie
-/// <c>8 + 8 * ch + 2</c>, a szerokość tekstu to suma szerokości jego bajtów CP1250.
+/// [ALGORITHM AND MATH]
+/// <c>FontHeader</c> layout: an 8-byte header (int16 little-endian at offset 2 = cell height), followed by 256 entries
+/// of 8 bytes {int16 height, int16 width, int32 data offset}. The width of the character with CP1250 code <c>ch</c> is the int16 at offset
+/// <c>8 + 8 * ch + 2</c>, and the text width is the sum of the widths of its CP1250 bytes.
 /// </remarks>
 public sealed class HmiFontMetrics
 {
@@ -21,7 +21,7 @@ public sealed class HmiFontMetrics
     private const int EntryLength = 8;
     private const int WidthOffsetInEntry = 2;
 
-    /// <summary>Najmniejsza długość poprawnego <c>FontHeader</c> (nagłówek i 256 wpisów).</summary>
+    /// <summary>Smallest length of a valid <c>FontHeader</c> (header and 256 entries).</summary>
     public const int MinimumLength = HeaderLength + (CharCount * EntryLength);
 
     private static readonly Encoding Windows1250 = CreateEncoding();
@@ -34,15 +34,15 @@ public sealed class HmiFontMetrics
         _widths = widths;
     }
 
-    /// <summary>Wysokość komórki znaku w pikselach.</summary>
+    /// <summary>Character cell height in pixels.</summary>
     public int Height { get; }
 
-    /// <summary>Szerokość znaku o danym kodzie CP1250 (0..255).</summary>
+    /// <summary>Width of the character with the given CP1250 code (0..255).</summary>
     public int WidthOf(byte code) => _widths[code];
 
     /// <summary>
-    /// Odczytuje metryki z bajtów <c>FontHeader</c>. Zwraca null, gdy dane są krótsze niż <see cref="MinimumLength"/>
-    /// (uszkodzony lub nieobsługiwany wpis czcionki).
+    /// Reads metrics from <c>FontHeader</c> bytes. Returns null when the data is shorter than <see cref="MinimumLength"/>
+    /// (corrupt or unsupported font entry).
     /// </summary>
     public static HmiFontMetrics? Parse(byte[] fontHeader)
     {
@@ -63,8 +63,43 @@ public sealed class HmiFontMetrics
         return new HmiFontMetrics(Math.Max(0, (int)height), widths);
     }
 
+    private const int LegacyHeightOffset = 0;
+    private const int LegacyFirstCode = 32;
+    private const int LegacyEntryLength = 5;
+    private const int LegacyWidthOffsetInEntry = 4;
+
+    /// <summary>Smallest length of a valid legacy <c>FontBitmaps</c> (height byte and 224 entries).</summary>
+    public const int LegacyMinimumLength = 1 + ((CharCount - LegacyFirstCode) * LegacyEntryLength);
+
     /// <summary>
-    /// Szerokość tekstu w pikselach (suma szerokości bajtów CP1250). Znak spoza CP1250 koduje domyślny zastępnik kodowania (zwykle '?').
+    /// Reads metrics of a legacy font from <c>Fonts.FontBitmaps</c>. Returns null when the data is shorter than
+    /// <see cref="LegacyMinimumLength"/>.
+    /// </summary>
+    /// <remarks>
+    /// [ALGORITHM AND MATH]
+    /// Byte 0 is the cell height, followed by 224 entries of 5 bytes {uint16 LE offset, uint16 LE size, uint8 width}
+    /// for the CP1250 codes 32..255. Codes below 32 have width 0.
+    /// </remarks>
+    public static HmiFontMetrics? ParseLegacy(byte[] fontBitmaps)
+    {
+        ArgumentNullException.ThrowIfNull(fontBitmaps);
+        if (fontBitmaps.Length < LegacyMinimumLength)
+        {
+            return null;
+        }
+
+        var widths = new int[CharCount];
+        for (var code = LegacyFirstCode; code < CharCount; code++)
+        {
+            var offset = 1 + (LegacyEntryLength * (code - LegacyFirstCode)) + LegacyWidthOffsetInEntry;
+            widths[code] = fontBitmaps[offset];
+        }
+
+        return new HmiFontMetrics(fontBitmaps[LegacyHeightOffset], widths);
+    }
+
+    /// <summary>
+    /// Text width in pixels (sum of the widths of the CP1250 bytes). A character outside CP1250 is encoded by the default replacement of the encoding (usually '?').
     /// </summary>
     public int Measure(string text)
     {
@@ -79,8 +114,8 @@ public sealed class HmiFontMetrics
         return total;
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Rejestracja dostawcy stron kodowych jest idempotentna; bez niej Encoding.GetEncoding(1250) rzuca wyjątek na .NET Core.
+    // [WARNINGS AND CONSEQUENCES]
+    // Registering the code pages provider is idempotent; without it Encoding.GetEncoding(1250) throws on .NET Core.
     private static Encoding CreateEncoding()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);

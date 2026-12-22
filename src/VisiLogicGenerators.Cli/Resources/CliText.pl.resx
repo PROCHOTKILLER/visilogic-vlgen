@@ -1,0 +1,654 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Error_OptionRequiresValue" xml:space="preserve">
+    <value>Opcja '{0}' wymaga wartości.</value>
+  </data>
+  <data name="Error_OptionMissing" xml:space="preserve">
+    <value>Brak wymaganej opcji {0}.</value>
+  </data>
+  <data name="Error_OptionNonNegativeInt" xml:space="preserve">
+    <value>Opcja {0} wymaga nieujemnej liczby całkowitej, podano '{1}'.</value>
+  </data>
+  <data name="Error_TemplateMissing" xml:space="preserve">
+    <value>Brak szablonu: {0}</value>
+  </data>
+  <data name="Error_ProviderHint" xml:space="preserve">
+    <value>Podpowiedź: użyj vlgen x86 (vlgen-x86-portable\vlgen.exe); Jet 4.0 istnieje tylko w procesie 32-bit.</value>
+  </data>
+  <data name="Error_UseHelp" xml:space="preserve">
+    <value>{0} Użyj: vlgen --help</value>
+  </data>
+  <data name="Error_Prefix" xml:space="preserve">
+    <value>Błąd: {0}</value>
+  </data>
+  <data name="Error_NoCommand" xml:space="preserve">
+    <value>Brak polecenia.</value>
+  </data>
+  <data name="Error_UnknownCommand" xml:space="preserve">
+    <value>Nieznane polecenie: '{0}'.</value>
+  </data>
+  <data name="Error_X86Only" xml:space="preserve">
+    <value>vlgen działa tylko jako proces x86 (Jet 4.0); użyj vlgen-x86-portable\vlgen.exe.</value>
+  </data>
+  <data name="Error_DryRunScope" xml:space="preserve">
+    <value>Opcja --dry-run dotyczy tylko poleceń generujących: operands, subroutine, datatable, display, project.</value>
+  </data>
+  <data name="Error_LangMissingValue" xml:space="preserve">
+    <value>Opcja --lang wymaga wartości (en, de lub pl).</value>
+  </data>
+  <data name="Error_LangUnsupported" xml:space="preserve">
+    <value>Nieobsługiwany język '{0}' (obsługiwane: {1}).</value>
+  </data>
+  <data name="Help_Usage" xml:space="preserve">
+    <value><![CDATA[vlgen — generatory elementów VisiLogic
+
+Polecenia:
+  operands   --output <plik.csv> [--input <def.json>] [--scan <plik.vlx|katalog>] [--auto-name] [--template <szablon.csv>]
+             Arkusz operandów (CP1250, 8192 adresy); opisy z JSON, uzupełnienie ze skanu .vlx
+  subroutine --input <def.json> --output <plik.vlx> [--template <szablon.vlx>]
+             Podprogram LAD (.vlx); szczebel może zawierać grupy OR (element 'parallel' z 'branches') i wiele wyjść równoległych ('outputs')
+  datatable  --input <def.json|dane.csv> --output <plik.xml> [--name <nazwa>] [--rows <n>] [--part-of-project] [--read-only]
+             XML Data Tables do importu w VisiLogic (same definicje); opcje --name/--rows/--part-of-project/--read-only dotyczą wejścia CSV
+  display    --input <def.json> --output <plik.vld> [--templates <katalog>]
+             Ekrany HMI (.vld)
+  project    [--manifest <m.json>] (--base <projekt.vlp> | --template <pusty.vlp> | --new <model>) --output <nowy.vlp> [--sign auto|com|none] [--templates <katalog>] [--force]
+             Dopisanie operandów, podprogramów, szczebli, ekranów HMI, trendów i Data Tables oraz edycja drabinki (sekcja ladder, w tym add-parallel: gałąź równoległa OR) w projekcie .vlp (kopia, źródło bez zmian)
+             --new <model>: projekt od zera z paczki modelu (Id, Cpu lub Io; patrz model list); --manifest opcjonalny tylko z --new
+  model      import --file <pusty.vlp|.udb> [--output <katalog>] [--id <Id>] [--force]
+             Import paczki modelu z pustego projektu (schemat i dane startowe) z samosprawdzeniem; domyślnie do templates\models
+  model      list
+             Paczki modeli dostępne dla project --new
+  hardware   list [--type all|unit|io|module|other] [--compatible-with <model>] [--catalog <katalog>]
+             Katalog sprzętu VisiLogic (templates\hwcfg): jednostki, konfiguracje I/O i moduły rozszerzeń (tylko odczyt)
+  hardware   show <model> [--catalog <katalog>]
+             Szczegóły elementu: porty, I/O powiązane z pamięcią (operandy, opcje) i zgodne elementy
+  verify     <vlx|datatable|display|operands|project> --file <plik> [--max-jumps <n>] [--screen <SZERxWYS>]
+             Walidacja wygenerowanych plików (kod wyjścia 3 przy błędach)
+  inspect    --file <plik.vlp|.vlx|.vld|.udb> [--section hardware,subroutines,operands,displays,trends,tables,ladder] [--subroutine <nazwa>] [--display <id|nazwa>[,...]]
+             Odczyt struktury projektu (tylko odczyt); ladder = szczeble, stripId i odcisk (poza 'all'); --display = szczegóły elementów ekranów
+  xref       --file <plik.vlp|.vlx|.vld|.udb> --operand "<typ> <adres>[-<adres>]" [--operand ...]
+             Użycia operandu w drabince (odczyt/zapis), HMI i trendach oraz przypisanie sprzętowe (tylko odczyt)
+  diff       --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware]
+             Różnice między dwoma projektami: operandy, drabinka (stripId, odcisk, linie), elementy ekranów, sprzęt (tylko odczyt)
+  capabilities
+             Możliwości narzędzia i stan środowiska (architektura, provider, szablony)
+  schema     <operands|subroutine|datatable|display|project>
+             JSON Schema pliku wejściowego generatora
+
+Opcje globalne (w dowolnym miejscu wiersza poleceń):
+  --json     wynik jako jedna koperta JSON na stdout (dla agentów AI i skryptów)
+  --dry-run  walidacja bez zapisu plików wynikowych (operands, subroutine, datatable, display, project)
+  --lang <en|de|pl>
+             język komunikatów i pomocy; domyślnie: VLGEN_LANG, potem język systemu, potem angielski
+
+Kody wyjścia: 0 = sukces, 1 = błędne użycie, 2 = nieużywany, 3 = błąd wykonania lub weryfikacji.
+Szablony: katalog templates\ obok vlgen.exe.
+
+Hasło baz VisiLogic: domyślne hasło VisiLogic; nadpisanie w appsettings.Local.json lub zmiennej VisiLogicDatabase__Password.
+Provider baz: Microsoft.Jet.OLEDB.4.0 (tylko proces x86).]]></value>
+  </data>
+  <data name="Schema_NameRequired" xml:space="preserve">
+    <value>Podaj nazwę schematu: {0}.</value>
+  </data>
+  <data name="Schema_Unknown" xml:space="preserve">
+    <value>Nieznany schemat '{0}' (dozwolone: {1}).</value>
+  </data>
+  <data name="Verify_KindRequired" xml:space="preserve">
+    <value>Podaj rodzaj pliku: vlx, datatable, display, operands lub project.</value>
+  </data>
+  <data name="Verify_KindUnknown" xml:space="preserve">
+    <value>Nieznany rodzaj pliku '{0}' (vlx, datatable, display, operands, project).</value>
+  </data>
+  <data name="Verify_ResolutionUnknown" xml:space="preserve">
+    <value>Nieznana rozdzielczość '{0}' ({1}).</value>
+  </data>
+  <data name="Operands_Applied" xml:space="preserve">
+    <value>Zastosowano opisów z {0}: {1}.</value>
+  </data>
+  <data name="Operands_Scan" xml:space="preserve">
+    <value>Skan .vlx: plików {0}, zaimportowano opisów {1}, nazw automatycznych {2}.</value>
+  </data>
+  <data name="Operands_AutoNameNeedsScan" xml:space="preserve">
+    <value>Opcja --auto-name wymaga --scan.</value>
+  </data>
+  <data name="Operands_DryRun" xml:space="preserve">
+    <value>Dry-run: nie zapisano {0} adresów: {1}</value>
+  </data>
+  <data name="Operands_Saved" xml:space="preserve">
+    <value>Zapisano {0} adresów: {1}</value>
+  </data>
+  <data name="Subroutine_DryRun" xml:space="preserve">
+    <value>Dry-run: podprogram '{0}': rungów {1}, elementów {2}, operandów {3}; nie zapisano: {4}</value>
+  </data>
+  <data name="Subroutine_Saved" xml:space="preserve">
+    <value>Zapisano podprogram '{0}': rungów {1}, elementów {2}, operandów {3}: {4}</value>
+  </data>
+  <data name="DataTable_InputExtension" xml:space="preserve">
+    <value>Wejście musi mieć rozszerzenie .json lub .csv.</value>
+  </data>
+  <data name="DataTable_DryRun" xml:space="preserve">
+    <value>Dry-run: tabel: {0} ({1}); nie zapisano: {2}</value>
+  </data>
+  <data name="DataTable_Saved" xml:space="preserve">
+    <value>Zapisano tabel: {0} ({1}): {2}</value>
+  </data>
+  <data name="DataTable_XmlNoData" xml:space="preserve">
+    <value>XML przenosi tylko definicje tabel; dane komórek z definicji nie są przenoszone (polecenie project zapisuje je w .vlp).</value>
+  </data>
+  <data name="DataTable_XmlNonAscii" xml:space="preserve">
+    <value>VisiLogic importuje znaki spoza ASCII w nazwach tabel i kolumn jako '?'.</value>
+  </data>
+  <data name="Display_TrendIgnored" xml:space="preserve">
+    <value>Pole 'trend' jest ignorowane przez polecenie display ({0}); trendy obsługuje polecenie project.</value>
+  </data>
+  <data name="Display_TemplateMissing" xml:space="preserve">
+    <value>Brak szablonu ekranów HMI: {0}</value>
+  </data>
+  <data name="Display_DryRun" xml:space="preserve">
+    <value>Dry-run: ekranów: {0}, elementów: {1}, skoków: {2}; nie zapisano: {3}</value>
+  </data>
+  <data name="Display_Saved" xml:space="preserve">
+    <value>Zapisano ekranów: {0}, elementów: {1}, skoków: {2}: {3}</value>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>tak</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>nie</value>
+  </data>
+  <data name="Model_SubcommandRequired" xml:space="preserve">
+    <value>Podaj podpolecenie: import albo list.</value>
+  </data>
+  <data name="Model_SubcommandUnknown" xml:space="preserve">
+    <value>Nieznane podpolecenie 'model {0}' (dozwolone: import, list).</value>
+  </data>
+  <data name="Model_PackExists" xml:space="preserve">
+    <value>Paczka modelu już istnieje: {0}. Użyj --force, aby ją zastąpić.</value>
+  </data>
+  <data name="Model_ManifestUnsupported" xml:space="preserve">
+    <value>Schemat modelu nie spełnia wymagań zapisu manifestu; brakuje: {0}.</value>
+  </data>
+  <data name="Model_SelfCheckRejected" xml:space="preserve">
+    <value>Samosprawdzenie wykryło różnice ({0}); paczkę odrzucono: {1}</value>
+  </data>
+  <data name="Model_Saved" xml:space="preserve">
+    <value>Zapisano paczkę modelu '{0}' ({1} B): {2}</value>
+  </data>
+  <data name="Model_ListNoPositional" xml:space="preserve">
+    <value>Polecenie 'model list' nie przyjmuje argumentów pozycyjnych.</value>
+  </data>
+  <data name="Model_ListEmpty" xml:space="preserve">
+    <value><![CDATA[Brak paczek modeli w {0}. Zaimportuj pusty projekt: vlgen model import --file <pusty.vlp>.]]></value>
+  </data>
+  <data name="Model_ListHeader" xml:space="preserve">
+    <value>Paczki modeli w {0}: {1}</value>
+  </data>
+  <data name="Model_ListRow" xml:space="preserve">
+    <value>{0}  cpu={1}  io={2}  ekran {3}  wersja bazy={4}  manifest={5}</value>
+  </data>
+  <data name="Xref_OperandNeedsValue" xml:space="preserve">
+    <value>Opcja --operand wymaga wartości, np. --operand "MB 257" albo --operand "MI 10-14".</value>
+  </data>
+  <data name="Xref_OperandMissing" xml:space="preserve">
+    <value>Brak wymaganej opcji --operand (np. --operand "MB 257" albo --operand "MI 10-14"; można podać wiele).</value>
+  </data>
+  <data name="Xref_OperandError" xml:space="preserve">
+    <value>Opcja --operand: {0}.</value>
+  </data>
+  <data name="Xref_File" xml:space="preserve">
+    <value>Plik: {0} (rodzaj: {1})</value>
+  </data>
+  <data name="Xref_Query" xml:space="preserve">
+    <value>Zapytanie {0}: odczyty {1}, zapisy {2}, HMI {3}, adresów w wyniku {4}</value>
+  </data>
+  <data name="Xref_Item" xml:space="preserve">
+    <value>  {0}: odczyty {1}, zapisy {2}, HMI {3}</value>
+  </data>
+  <data name="Xref_PowerUp" xml:space="preserve">
+    <value> power-up {0}</value>
+  </data>
+  <data name="Xref_HardwareIo" xml:space="preserve">
+    <value> [sprzęt I/O]</value>
+  </data>
+  <data name="Xref_LadderUse" xml:space="preserve">
+    <value>    {0} szczebel {1} ({2},{3}) {4} {5} {6}{7}</value>
+  </data>
+  <data name="Xref_Inferred" xml:space="preserve">
+    <value> (wywnioskowano)</value>
+  </data>
+  <data name="Xref_Screen" xml:space="preserve">
+    <value>ekran {0}</value>
+  </data>
+  <data name="Hardware_SubcommandRequired" xml:space="preserve">
+    <value>Podaj podpolecenie: list albo show.</value>
+  </data>
+  <data name="Hardware_SubcommandUnknown" xml:space="preserve">
+    <value>Nieznane podpolecenie 'hardware {0}' (dozwolone: list, show).</value>
+  </data>
+  <data name="Hardware_ListNoPositional" xml:space="preserve">
+    <value>Polecenie 'hardware list' nie przyjmuje argumentów pozycyjnych.</value>
+  </data>
+  <data name="Hardware_TypeInvalid" xml:space="preserve">
+    <value>Nieprawidłowa wartość --type '{0}' (dozwolone: {1}).</value>
+  </data>
+  <data name="Hardware_ModelNotFound" xml:space="preserve">
+    <value>Nie znaleziono modelu '{0}' w katalogu sprzętu {1}.</value>
+  </data>
+  <data name="Hardware_ListHeader" xml:space="preserve">
+    <value>Elementy sprzętowe w {0}: {1} (typ: {2})</value>
+  </data>
+  <data name="Hardware_ListRow" xml:space="preserve">
+    <value>{0}  {1}  rodzina={2}  DI={3}  DO={4}  MLIO={5}  {6}</value>
+  </data>
+  <data name="Hardware_ShowOnlyOne" xml:space="preserve">
+    <value>Polecenie 'hardware show' przyjmuje jeden model (pozycyjnie albo --model).</value>
+  </data>
+  <data name="Hardware_ShowModelRequired" xml:space="preserve">
+    <value><![CDATA[Podaj model: hardware show <model>.]]></value>
+  </data>
+  <data name="Hardware_ShowHead" xml:space="preserve">
+    <value>{0} ({1})  {2}  GeneralType={3}  plik={4}</value>
+  </data>
+  <data name="Hardware_ShowPanel" xml:space="preserve">
+    <value>Rodzina panelu={0}  port rozszerzeń={1}  adapter wewnętrzny={2}  DI={3} ({4})  DO={5} ({6})</value>
+  </data>
+  <data name="Hardware_ShowDescription" xml:space="preserve">
+    <value>Opis: {0}</value>
+  </data>
+  <data name="Hardware_ShowMlio" xml:space="preserve">
+    <value>Memory Linked IO: {0} (deklarowane {1})</value>
+  </data>
+  <data name="Hardware_ShowMlioRow" xml:space="preserve">
+    <value>  [{0}] {1} (typ {2})  numer w typie={3}  opcje={4}  operandy={5}/{6}  dest={7}</value>
+  </data>
+  <data name="Hardware_ShowCompatibleNone" xml:space="preserve">
+    <value>Zgodne elementy: brak (heurystyka po PanelFamily i ExpansionsPort)</value>
+  </data>
+  <data name="Hardware_ShowCompatible" xml:space="preserve">
+    <value>Zgodne elementy ({0}): {1}</value>
+  </data>
+  <data name="Inspect_SubroutineNeedsLadder" xml:space="preserve">
+    <value>Opcja --subroutine wymaga --section ladder.</value>
+  </data>
+  <data name="Inspect_DisplayNeedsDisplays" xml:space="preserve">
+    <value>Opcja --display wymaga --section displays.</value>
+  </data>
+  <data name="Inspect_DisplayNeedsOne" xml:space="preserve">
+    <value>Opcja --display wymaga co najmniej jednego ekranu (Id albo nazwa, rozdzielone przecinkami).</value>
+  </data>
+  <data name="Inspect_File" xml:space="preserve">
+    <value>Plik: {0} (rodzaj: {1}{2})</value>
+  </data>
+  <data name="Inspect_FileEntry" xml:space="preserve">
+    <value>, wpis: {0}</value>
+  </data>
+  <data name="Inspect_Controller" xml:space="preserve">
+    <value>Sterownik: {0}; przypisań I/O: {1}</value>
+  </data>
+  <data name="Inspect_Unknown" xml:space="preserve">
+    <value>nieznany</value>
+  </data>
+  <data name="Inspect_Subroutines" xml:space="preserve">
+    <value>Podprogramy: {0}</value>
+  </data>
+  <data name="Inspect_SubroutineRow" xml:space="preserve">
+    <value>  {0} {1} (rungi {2})</value>
+  </data>
+  <data name="Inspect_Operands" xml:space="preserve">
+    <value>Operandy:</value>
+  </data>
+  <data name="Inspect_OperandRow" xml:space="preserve">
+    <value>  {0}: {1} adresów ({2})</value>
+  </data>
+  <data name="Inspect_Displays" xml:space="preserve">
+    <value>Ekrany: {0}</value>
+  </data>
+  <data name="Inspect_DisplayRow" xml:space="preserve">
+    <value>  {0} {1} (elementy {2})</value>
+  </data>
+  <data name="Inspect_Trends" xml:space="preserve">
+    <value>Trendy: {0}</value>
+  </data>
+  <data name="Inspect_TrendRow" xml:space="preserve">
+    <value>  {0} {1} (próbkowanie {2}, punkty {3}, krzywe {4})</value>
+  </data>
+  <data name="Inspect_Tables" xml:space="preserve">
+    <value>Tabele: {0}</value>
+  </data>
+  <data name="Inspect_DataTables" xml:space="preserve">
+    <value>Data Tables: {0}</value>
+  </data>
+  <data name="Inspect_DataTableRow" xml:space="preserve">
+    <value>  {0} {1} (wiersze {2}): {3}</value>
+  </data>
+  <data name="Inspect_Module" xml:space="preserve">
+    <value>  Moduł: {0} (szyna {1}, pozycja {2})</value>
+  </data>
+  <data name="Inspect_ElementLine" xml:space="preserve">
+    <value>  Element: {0} (typ {1})</value>
+  </data>
+  <data name="Inspect_PnpIn" xml:space="preserve">
+    <value>PNP we {0}</value>
+  </data>
+  <data name="Inspect_PnpOut" xml:space="preserve">
+    <value>PNP wy {0}</value>
+  </data>
+  <data name="Inspect_MemoryLinkedType" xml:space="preserve">
+    <value>typ{0}</value>
+  </data>
+  <data name="Inspect_Filter" xml:space="preserve">
+    <value> filtr {0}</value>
+  </data>
+  <data name="Inspect_DisplayElementHead" xml:space="preserve">
+    <value>    Element {0} {1}</value>
+  </data>
+  <data name="Inspect_LadderHead" xml:space="preserve">
+    <value>Drabinka {0} (FuncID {1}, typ {2}), szczebli: {3}</value>
+  </data>
+  <data name="Inspect_RungHead" xml:space="preserve">
+    <value>  Szczebel {0}</value>
+  </data>
+  <data name="Inspect_Fingerprint" xml:space="preserve">
+    <value> odcisk {0}</value>
+  </data>
+  <data name="Inspect_RungLabel" xml:space="preserve">
+    <value> etykieta '{0}'</value>
+  </data>
+  <data name="Diff_Base" xml:space="preserve">
+    <value>Baza: {0}</value>
+  </data>
+  <data name="Diff_File" xml:space="preserve">
+    <value>Plik: {0}</value>
+  </data>
+  <data name="Diff_More" xml:space="preserve">
+    <value>  ... i {0} kolejnych (pełna lista w JSON)</value>
+  </data>
+  <data name="Diff_OperandsSummary" xml:space="preserve">
+    <value>Operandy: dodane {0}, usunięte {1}, zmienione {2}</value>
+  </data>
+  <data name="Diff_LadderSummary" xml:space="preserve">
+    <value>Drabinka: dodane podprogramy {0}, usunięte podprogramy {1}, podprogramy ze zmianami {2}, szczeble przeniesione między podprogramami {3}</value>
+  </data>
+  <data name="Diff_SubroutineAdded" xml:space="preserve">
+    <value>  + podprogram {0} (szczebli {1})</value>
+  </data>
+  <data name="Diff_SubroutineRemoved" xml:space="preserve">
+    <value>  - podprogram {0} (szczebli {1})</value>
+  </data>
+  <data name="Diff_RungTransferred" xml:space="preserve">
+    <value>  > szczebel stripId {0}: {1} ({2}) -> {3} ({4}){5}</value>
+  </data>
+  <data name="Diff_ContentChanged" xml:space="preserve">
+    <value>, treść zmieniona</value>
+  </data>
+  <data name="Diff_SubroutineSummary" xml:space="preserve">
+    <value>  {0}: dodane {1}, usunięte {2}, zmienione {3}, komentarze {4}, przesunięte {5}</value>
+  </data>
+  <data name="Diff_RungAdded" xml:space="preserve">
+    <value>    + szczebel {0} stripId {1}</value>
+  </data>
+  <data name="Diff_RungRemoved" xml:space="preserve">
+    <value>    - szczebel {0} stripId {1}</value>
+  </data>
+  <data name="Diff_RungChanged" xml:space="preserve">
+    <value>    ~ szczebel {0}->{1} stripId {2} (linie +{3} -{4})</value>
+  </data>
+  <data name="Diff_DisplaysSummary" xml:space="preserve">
+    <value>Ekrany: dodane {0}, usunięte {1}, zmieniona nazwa {2}; elementy: dodane {3}, usunięte {4}, zmienione {5}</value>
+  </data>
+  <data name="Diff_ScreenAdded" xml:space="preserve">
+    <value>  + ekran {0} {1}</value>
+  </data>
+  <data name="Diff_ScreenRemoved" xml:space="preserve">
+    <value>  - ekran {0} {1}</value>
+  </data>
+  <data name="Diff_ScreenRenamed" xml:space="preserve">
+    <value>  ~ ekran {0}: '{1}' -> '{2}'</value>
+  </data>
+  <data name="Diff_ScreenElementAdded" xml:space="preserve">
+    <value>  + element {0} ekran {1} {2}</value>
+  </data>
+  <data name="Diff_ScreenElementRemoved" xml:space="preserve">
+    <value>  - element {0} ekran {1} {2}</value>
+  </data>
+  <data name="Diff_ScreenElementChanged" xml:space="preserve">
+    <value>  ~ element {0} ekran {1}: </value>
+  </data>
+  <data name="Diff_HardwareSummary" xml:space="preserve">
+    <value>Sprzęt: elementy dodane {0}, usunięte {1}, zmienione {2}; przypisania dodane {3}, usunięte {4}, zmienione {5}</value>
+  </data>
+  <data name="Diff_ControllerModel" xml:space="preserve">
+    <value>  ~ model sterownika: {0} -> {1}</value>
+  </data>
+  <data name="Diff_HwElementAdded" xml:space="preserve">
+    <value>  + element {0} {1}</value>
+  </data>
+  <data name="Diff_HwElementRemoved" xml:space="preserve">
+    <value>  - element {0} {1}</value>
+  </data>
+  <data name="Diff_HwElementChanged" xml:space="preserve">
+    <value>  ~ element {0}: </value>
+  </data>
+  <data name="Diff_AssignmentAdded" xml:space="preserve">
+    <value>  + przypisanie {0} {1} {2}</value>
+  </data>
+  <data name="Diff_AssignmentRemoved" xml:space="preserve">
+    <value>  - przypisanie {0} {1} {2}</value>
+  </data>
+  <data name="Diff_AssignmentChanged" xml:space="preserve">
+    <value>  ~ przypisanie {0}: </value>
+  </data>
+  <data name="Capabilities_ProviderCheckFailed" xml:space="preserve">
+    <value>Nie udało się sprawdzić providera {0}: {1}</value>
+  </data>
+  <data name="Capabilities_ModelsDirUnreadable" xml:space="preserve">
+    <value>Nie udało się odczytać katalogu modeli {0}: {1}</value>
+  </data>
+  <data name="Capabilities_DatabaseAvailableNote" xml:space="preserve">
+    <value>Zapis i odczyt baz VisiLogic dostępny (proces x86, Jet 4.0).</value>
+  </data>
+  <data name="Capabilities_DatabaseUnavailableNote" xml:space="preserve">
+    <value>Zapis i odczyt baz VisiLogic niedostępny: proces x64; użyj vlgen-x86-portable\vlgen.exe (Jet 4.0 istnieje tylko w procesie 32-bit).</value>
+  </data>
+  <data name="Capabilities_ExitCode0" xml:space="preserve">
+    <value>Sukces.</value>
+  </data>
+  <data name="Capabilities_ExitCode1" xml:space="preserve">
+    <value>Błędne użycie polecenia lub opcji.</value>
+  </data>
+  <data name="Capabilities_ExitCode3" xml:space="preserve">
+    <value>Błąd wykonania, nieprawidłowe dane wejściowe albo weryfikacja zakończona błędami.</value>
+  </data>
+  <data name="Capabilities_ComSigningNote" xml:space="preserve">
+    <value>Podpis projektu (ProjectTable 58) po dodaniu podprogramu wymaga procesu x86 i biblioteki UnUtGlb1 z VisiLogic; bez niej project eksportuje nowe podprogramy do plików .vlx.</value>
+  </data>
+  <data name="Capabilities_TextArchitecture" xml:space="preserve">
+    <value>Architektura procesu: {0}</value>
+  </data>
+  <data name="Capabilities_TextProvider" xml:space="preserve">
+    <value>Provider baz: {0} ({1})</value>
+  </data>
+  <data name="Capabilities_ProviderInstalled" xml:space="preserve">
+    <value>zainstalowany</value>
+  </data>
+  <data name="Capabilities_ProviderNotInstalled" xml:space="preserve">
+    <value>niezainstalowany</value>
+  </data>
+  <data name="Capabilities_TextX64Unavailable" xml:space="preserve">
+    <value>Zapis i odczyt baz VisiLogic niedostępny w procesie x64; użyj vlgen-x86-portable\vlgen.exe.</value>
+  </data>
+  <data name="Capabilities_TextTemplatesOk" xml:space="preserve">
+    <value>Szablony: komplet wymaganych w {0}</value>
+  </data>
+  <data name="Capabilities_TextTemplatesMissing" xml:space="preserve">
+    <value>Brakujące wymagane szablony w {0}: {1}</value>
+  </data>
+  <data name="Capabilities_TextCommands" xml:space="preserve">
+    <value>Polecenia: {0}; wersja schematu wyniku: {1}</value>
+  </data>
+  <data name="Capabilities_Usage_Operands" xml:space="preserve">
+    <value><![CDATA[operands --output <plik.csv> [--input <def.json>] [--scan <plik.vlx|katalog>] [--auto-name] [--template <szablon.csv>]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Operands" xml:space="preserve">
+    <value>Arkusz operandów (CP1250, 8192 adresy); opisy z JSON, uzupełnienie ze skanu .vlx.</value>
+  </data>
+  <data name="Capabilities_Usage_Subroutine" xml:space="preserve">
+    <value><![CDATA[subroutine --input <def.json> --output <plik.vlx> [--template <szablon.vlx>]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Subroutine" xml:space="preserve">
+    <value>Podprogram LAD (.vlx); szczebel może zawierać grupy OR (element 'parallel' z 'branches', gałęzie z samych 'contact'/'compare') i wiele wyjść równoległych ('outputs').</value>
+  </data>
+  <data name="Capabilities_Usage_Datatable" xml:space="preserve">
+    <value><![CDATA[datatable --input <def.json|dane.csv> --output <plik.xml> [--name <nazwa>] [--rows <n>] [--part-of-project] [--read-only]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Datatable" xml:space="preserve">
+    <value>XML Data Tables (PLC_DB) do importu w VisiLogic: same definicje, bez danych komórek; kolumny Float, Timer, UInt16 i kolumny-tablice są odrzucane. Opcje --name, --rows, --part-of-project i --read-only dotyczą wejścia CSV.</value>
+  </data>
+  <data name="Capabilities_Usage_Display" xml:space="preserve">
+    <value><![CDATA[display --input <def.json> --output <plik.vld> [--templates <katalog>]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Display" xml:space="preserve">
+    <value>Ekrany HMI (.vld).</value>
+  </data>
+  <data name="Capabilities_Usage_Project" xml:space="preserve">
+    <value><![CDATA[project [--manifest <m.json>] (--base <projekt.vlp> | --template <pusty.vlp> | --new <model> [--io <model konfiguracji I/O>]) --output <nowy.vlp> [--sign auto|com|none] [--templates <katalog>] [--force]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Project" xml:space="preserve">
+    <value><![CDATA[Dopisanie operandów, podprogramów, szczebli, ekranów HMI, trendów i Data Tables oraz edycja istniejącej drabinki (sekcja ladder: usuwanie, przenoszenie, wstawianie, zastępowanie szczebli, zmiana pojedynczych elementów, add-parallel: gałąź równoległa OR do styków) oraz sprzęt (sekcja hardware: konfiguracja I/O, moduły rozszerzeń EX-A2X i przypisania Memory Linked IO według katalogu templates\hwcfg) w kopii projektu .vlp; po zapisie weryfikacja PRJ1xx. Opcja --new <model> tworzy projekt od zera z paczki modelu (Id, Cpu lub Io z sekcji models); --manifest jest wtedy opcjonalny (bez niego powstaje sam pusty projekt), a niepełny schemat modelu daje błąd PRJ036; Opcja --io <model> (tylko z --new) ustawia konfigurację I/O (GeneralType 2) jak hardware.ioConfiguration w manifeście: bez --manifest powstaje manifest z samą sekcją hardware, z manifestem sekcja jest uzupełniana, a inna wartość niż w manifeście to błąd użycia. --dry-run z --new bez manifestu i bez --io nie buduje bazy; z manifestem lub --io buduje bazę w katalogu roboczym i wykonuje plan oraz kontrole sprzętu bez zapisu pliku wynikowego. Data Tables są zapisywane razem z danymi komórek bezpośrednio w .vlp; istniejące tabele zostają. Podsumowanie wyniku po zapisie (summary.warnings i summary.errors) liczy wszystkie ustalenia planu i weryfikacji, a summary.verifyWarnings tylko ostrzeżenia weryfikacji.]]></value>
+  </data>
+  <data name="Capabilities_Usage_ModelImport" xml:space="preserve">
+    <value><![CDATA[model import --file <pusty.vlp|.udb> [--output <katalog>] [--id <Id>] [--force]]]></value>
+  </data>
+  <data name="Capabilities_Desc_ModelImport" xml:space="preserve">
+    <value><![CDATA[Import paczki modelu (schemat Jet i dane startowe) z pustego projektu VisiLogic do <templates>\models; po zapisie samosprawdzenie (budowa bazy z paczki, ponowny import i porównanie; różnice MOD010, kod wyjścia 3).]]></value>
+  </data>
+  <data name="Capabilities_Desc_ModelList" xml:space="preserve">
+    <value>Lista paczek modeli dostępnych dla project --new (Id, Cpu, Io, wersja bazy, obsługa manifestu).</value>
+  </data>
+  <data name="Capabilities_Usage_HardwareList" xml:space="preserve">
+    <value><![CDATA[hardware list [--type all|unit|io|module|other] [--compatible-with <model>] [--catalog <katalog>]]]></value>
+  </data>
+  <data name="Capabilities_Desc_HardwareList" xml:space="preserve">
+    <value>Lista elementów sprzętowych VisiLogic z katalogu templates\hwcfg (jednostki, konfiguracje I/O, moduły rozszerzeń); --compatible-with ogranicza listę do elementów zgodnych z modelem (heurystyka po PanelFamily i ExpansionsPort).</value>
+  </data>
+  <data name="Capabilities_Usage_HardwareShow" xml:space="preserve">
+    <value><![CDATA[hardware show <model> [--catalog <katalog>]]]></value>
+  </data>
+  <data name="Capabilities_Desc_HardwareShow" xml:space="preserve">
+    <value>Szczegóły elementu sprzętowego: porty, wejścia/wyjścia powiązane z pamięcią (rodzaj, opcje, operandy) i zgodne elementy.</value>
+  </data>
+  <data name="Capabilities_Usage_Verify" xml:space="preserve">
+    <value><![CDATA[verify <vlx|datatable|display|operands|project> --file <plik> [--max-jumps <n>] [--screen <SZERxWYS>]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Verify" xml:space="preserve">
+    <value>Walidacja wygenerowanych plików; kod wyjścia 3 przy błędach.</value>
+  </data>
+  <data name="Capabilities_Usage_Inspect" xml:space="preserve">
+    <value><![CDATA[inspect --file <plik.vlp|.vlx|.vld|.udb> [--section hardware,subroutines,operands,displays,trends,tables,ladder] [--subroutine <nazwa>] [--display <id|nazwa>[,...]]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Inspect" xml:space="preserve">
+    <value>Odczyt struktury projektu VisiLogic (tylko odczyt): sprzęt, podprogramy, operandy, ekrany, trendy, tabele; sekcja ladder (poza 'all') opisuje szczeble i elementy (z polami stripId i fingerprint, które można wpisać w rungExpect manifestu ladder), a --subroutine ogranicza ją do jednej funkcji; --display (wymaga sekcji displays) zwraca szczegóły elementów wskazanych ekranów (Id albo nazwa).</value>
+  </data>
+  <data name="Capabilities_Usage_Xref" xml:space="preserve">
+    <value><![CDATA[xref --file <plik.vlp|.vlx|.vld|.udb> --operand "<typ> <adres>[-<adres>]" [--operand ...]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Xref" xml:space="preserve">
+    <value>Zestawienie użyć operandu (tylko odczyt): opis, power-up, przypisanie sprzętowe, użycia w drabince (podprogram, szczebel, element, pin, dostęp read/write/read-write/call) i w HMI oraz trendach; typy MB SB MI SI ML SL MF SF I O T C MDW SDW, zakres do 8192 adresów.</value>
+  </data>
+  <data name="Capabilities_Usage_Diff" xml:space="preserve">
+    <value><![CDATA[diff --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Diff" xml:space="preserve">
+    <value>Różnice między dwoma projektami (tylko odczyt, kod 0 także przy różnicach): operandy (dodane, usunięte, zmieniony opis i użycia), drabinka (szczeble po stripId: dodane, usunięte, zmieniona treść z listą linii E|..., komentarze, przesunięcia, podprogramy), ekrany (nazwy i elementy po ID z listą zmienionych pól) oraz sprzęt (elementy i przypisania Memory Linked IO).</value>
+  </data>
+  <data name="Capabilities_Usage_Schema" xml:space="preserve">
+    <value><![CDATA[schema <operands|subroutine|datatable|display|project>]]></value>
+  </data>
+  <data name="Capabilities_Desc_Schema" xml:space="preserve">
+    <value>JSON Schema pliku wejściowego generatora.</value>
+  </data>
+  <data name="Capabilities_Desc_Capabilities" xml:space="preserve">
+    <value>Opis możliwości narzędzia i stanu środowiska.</value>
+  </data>
+  <data name="Capabilities_IssueCodesNote" xml:space="preserve">
+    <value>Weryfikatory używają kodów z prefiksami VLXnnn (vlx), VLDnnn (display), DTnnn (datatable) i OPnnn (operands); polecenie inspect używa INS001-INS007 (INS005 ostrzeżenie: uszkodzony bag właściwości elementu ekranu, odczytano pozostałe pola; INS006 informacja: kolumny lustrzane elementu ekranu różnią się od HMI_Operands; INS007 błąd użycia, kod wyjścia 1: --display wskazuje nieistniejący ekran); polecenie xref używa XRF001-XRF005, wszystkie o ważności Info (XRF001 nieznany kod elementu drabinki, kierunek dostępu wywnioskowano z pinu i oznaczono inferred; XRF002 operand odczytywany, ale nigdzie nie zapisywany; XRF003 operand zapisywany, ale nigdzie nie odczytywany; XRF004 operand zapisywany zarówno z drabinki, jak i z HMI; XRF005 kilka cewek bezpośrednich steruje tym samym bitem), a błąd składni --operand kończy się kodem wyjścia 1; polecenie project i verify project używają PRJ010-PRJ046 (PRJ041 ostrzeżenie: trend używa przestarzałego pola run zamiast eraseHistory; w trybie --template: PRJ033 więcej niż jeden ekran startowy, PRJ034 ekran startowy szablonu nie jest pusty, PRJ035 informacja o usuniętych pustych szczeblach szablonu; pole startup przejmuje pusty ekran startowy szablonu) oraz PRJ050-PRJ059 (planowanie i zapis; PRJ050-PRJ059 dotyczą edycji drabinki: niezgodny komentarz lub numer szczebla, konflikt operacji, chroniony Return Strip, szczebel z etykietą, brak elementu, nieobsługiwana edycja elementu, w tym add-parallel, gdy gałąź nie mieści się w zakresie, zakres zawiera niedozwolone elementy lub gałąź zderza się z innymi elementami, niezgodna klasa operandu, rebind bez trafień, funkcja nieedytowalna, PRJ059 przeniesienie szczebla do innego podprogramu: cel nieistniejący, _Start, ten sam podprogram, nowy podprogram z manifestu albo szczebel z etykietą) oraz PRJ060-PRJ070 (sekcja hardware: nieznany model albo zła klasa, niezgodność z jednostką, niepoprawna pozycja modułu, nieznany kanał Memory Linked, tryb spoza opcji kanału, niepoprawne operandy, filtr lub jednostki, ostrzeżenie o skasowanych przypisaniach, błąd użycia usuwanych wejść i wyjść w LAD albo HMI, informacja o konfiguracji bez zmian i zachowanych opisanych wierszach I/O, brak jednostki w projekcie, a projekt bez konfiguracji I/O (snap-in) dostaje ją z ioConfiguration; PRJ070 dwa przypisania na jednym fizycznym szybkim wejściu lub wyjściu, np. HSC i HSC z przeładowaniem albo PWM i sterowanie krokowe, lub kanał przypisany dwa razy, czyli duplicate definition przy Build All: błąd, gdy konflikt tworzy manifest, ostrzeżenie, gdy jest już w pliku bazowym; PRJ071-PRJ080 edycja istniejących ekranów HMI z displays.operations (relabel, rebind, move, resize, style, remove, clone, rename-display): PRJ071 nie znaleziono elementu albo ekranu, PRJ072 niezgodność 'expect', PRJ073 operacja nieobsługiwana dla elementu, PRJ074 kolizja operandu dotyku, PRJ075 geometria poza ekranem, PRJ076 brak wolnego slotu DLU dla remove, PRJ077 niepoprawna albo zajęta nazwa ekranu, PRJ078 operacja na usuniętym elemencie, PRJ079 nieznany alias klona, PRJ080 property bag nie przechodzi kontroli odczytu i zapisu) oraz PRJ100-PRJ138 (weryfikacja; PRJ114 ekran bez wiersza DLU albo z elementami HMI i DLU o TopicType innym niż 3, pusty ekran z DLU nieskompilowanym jest dozwolony; PRJ122 podpis niezgodny ze wzorem lub CRC, PRJ123 podpis sprawdzony bez CRC, bo brak COM, PRJ124 dwa elementy w tym samym polu siatki szczebla, PRJ125 ostrzeżenie: pionowa linia złączenia (101) nie styka się z elementem ani linią sąsiedniego rzędu; PRJ126 informacja: schemat bazy bez rejestru DownloadDLUs lub kolumn GUID, np. rodzina legacy DatabaseVersion 28, więc kontrole PRJ114, PRJ116-PRJ119 pominięto, a pozostałe wykonano; sprzęt w gotowym pliku, gdy baza ma tabele HW_Elements i HW_Elements_Operands: PRJ127 błąd, dwa przypisania Memory Linked na jednym fizycznym szybkim wejściu lub wyjściu albo kanał przypisany dwa razy (wymaga katalogu sprzętu); PRJ128 ostrzeżenie, operand wejścia I lub wyjścia O użyty w LAD albo HMI (także jako zmienna elementu HMI) bez wiersza prostego I/O w HW_Elements_Operands; PRJ129 ostrzeżenie, ten sam operand w kilku przypisaniach Memory Linked; PRJ130 błąd, przypisanie sprzeczne z plikiem ini (nieznany kanał, tryb spoza opcji, zła liczba lub typ operandów; wymaga katalogu); PRJ131 układ sprzętu (błąd: liczba jednostek i konfiguracji I/O, pozycje modułów poza 1..8 lub zdublowane, osierocone wiersze operandów, moduł z wbudowanym adapterem obok innych modułów; ostrzeżenie: element niezgodny z jednostką według katalogu); PRJ132 informacja, pominięto kontrole sprzętu wymagające katalogu (brak katalogu, katalog z błędem HWC001 albo modele spoza katalogu); PRJ133 ostrzeżenie: tekst elementu HMI nie mieści się w polu według metryk czcionki projektu (etykieta wskaźnika liczona z sufiksem stanu); PRJ134 ostrzeżenie: czcionka elementu nie występuje w tblFonts, więc dopasowania nie sprawdzono; PRJ135 ostrzeżenie: elementy tekstowe, zmienne i przyciski nakładają się na tym samym ekranie (pary z różnymi operandami widoczności są pomijane); PRJ136 błąd: kolumna lustrzana TouchOprndAddr albo VisibleOpAddr elementu różni się od HMI_Operands; PRJ137 błąd: ten sam operand dotyku MB w dwóch elementach jednego ekranu (Build All: same touch operand address)). Kod VLX037 (ostrzeżenie weryfikatora vlx) oznacza to samo dla podprogramu: linia pionowa 101 bez styku; VLX034 dopuszcza rzędy poniżej szyny w szczeblach z liniami 101 (grupy OR 'parallel' i wiele wyjść 'outputs'). Kod PRJ036 (project z manifestem: --new, --base, --template): schemat paczki modelu lub projektu źródłowego nie zawiera tabel lub kolumn potrzebnych do zapisu manifestu, nic nie zapisano. Kod PRJ037 (ostrzeżenie, project --new bez manifestu): weryfikacja PRJ1xx nie obsługuje schematu modelu (rodzina legacy), pusty projekt odpowiada paczce sprawdzonej przy imporcie; potwierdzenie przez Build All w VisiLogic. Kod PRJ038 (błąd, project): ekrany przygotowane dla większej rozdzielczości (pole screen) niż panel modelu sterownika. Kod PRJ039 (ostrzeżenie, project): rozdzielczość ekranów mniejsza niż panel albo model sterownika bez znanej rozdzielczości, więc ekrany nie zostały w pełni porównane z panelem. Kod PRJ043 (błąd, project): rungExpect operacji ladder (stripId i/lub fingerprint z inspect --section ladder) nie zgadza się ze szczeblem w projekcie; cały plan jest odrzucony, także przy --dry-run, i plik nie powstaje. Kod PRJ042 (błąd, project): manifest używa funkcji, której nie obsługuje schemat bazy projektu: ekrany HMI i trendy w rodzinach Compact i Legacy (DatabaseVersion 313 i 28; w tych rodzinach obsługiwane są operandy, podprogramy, CALL i sekcja ladder) albo styki zboczowe (rise/fall) w schemacie bez tabeli RiseFallTbl; komunikat podaje podprogram i numer szczebla, nic nie zapisano. Kody Data Tables: PRJ040 (informacja, project: tabele zapisane w .vlp), PRJ044 (błąd: tabela o tej nazwie już istnieje), PRJ045 (błąd: tabel nie można zapisać, np. brak czytelnej PLC_DB_Blocks, kolumna UInt16 albo limit formatu), PRJ046 (ostrzeżenie: ustawienie tabeli skorygowano albo trzeba je sprawdzić w VisiLogic) i PRJ138 (błąd, verify project: blok Data Tables jest nieczytelny, jego CRC lub rozmiar danych komórek się nie zgadza). Polecenie datatable ostrzega kodami DATATABLE_XML_NO_DATA i DATATABLE_XML_NON_ASCII. Polecenie model używa MOD001 (paczka już istnieje, użyj --force), MOD010 (różnica z samosprawdzenia importu), MOD011 (ostrzeżenie budowy bazy), MOD020 (model bez obsługi manifestu) i MOD030 (nieczytelny plik paczki w katalogu modeli). Polecenie hardware używa HWC001 (katalog sprzętu nie istnieje), HWC002 (ostrzeżenie: plik ini nieczytelny lub z błędem parsowania; informacja: usterka pliku naprawiona przez parser, np. nagłówek sekcji bez ']'), HWC003 (ostrzeżenie: zduplikowany ElementModel), HWC004 (ostrzeżenie: MemoryLinkedIOsCount różni się od liczby sekcji), HWC010 (model nie znaleziony) i HWC011 (nieprawidłowa wartość --type); capabilities zgłasza problemy katalogu jako ostrzeżenia.</value>
+  </data>
+  <data name="Project_OnlyOneSource" xml:space="preserve">
+    <value>Podaj tylko jedną z opcji --base, --template albo --new.</value>
+  </data>
+  <data name="Project_SourceMissing" xml:space="preserve">
+    <value>Brak wymaganej opcji --base, --template albo --new.</value>
+  </data>
+  <data name="Project_IoOnlyNew" xml:space="preserve">
+    <value>--io działa tylko z --new; w trybach --base/--template użyj hardware.ioConfiguration w manifeście.</value>
+  </data>
+  <data name="Project_SignInvalid" xml:space="preserve">
+    <value>Opcja --sign przyjmuje wartości auto, com lub none, podano '{0}'.</value>
+  </data>
+  <data name="Project_SignComRequired" xml:space="preserve">
+    <value>Podpis COM wymaga procesu x86 i zarejestrowanej biblioteki UnUtGlb1 (VisiLogic). Użyj --sign none albo wersji x86 programu.</value>
+  </data>
+  <data name="Project_SourceNotFound" xml:space="preserve">
+    <value>Brak projektu źródłowego: {0}</value>
+  </data>
+  <data name="Project_OutputIsSource" xml:space="preserve">
+    <value>Plik wynikowy nie może być projektem źródłowym.</value>
+  </data>
+  <data name="Project_OutputExists" xml:space="preserve">
+    <value>Plik wynikowy już istnieje: {0}. Użyj --force, aby go zastąpić.</value>
+  </data>
+  <data name="Project_IoNeedsModel" xml:space="preserve">
+    <value>Opcja --io wymaga nazwy modelu konfiguracji I/O.</value>
+  </data>
+  <data name="Project_ModelSchemaIncomplete" xml:space="preserve">
+    <value>Schemat modelu '{0}' nie zawiera elementów potrzebnych do zapisu manifestu: {1}.</value>
+  </data>
+  <data name="Project_NotWritten" xml:space="preserve">
+    <value>Nie zapisano: {0}</value>
+  </data>
+  <data name="Project_DryRunModelOk" xml:space="preserve">
+    <value>Dry-run: model '{0}' poprawny; nie zbudowano bazy i nie zapisano: {1}</value>
+  </data>
+  <data name="Project_SourceNotProject" xml:space="preserve">
+    <value>Plik źródłowy nie jest projektem .vlp: {0}</value>
+  </data>
+  <data name="Project_SourceSchemaIncomplete" xml:space="preserve">
+    <value>Schemat projektu źródłowego ({0}) nie zawiera elementów potrzebnych do zapisu manifestu: {1}.</value>
+  </data>
+  <data name="Project_PlanErrors" xml:space="preserve">
+    <value>Plan zawiera błędy ({0}); nie zapisano: {1}</value>
+  </data>
+  <data name="Project_SidecarExists" xml:space="preserve">
+    <value>Plik pomocniczy już istnieje: {0}. Użyj --force, aby go zastąpić.</value>
+  </data>
+  <data name="Project_DryRun" xml:space="preserve">
+    <value>Dry-run: {0}; nie zapisano: {1}</value>
+  </data>
+  <data name="Project_Saved" xml:space="preserve">
+    <value>Zapisano projekt: {0}: {1}</value>
+  </data>
+  <data name="Project_SavedEmpty" xml:space="preserve">
+    <value>Zapisano pusty projekt z modelu '{0}': {1}</value>
+  </data>
+  <data name="Project_VerifyErrors" xml:space="preserve">
+    <value>Wynik zawiera błędy weryfikacji: nie otwierać w VisiLogic ({0}).</value>
+  </data>
+  <data name="Project_DescribeStartupTaken" xml:space="preserve">
+    <value> (w tym przejęty ekran startowy)</value>
+  </data>
+  <data name="Project_Describe" xml:space="preserve">
+    <value>operandy +{0}/~{1}, podprogramy {2} (wyeksportowane .vlx: {3}), szczeble +{4}, drabinka (usunięte {5}, przeniesione {6}, wstawione {7}, zastąpione {8}, elementy {9}), ekrany {10}{11}, usunięte puste szczeble szablonu {12}, elementy HMI {13} (edytowane {14}, usunięte {15}, sklonowane {16}, zmienione nazwy ekranów {17}), komentarze szczebli {18}, trendy {19}, Data Tables {20}, sprzęt (konfiguracja I/O zmieniona: {21}, moduły +{22}/-{23}, przypisania Memory Linked +{24}/-{25})</value>
+  </data>
+</root>

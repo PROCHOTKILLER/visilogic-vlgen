@@ -1,28 +1,30 @@
+using VisiLogicGenerators.Core.Resources;
+
 namespace VisiLogicGenerators.Core.Hardware;
 
-/// <summary>Czyste reguły sprzętowe współdzielone przez planer projektu i weryfikator: zgodność modeli, typy operandów, konflikty punktów fizycznych.</summary>
+/// <summary>Pure hardware rules shared by the project planner and the verifier: model compatibility, operand types, physical point conflicts.</summary>
 /// <remarks>
-/// [ARCHITEKTURA I ADR]
-/// Planer (zapis) i weryfikator (odczyt gotowego pliku) muszą orzekać o sprzęcie tak samo, więc reguły leżą w jednym miejscu
-/// i nie zależą ani od bazy, ani od planera. Funkcje przyjmują dane jako argumenty, dzięki czemu testuje się je bez Jet.
+/// [ARCHITECTURE AND ADR]
+/// The planner (write) and the verifier (reading a finished file) must judge the hardware identically, so the rules live in one place
+/// and depend neither on the database nor on the planner. The functions take data as arguments, so they are tested without Jet.
 /// </remarks>
 public static class HardwareRules
 {
-    /// <summary>Typ operandu MI, domyślny dla slotu bez sekcji w pliku ini.</summary>
+    /// <summary>Operand type MI, the default for a slot without a section in the ini file.</summary>
     public const int DefaultOperandType = 3;
 
-    /// <summary>Typy dozwolone dla slotu bez sekcji w pliku ini: MI (3), ML (5) i MDW (16).</summary>
+    /// <summary>Types allowed for a slot without a section in the ini file: MI (3), ML (5) and MDW (16).</summary>
     /// <remarks>
-    /// [OSTRZEŻENIA I KONSEKWENCJE]
-    /// Slot operandu bez sekcji w pliku ini (np. AO w RA22 przy OperandsCount = 1) dostaje typ MI i dozwolone MI, ML i MDW.
+    /// [WARNINGS AND CONSEQUENCES]
+    /// An operand slot without a section in the ini file (e.g. AO in RA22 with OperandsCount = 1) gets type MI and allows MI, ML and MDW.
     /// </remarks>
     public static IReadOnlyList<int> DefaultEnableTypes { get; } = [3, 5, 16];
 
-    /// <summary>Prawda, gdy model docelowy figuruje wśród elementów zgodnych z jednostką (bez rozróżniania wielkości liter).</summary>
+    /// <summary>True when the target model is among the elements compatible with the unit (letter case ignored).</summary>
     public static bool IsCompatible(HardwareCatalog catalog, HardwareElement unit, HardwareElement target) =>
         catalog.CompatibleWith(unit).Any(e => string.Equals(e.ElementModel, target.ElementModel, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Kierunek fizycznego punktu kanału; null dla kanałów bez konfliktującego punktu fizycznego (analogowe, temperatura, tensometr).</summary>
+    /// <summary>Direction of the channel physical point; null for channels without a conflicting physical point (analog, temperature, load cell).</summary>
     public static HardwareIoDirection? PhysicalDirection(HardwareIoKind kind) => kind switch
     {
         HardwareIoKind.HighSpeedInput or HardwareIoKind.CounterReload => HardwareIoDirection.Input,
@@ -30,22 +32,22 @@ public static class HardwareRules
         _ => null,
     };
 
-    /// <summary>Polska nazwa kierunku do komunikatów: „wejście” albo „wyjście”.</summary>
+    /// <summary>Localized direction name for messages (input or output).</summary>
     public static string DirectionName(HardwareIoDirection direction) =>
-        direction == HardwareIoDirection.Input ? "wejście" : "wyjście";
+        direction == HardwareIoDirection.Input ? CoreText.Hardware_DirectionInput : CoreText.Hardware_DirectionOutput;
 
-    /// <summary>Typy operandów dozwolone w slocie <paramref name="k"/> (numeracja od 1) kanału; slot spoza ini dostaje <see cref="DefaultEnableTypes"/>.</summary>
+    /// <summary>Operand types allowed in channel slot <paramref name="k"/> (numbered from 1); a slot absent from ini gets <see cref="DefaultEnableTypes"/>.</summary>
     public static IReadOnlyList<int> EnableTypes(HardwareMemoryLinkedIo channel, int k) =>
         channel.Operands.FirstOrDefault(o => o.Index == k)?.EnableTypes ?? DefaultEnableTypes;
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Build All w VisiLogic odrzuca dwa kanały Memory Linked na jednym fizycznym szybkim wejściu lub wyjściu
-    // ("duplicate definition for high speed input"). Fizyczny punkt wskazuje DestOperand kanału (>= 0) w pliku ini;
-    // w katalogu VisiLogic 9.09 tylko kanały GeneralType 5 i 7 (wejścia) oraz 8 i 11 (wyjścia) mają DestOperand >= 0.
-    // Elementy, dla których katalog nie zna modelu (zwraca null), są pomijane w całości: bez ini nie ma czym ocenić kanałów.
-    /// <summary>Wyszukuje zdublowane kanały i kanały dzielące punkt fizyczny; kolejność wyniku: element, potem duplikaty kanałów, potem punkty fizyczne.</summary>
-    /// <param name="assignments">Przypisania Memory Linked (IoId nieujemne) wszystkich elementów; powtórzenia identycznych rekordów są ignorowane.</param>
-    /// <param name="catalogForElement">Zwraca opis katalogowy elementu o danym <c>ElementID</c> albo null, gdy model jest nieznany.</param>
+    // [ERROR HANDLING AND EDGE CASES]
+    // VisiLogic Build All rejects two Memory Linked channels on one physical high speed input or output
+    // ("duplicate definition for high speed input"). The physical point is given by the channel DestOperand (>= 0) in the ini file;
+    // in the VisiLogic 9.09 catalog only channels of GeneralType 5 and 7 (inputs) and 8 and 11 (outputs) have DestOperand >= 0.
+    // Elements whose model the catalog does not know (returns null) are skipped entirely: without ini the channels cannot be judged.
+    /// <summary>Finds duplicated channels and channels sharing a physical point; result order: element, then duplicated channels, then physical points.</summary>
+    /// <param name="assignments">Memory Linked assignments (non-negative IoId) of all elements; repeated identical records are ignored.</param>
+    /// <param name="catalogForElement">Returns the catalog description of the element with the given <c>ElementID</c>, or null when the model is unknown.</param>
     public static IReadOnlyList<HardwareIoConflict> FindIoConflicts(
         IEnumerable<HardwareAssignment> assignments,
         Func<int, HardwareElement?> catalogForElement)

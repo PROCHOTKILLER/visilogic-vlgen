@@ -2,21 +2,23 @@ using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
 using VisiLogicGenerators.Core.HmiDisplays;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Zapisuje <see cref="ProjectPlan"/> do rozpakowanej bazy <c>Current_OPLC.udb</c> projektu .vlp w jednej transakcji.</summary>
+/// <summary>Writes a <see cref="ProjectPlan"/> to the extracted <c>Current_OPLC.udb</c> database of a .vlp project in one transaction.</summary>
 public static partial class ProjectWriter
 {
-    // [ARCHITEKTURA I ADR]
-    // Writer jest jedynym miejscem zapisu do bazy projektu. Planner dostarcza gotowe identyfikatory, a writer tylko mapuje
-    // plan na wiersze (zero SQL sklejanego z danych: wyłącznie parametry '?', nazwy tabel i kolumn ze stałych).
-    // Wiersze wzorcowe (DLU, strona HMI) kopiowane są generycznie: kolumny i typy pochodzą ze schematu odczytanego z bazy,
-    // więc kopia zachowuje także kolumny, których generator nie zna.
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Writer nigdy nie zapisuje tabel Pages_all ani DisplayNote i nie dotyka LdrFunctions istniejących funkcji.
-    // Tryb połączenia "Share Exclusive" wymaga, by żaden inny proces nie trzymał bazy.
+    // [ARCHITECTURE AND ADR]
+    // The writer is the only place that writes to the project database. The planner supplies ready identifiers and the writer only maps
+    // the plan to rows (no SQL concatenated from data: only '?' parameters, table and column names from constants).
+    // Template rows (DLU, HMI page) are copied generically: columns and types come from the schema read from the database,
+    // so the copy also keeps columns that the generator does not know.
+    // [WARNINGS AND CONSEQUENCES]
+    // The writer never writes the Pages_all or DisplayNote tables and does not touch LdrFunctions of existing functions.
+    // The "Share Exclusive" connection mode requires that no other process holds the database.
     private const int TemporaryRenumberBase = 20000;
     private const int ReturnStripHeight = 14;
     private const int ReturnTokensAmount = 4;
@@ -56,8 +58,8 @@ public static partial class ProjectWriter
         "OrderIndex", "StorageText", "StorageLibNum", "StrStorageOprndType", "StrStorageOprndAddr", "StrStorageFont",
     ];
 
-    /// <summary>Zapisuje plan do bazy <paramref name="databasePath"/> (rozpakowany <c>Current_OPLC.udb</c>, zmieniany w miejscu).</summary>
-    /// <param name="templatesDirectory">Katalog z szablonami property bag elementów HMI (w tym trendu).</param>
+    /// <summary>Writes the plan to the database <paramref name="databasePath"/> (an extracted <c>Current_OPLC.udb</c>, changed in place).</summary>
+    /// <param name="templatesDirectory">Directory with the property bag templates of HMI elements (including the trend).</param>
     public static void Write(VisiLogicDatabaseOptions database, string databasePath, ProjectPlan plan, string templatesDirectory)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -67,7 +69,7 @@ public static partial class ProjectWriter
 
         if (plan.HasErrors)
         {
-            throw new InvalidOperationException("Nie można zapisać planu zawierającego błędy.");
+            throw new InvalidOperationException(ProjectText.Writer_PlanHasErrors);
         }
 
         var bags = new HmiTemplateBags(templatesDirectory);
@@ -75,9 +77,9 @@ public static partial class ProjectWriter
         {
             using var connection = database.OpenConnection(databasePath, readOnly: false, usePassword: true);
 
-            // [ARCHITEKTURA I ADR]
-            // Profil schematu czytany przed transakcją i przekazywany parametrem do zapisu funkcji, drabinki i trendów: rodziny
-            // V130 i legacy nie mają rejestru DLU, kolumn GUID funkcji, RiseFallTbl ani RiseFallElementInfo (writer jest bezstanowy).
+            // [ARCHITECTURE AND ADR]
+            // The schema profile is read before the transaction and passed as a parameter to the writing of functions, ladder and trends: the
+            // V130 and legacy families have no DLU registry, no function GUID columns, RiseFallTbl or RiseFallElementInfo (the writer is stateless).
             var profile = ProjectSchemaProfile.Read(connection);
             using var transaction = connection.BeginTransaction();
 
@@ -85,21 +87,22 @@ public static partial class ProjectWriter
             WriteFunctions(connection, transaction, plan, profile);
             WriteLadderEdits(connection, transaction, plan, profile);
             WriteHmiEdits(connection, transaction, plan, profile);
-            WriteHmi(connection, transaction, plan, bags);
+            WriteHmi(connection, transaction, plan, bags, profile);
             WriteTrends(connection, transaction, plan, profile);
+            WriteDataTables(connection, transaction, plan);
             WriteHardware(connection, transaction, plan);
 
             transaction.Commit();
         }
         finally
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Pula połączeń OLE DB trzyma plik .udb otwarty; zwolnienie jest konieczne przed podpisem i pakowaniem archiwum.
+            // [ERROR HANDLING AND EDGE CASES]
+            // The OLE DB connection pool keeps the .udb file open; releasing it is necessary before signing and packing the archive.
             OleDbConnection.ReleaseObjectPool();
         }
     }
 
-    // ---------------------------------------------------------------- operandy
+    // ---------------------------------------------------------------- operands
 
     private static void WriteOperands(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan)
     {
@@ -153,8 +156,8 @@ public static partial class ProjectWriter
             parameters.Add(Int(operand.Type));
             parameters.Add(Int(operand.Address));
 
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Fragmenty SET pochodzą ze stałych powyżej; wartości trafiają wyłącznie parametrami.
+            // [WARNINGS AND CONSEQUENCES]
+            // The SET fragments come from the constants above; values go as parameters only.
 #pragma warning disable CA2100
             using var update = new OleDbCommand(
                 $"UPDATE LdrOperands SET {string.Join(", ", assignments)} WHERE OprndType = ? AND OprndAddress = ?",
@@ -166,7 +169,7 @@ public static partial class ProjectWriter
         }
     }
 
-    // ---------------------------------------------------------------- funkcje i szczeble
+    // ---------------------------------------------------------------- functions and rungs
 
     private static void WriteFunctions(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, ProjectSchemaProfile profile)
     {
@@ -196,8 +199,8 @@ public static partial class ProjectWriter
                     InsertLdrElement(connection, transaction, element);
                 }
 
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Schemat bez RiseFallTbl nie przechowuje zboczy; planner zgłasza wtedy PRJ042, więc lista jest pusta.
+                // [ERROR HANDLING AND EDGE CASES]
+                // A schema without RiseFallTbl does not store edges; the planner then reports PRJ042, so the list is empty.
                 if (profile.HasRiseFall)
                 {
                     foreach (var riseFall in strip.RiseFalls)
@@ -214,10 +217,10 @@ public static partial class ProjectWriter
         }
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Puste szczeble szablonu (tryb --template) znikają przed wstawieniem nowych; luki w SeqNum zamyka RenumberStrips.
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Szczebel z elementami w bazie oznacza stan niezgodny z planem: wyjątek wycofuje całą transakcję, nic nie jest kasowane po cichu.
+    // [INTENT AND RATIONALE]
+    // Empty template rungs (--template mode) disappear before new ones are inserted; RenumberStrips closes the gaps in SeqNum.
+    // [ERROR HANDLING AND EDGE CASES]
+    // A rung with elements in the database means a state that does not match the plan: the exception rolls back the whole transaction, nothing is deleted silently.
     private static void DeleteEmptyStrips(OleDbConnection connection, OleDbTransaction transaction, PlannedFunction function, IReadOnlyList<int> stripIds)
     {
         foreach (var stripId in stripIds)
@@ -228,7 +231,7 @@ public static partial class ProjectWriter
                 if (ProjectDb.ToInt(count.ExecuteScalar()) > 0)
                 {
                     throw new InvalidOperationException(
-                        $"Szczebel {stripId} funkcji '{function.Name}' ma elementy, a plan zakładał, że jest pusty (stan bazy niezgodny z planem).");
+                        Msg.Format(ProjectText.Writer_RungNotEmpty, stripId, function.Name));
                 }
             }
 
@@ -240,14 +243,14 @@ public static partial class ProjectWriter
 
     private static void InsertFunction(OleDbConnection connection, OleDbTransaction transaction, PlannedFunction function, int moduleId, int treeId, ProjectSchemaProfile profile)
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // DLU kodu to kopia wiersza istniejącej funkcji (zawsze jest nią _Start) z nowym Guid; DLU danych to wolny slot.
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Rodziny bez rejestru DownloadDLUs (legacy) nie mają ani DLU, ani kolumn Guid/DataGuid funkcji.
+        // [INTENT AND RATIONALE]
+        // The code DLU is a copy of the row of an existing function (_Start is always one) with a new Guid; the data DLU is a free slot.
+        // [ERROR HANDLING AND EDGE CASES]
+        // Families without the DownloadDLUs registry (legacy) have neither DLUs nor the Guid/DataGuid columns of functions.
         if (profile.HasDluRegistry)
         {
             var codeRow = ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM DownloadDLUs WHERE TopicType = 1 AND DLU_Type = 0")
-                ?? throw new InvalidDataException("Projekt nie zawiera wzorcowego DLU kodu (TopicType 1, DLU_Type 0).");
+                ?? throw new InvalidDataException(ProjectText.Writer_NoTemplateDlu);
             InsertRowCopy(
                 connection,
                 transaction,
@@ -296,11 +299,11 @@ public static partial class ProjectWriter
             }
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Brak podprogramu użytkownika: moduł = najmniejszy MdlID z LdrModules, drzewo = 4.
-        // [ARCHITEKTURA I ADR]
-        // TreeID to stała typu węzła drzewa projektu (_Start -1, procedura główna 1, każdy podprogram 4), a nie numer kolejny:
-        // potwierdzone na projektach zapisanych przez VisiLogic (K9 i puste szablony V350).
+        // [ERROR HANDLING AND EDGE CASES]
+        // No user subroutine: module = the smallest MdlID from LdrModules, tree = 4.
+        // [ARCHITECTURE AND ADR]
+        // TreeID is a constant for the type of project tree node (_Start -1, main routine 1, every subroutine 4), not a sequence number:
+        // confirmed on projects saved by VisiLogic (K9 and empty V350 templates).
         using var fallback = new OleDbCommand("SELECT MIN(MdlID) FROM LdrModules", connection, transaction);
         var value = fallback.ExecuteScalar();
         return (value is null or DBNull ? DefaultMdlId : ProjectDb.ToInt(value), DefaultTreeId);
@@ -319,13 +322,13 @@ public static partial class ProjectWriter
 
     private static void InsertStrip(OleDbConnection connection, OleDbTransaction transaction, PlannedProjectStrip strip, byte[] returnTokens, byte[] returnStl, ProjectSchemaProfile profile)
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Kolumna RiseFallElementInfo istnieje tylko w schemacie bieżącej rodziny i V130; w legacy jej brak. Kolumny i parametry
-        // budowane są z tego samego warunku, więc liczba znaczników '?' zawsze zgadza się z liczbą parametrów.
+        // [INTENT AND RATIONALE]
+        // The RiseFallElementInfo column exists only in the schema of the current family and V130; legacy lacks it. Columns and parameters
+        // are built from the same condition, so the number of '?' markers always matches the number of parameters.
         var withRiseFallElementInfo = profile.HasColumn("LdrStrips", "RiseFallElementInfo");
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Oba fragmenty SQL to stałe; warunek wybiera między nimi, żadna wartość wejściowa nie trafia do tekstu polecenia.
+        // [WARNINGS AND CONSEQUENCES]
+        // Both SQL fragments are constants; the condition selects between them, no input value reaches the command text.
         const string columnsHead =
             "INSERT INTO LdrStrips (StripID, FuncID, SeqNum, StrpType, ShowNum, Height, IsLoaded, IsSelected, IsCompilable, " +
             "IsReturnStrip, CompileDirtyBit, ShowPowerFlow, LblName, LbComment, StrpNote, Comment, TokensInfo, StlViewInfo, ProblemsInfo, " +
@@ -415,10 +418,10 @@ public static partial class ProjectWriter
         }
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Nowe szczeble wchodzą z tymczasowym SeqNum (30000+k), a po wstawieniu cała funkcja jest numerowana od 1:
-    // szczeble zwykłe wg dotychczasowego SeqNum, Return Strip zawsze ostatni. Dwie fazy (20000+i, potem i+1) omijają
-    // ewentualny indeks unikalny (FuncID, SeqNum). ShowNum jest równe SeqNum.
+    // [ALGORITHM AND MATH]
+    // New rungs come in with a temporary SeqNum (30000+k), and after insertion the whole function is numbered from 1:
+    // ordinary rungs by their previous SeqNum, the Return Strip always last. Two phases (20000+i, then i+1) avoid
+    // a possible unique index (FuncID, SeqNum). ShowNum equals SeqNum.
     private static void RenumberStrips(OleDbConnection connection, OleDbTransaction transaction, int funcId)
     {
         var rows = new List<(int StripId, int SeqNum, bool IsReturn)>();
@@ -448,12 +451,20 @@ public static partial class ProjectWriter
 
     // ---------------------------------------------------------------- HMI
 
-    private static void WriteHmi(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, HmiTemplateBags bags)
+    private static void WriteHmi(
+        OleDbConnection connection,
+        OleDbTransaction transaction,
+        ProjectPlan plan,
+        HmiTemplateBags bags,
+        ProjectSchemaProfile profile)
     {
+        // [ERROR HANDLING AND EDGE CASES] The legacy family has no DLU registry and no page GUIDs.
+        var hasDlu = profile.HasDluRegistry && profile.HasPageGuids;
+
         if (plan.Displays.Count > 0)
         {
             var source = ReadSourcePage(connection, transaction);
-            var sourceDlu = source is null
+            var sourceDlu = source is null || !hasDlu
                 ? null
                 : ReadFirstRow(
                     connection,
@@ -465,11 +476,16 @@ public static partial class ProjectWriter
             {
                 if (display.ReplacesExisting)
                 {
-                    TakeOverPage(connection, transaction, display);
+                    TakeOverPage(connection, transaction, display, profile, hasDlu);
                     continue;
                 }
 
-                InsertPage(connection, transaction, display, source);
+                InsertPage(connection, transaction, display, source, profile);
+                if (!hasDlu)
+                {
+                    continue;
+                }
+
                 if (sourceDlu is not null)
                 {
                     InsertRowCopy(
@@ -494,10 +510,15 @@ public static partial class ProjectWriter
 
         if (plan.Elements.Count > 0)
         {
-            var elementDlu = ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM DownloadDLUs WHERE TopicType = 8");
+            var elementDlu = hasDlu ? ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM DownloadDLUs WHERE TopicType = 8") : null;
             foreach (var element in plan.Elements)
             {
-                InsertHmiElement(connection, transaction, element, bags);
+                InsertHmiElement(connection, transaction, element, bags, profile);
+                if (!hasDlu)
+                {
+                    continue;
+                }
+
                 if (elementDlu is not null)
                 {
                     InsertRowCopy(
@@ -542,17 +563,34 @@ public static partial class ProjectWriter
         }
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Przejęcie pustej strony startowej szablonu: nazwa z manifestu i DLU w stanie, jaki VisiLogic nadaje skompilowanej stronie
-    // (TopicType 3, DLU_Type 1). Nie powstaje nowy wiersz Pages ani DownloadDLUs, więc Id i Guid strony zostają.
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Wartości wszystkich parametrów idą przez '?'; kolumny Boolean (InUse, NeedToDownload) jak w InsertDlu, IsCompiled to Integer.
-    private static void TakeOverPage(OleDbConnection connection, OleDbTransaction transaction, PlannedDisplay display)
+    // [INTENT AND RATIONALE]
+    // Taking over the empty startup page of the template: the name from the manifest and a DLU in the state VisiLogic gives a compiled page
+    // (TopicType 3, DLU_Type 1). No new Pages or DownloadDLUs row is created, so the page Id and Guid remain.
+    // [WARNINGS AND CONSEQUENCES]
+    // All parameter values go through '?'; Boolean columns (InUse, NeedToDownload) as in InsertDlu, IsCompiled is an Integer.
+    private static void TakeOverPage(
+        OleDbConnection connection,
+        OleDbTransaction transaction,
+        PlannedDisplay display,
+        ProjectSchemaProfile profile,
+        bool hasDlu)
     {
-        using (var page = new OleDbCommand("UPDATE Pages SET Description = ?, DownLoadDirtyBit = ? WHERE Id = ?", connection, transaction))
+        if (profile.HasColumn("Pages", "DownLoadDirtyBit"))
         {
+            using var page = new OleDbCommand("UPDATE Pages SET Description = ?, DownLoadDirtyBit = ? WHERE Id = ?", connection, transaction);
             Add(page, Text(display.Name), Int(-1), Int(display.Id));
             page.ExecuteNonQuery();
+        }
+        else
+        {
+            using var page = new OleDbCommand("UPDATE Pages SET Description = ? WHERE Id = ?", connection, transaction);
+            Add(page, Text(display.Name), Int(display.Id));
+            page.ExecuteNonQuery();
+        }
+
+        if (!hasDlu)
+        {
+            return;
         }
 
         using var dlu = new OleDbCommand(
@@ -570,40 +608,47 @@ public static partial class ProjectWriter
         dlu.ExecuteNonQuery();
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Strona wzorcowa: preferowana ze ModuleID 2 (ekrany użytkownika), w przeciwnym razie strona o najwyższym Id.
+    // [INTENT AND RATIONALE]
+    // Template page: preferably one with ModuleID 2 (user screens), otherwise the page with the highest Id.
     private static RowData? ReadSourcePage(OleDbConnection connection, OleDbTransaction transaction) =>
         ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM Pages WHERE ModuleID = 2 ORDER BY Id DESC")
         ?? ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM Pages ORDER BY Id DESC");
 
-    private static void InsertPage(OleDbConnection connection, OleDbTransaction transaction, PlannedDisplay display, RowData? source)
+    private static void InsertPage(
+        OleDbConnection connection,
+        OleDbTransaction transaction,
+        PlannedDisplay display,
+        RowData? source,
+        ProjectSchemaProfile profile)
     {
+        var compact = profile.Family == ProjectSchemaFamily.Compact;
         if (source is not null)
         {
-            InsertRowCopy(
-                connection,
-                transaction,
-                "Pages",
-                source,
-                new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["Id"] = display.Id,
-                    ["Description"] = display.Name,
-                    ["GUID"] = display.Guid,
-                    ["DownLoadDirtyBit"] = -1,
-                });
+            var overrides = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Id"] = display.Id,
+                ["Description"] = display.Name,
+                ["GUID"] = display.Guid,
+                ["DownLoadDirtyBit"] = -1,
+            };
+            if (compact)
+            {
+                overrides["ColorDisabledGradient"] = 0;
+                overrides["ColorDisabledText"] = 0;
+                overrides["ColorFocusGradient"] = 0;
+                overrides["ColorFocusText"] = 0;
+            }
+
+            InsertRowCopy(connection, transaction, "Pages", source, overrides);
             return;
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Projekt bez żadnej strony: wiersz konstruowany z wartości używanych przez generator plików .vld.
-        // [ZADANIA DO WYKONANIA (TODO)]
-        // Potwierdzić w VisiLogic otwarcie projektu, w którym strona powstała bez wzorca.
-#pragma warning disable CA2100
-        using var command = new OleDbCommand(BuildInsert("Pages", PagesColumns), connection, transaction);
-#pragma warning restore CA2100
-        Add(
-            command,
+        // [ERROR HANDLING AND EDGE CASES]
+        // A project without any page: the row is built from the values used by the .vld file generator.
+        // [TODO]
+        // Confirm in VisiLogic that a project in which the page was created without a template opens.
+        var values = new List<OleDbParameter>
+        {
             Int(display.Id),
             Text(display.Name),
             Int(0),
@@ -615,29 +660,51 @@ public static partial class ProjectWriter
             Int(1),
             Int(display.Guid),
             Int(-1),
-            Int(PageColorDisabledGradient),
-            Int(PageColorDisabledText),
-            Int(PageColorFocusGradient),
-            Int(PageColorFocusText),
+            Int(compact ? 0 : PageColorDisabledGradient),
+            Int(compact ? 0 : PageColorDisabledText),
+            Int(compact ? 0 : PageColorFocusGradient),
+            Int(compact ? 0 : PageColorFocusText),
             Int(PageColorFocusGradient),
             Int(PageColorFocusText),
             Int(0),
-            Int(0));
+            Int(0),
+        };
+
+        var columns = new List<string>(PagesColumns);
+        if (IsMonochromeFamily(profile))
+        {
+            for (var i = columns.Count - 1; i >= 0; i--)
+            {
+                if (!profile.HasColumn("Pages", columns[i].Trim('[', ']')))
+                {
+                    columns.RemoveAt(i);
+                    values.RemoveAt(i);
+                }
+            }
+        }
+
+#pragma warning disable CA2100
+        using var command = new OleDbCommand(BuildInsert("Pages", [.. columns]), connection, transaction);
+#pragma warning restore CA2100
+        Add(command, [.. values]);
         command.ExecuteNonQuery();
     }
 
-    private static void InsertHmiElement(OleDbConnection connection, OleDbTransaction transaction, PlannedHmiElement planned, HmiTemplateBags bags)
+    private static void InsertHmiElement(
+        OleDbConnection connection,
+        OleDbTransaction transaction,
+        PlannedHmiElement planned,
+        HmiTemplateBags bags,
+        ProjectSchemaProfile profile)
     {
         var spec = planned.Spec;
         var binary = spec.Binary ?? (spec.Bag == HmiBagKind.None ? null : HmiPropertyBag.Rewrite(bags.Get(spec.Bag), spec.BagInts, spec.BagTexts));
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Kolejność parametrów odpowiada kolejności w ElementColumns; nazwa tabeli jest stała, wartości idą parametrami.
-#pragma warning disable CA2100
-        using var command = new OleDbCommand(BuildInsert("HMI_Elements", ElementColumns), connection, transaction);
-#pragma warning restore CA2100
-        Add(
-            command,
+        // [WARNINGS AND CONSEQUENCES]
+        // The parameter order matches the order in ElementColumns; the table name is constant, values go as parameters.
+        using var command = new OleDbCommand();
+        var values = new List<OleDbParameter>
+        {
             Int(planned.Id),
             Int(planned.DisplayId),
             Int(-1),
@@ -680,11 +747,43 @@ public static partial class ProjectWriter
             Int(0),
             Int(0),
             Int(spec.StrStorageOprndAddr),
-            Int(spec.StrStorageFont));
+            Int(spec.StrStorageFont),
+        };
+
+        var columns = new List<string>(ElementColumns);
+        if (profile.Family == ProjectSchemaFamily.Compact)
+        {
+            columns.Add("KeypadActiveOpAddr");
+            values.Add(Int(spec.KeypadActiveOprndAddr));
+        }
+
+        // [ARCHITECTURE AND ADR]
+        // Compact and legacy HMI_Elements have only a part of the columns; the current family always writes the full list.
+        if (IsMonochromeFamily(profile))
+        {
+            for (var i = columns.Count - 1; i >= 0; i--)
+            {
+                if (!profile.HasColumn("HMI_Elements", columns[i].Trim('[', ']')))
+                {
+                    columns.RemoveAt(i);
+                    values.RemoveAt(i);
+                }
+            }
+        }
+
+#pragma warning disable CA2100
+        command.CommandText = BuildInsert("HMI_Elements", [.. columns]);
+#pragma warning restore CA2100
+        command.Connection = connection;
+        command.Transaction = transaction;
+        Add(command, [.. values]);
         command.ExecuteNonQuery();
     }
 
-    // ---------------------------------------------------------------- trendy
+    private static bool IsMonochromeFamily(ProjectSchemaProfile profile) =>
+        profile.Family is ProjectSchemaFamily.Compact or ProjectSchemaFamily.Legacy;
+
+    // ---------------------------------------------------------------- trends
 
     private static void WriteTrends(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, ProjectSchemaProfile profile)
     {
@@ -707,8 +806,8 @@ public static partial class ProjectWriter
 
             foreach (var curve in trend.Curves)
             {
-                // [OSTRZEŻENIA I KONSEKWENCJE]
-                // CurveLinkOpAddess (literówka) to oryginalna nazwa kolumny w bazie VisiLogic; stałe dotyczą V350.
+                // [WARNINGS AND CONSEQUENCES]
+                // CurveLinkOpAddess (typo) is the original column name in the VisiLogic database; the constants apply to V350.
                 using var command = new OleDbCommand(
                     "INSERT INTO Curves (CurveID, CurveLinkOpAddess, MinValue, MaxValue, [Name], DefaultColor, DecimalBefore, StorageOprndType, " +
                     "StorageOprndAddress, StorageText, StorageFont, MinOprndType, MaxOprndType) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -733,8 +832,8 @@ public static partial class ProjectWriter
             }
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Bez rejestru DownloadDLUs nie ma czego oznaczać do pobrania (trendy w takich rodzinach blokuje planner, PRJ042).
+        // [ERROR HANDLING AND EDGE CASES]
+        // Without the DownloadDLUs registry there is nothing to mark for download (the planner blocks trends in such families, PRJ042).
         if (!profile.HasDluRegistry)
         {
             return;
@@ -748,9 +847,9 @@ public static partial class ProjectWriter
         dirty.ExecuteNonQuery();
     }
 
-    // ---------------------------------------------------------------- wiersze wzorcowe
+    // ---------------------------------------------------------------- template rows
 
-    /// <summary>Pierwszy wiersz zapytania z nazwami i typami kolumn (do generycznej kopii wiersza).</summary>
+    /// <summary>First row of a query with column names and types (for a generic row copy).</summary>
     private sealed class RowData(string[] names, Type[] types, object?[] values)
     {
         public string[] Names { get; } = names;
@@ -775,8 +874,8 @@ public static partial class ProjectWriter
 
     private static RowData? ReadFirstRow(OleDbConnection connection, OleDbTransaction transaction, string sql, params OleDbParameter[] parameters)
     {
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Zapytania są stałymi tekstami wywołujących; wartości przekazywane są parametrami.
+        // [WARNINGS AND CONSEQUENCES]
+        // The queries are constant texts of the callers; values are passed as parameters.
 #pragma warning disable CA2100
         using var command = new OleDbCommand(sql, connection, transaction);
 #pragma warning restore CA2100
@@ -805,16 +904,16 @@ public static partial class ProjectWriter
         return new RowData(names, types, values);
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Kopia wiersza: każda kolumna dostaje wartość źródłową albo nadpisanie (po nazwie, bez rozróżniania wielkości liter);
-    // wartość jest konwertowana do typu kolumny (bool <-> -1/0), więc ten sam wzorzec działa dla Boolean i Integer.
+    // [ALGORITHM AND MATH]
+    // Row copy: every column gets the source value or an override (by name, case-insensitive);
+    // the value is converted to the column type (bool <-> -1/0), so the same template works for Boolean and Integer.
     private static void InsertRowCopy(OleDbConnection connection, OleDbTransaction transaction, string table, RowData row, Dictionary<string, object?> overrides)
     {
         var columns = string.Join(", ", row.Names.Select(n => $"[{n}]"));
         var placeholders = string.Join(", ", row.Names.Select(_ => "?"));
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Nazwa tabeli to stała wywołującego, a nazwy kolumn pochodzą ze schematu bazy, nie z danych wejściowych.
+        // [WARNINGS AND CONSEQUENCES]
+        // The table name is a constant of the caller and the column names come from the database schema, not from input data.
 #pragma warning disable CA2100
         using var command = new OleDbCommand($"INSERT INTO {table} ({columns}) VALUES ({placeholders})", connection, transaction);
 #pragma warning restore CA2100
@@ -887,16 +986,16 @@ public static partial class ProjectWriter
             return new OleDbParameter { OleDbType = OleDbType.Date, Value = boxed };
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Nieznany typ kolumny: nie zgadujemy konwersji, bo zapis błędnego typu uszkodziłby bazę projektu.
-        throw new InvalidDataException($"Nieobsługiwany typ kolumny przy kopiowaniu wiersza: {type.Name}.");
+        // [ERROR HANDLING AND EDGE CASES]
+        // Unknown column type: we do not guess the conversion, because writing a wrong type would damage the project database.
+        throw new InvalidDataException(Msg.Format(ProjectText.Writer_UnsupportedColumnType, type.Name));
     }
 
     private static bool ToBool(object value) => value is bool flag ? flag : Convert.ToInt32(value, CultureInfo.InvariantCulture) != 0;
 
     private static int ToInt32(object value) => value is bool flag ? (flag ? -1 : 0) : Convert.ToInt32(value, CultureInfo.InvariantCulture);
 
-    // Wiersz DLU konstruowany od zera; kolumny TemplateGuid, InUse i NeedToDownload są typu Boolean, IsCompiled to Integer.
+    // A DLU row built from scratch; the TemplateGuid, InUse and NeedToDownload columns are Boolean, IsCompiled is an Integer.
     private static void InsertDlu(OleDbConnection connection, OleDbTransaction transaction, int guid, int topicType, int dluType, bool inUse, bool needToDownload)
     {
         using var command = new OleDbCommand(
@@ -924,8 +1023,8 @@ public static partial class ProjectWriter
     private static string BuildInsert(string table, string[] columns) =>
         $"INSERT INTO {table} ({string.Join(", ", columns)}) VALUES ({string.Join(", ", columns.Select(_ => "?"))})";
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Parametry OLE DB są pozycyjne ('?'): kolejność argumentów musi odpowiadać kolejności kolumn w poleceniu.
+    // [WARNINGS AND CONSEQUENCES]
+    // OLE DB parameters are positional ('?'): the order of arguments must match the order of columns in the command.
     private static void Add(OleDbCommand command, params OleDbParameter[] parameters)
     {
         foreach (var parameter in parameters)

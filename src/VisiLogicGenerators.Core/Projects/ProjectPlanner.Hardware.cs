@@ -1,15 +1,17 @@
 using System.Globalization;
 using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.Inspection;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-// [ARCHITEKTURA I ADR]
-// Planowanie sekcji hardware: konfiguracja I/O (GT2) -> moduły rozszerzeń (GT3) -> przypisania Memory Linked IO.
-// Planer pracuje na modelu roboczym (bieżąca konfiguracja i moduły), a wynik opisuje jako listy usunięć i wstawień
-// (PlannedHardware), które ProjectWriter wykonuje w jednej transakcji. Katalog sprzętu pochodzi z ProjectPlanOptions.Hardware.
+// [ARCHITECTURE AND ADR]
+// Planning of the hardware section: I/O configuration (GT2) -> expansion modules (GT3) -> Memory Linked IO assignments.
+// The planner works on a working model (current configuration and modules) and describes the result as lists of removals and insertions
+// (PlannedHardware) that ProjectWriter executes in one transaction. The hardware catalog comes from ProjectPlanOptions.Hardware.
 public static partial class ProjectPlanner
 {
     private const int HardwareUnitType = 1;
@@ -59,7 +61,7 @@ public static partial class ProjectPlanner
 
             if (_options.Hardware is not { } catalog)
             {
-                Error(ProjectIssueCodes.HardwareModelUnknown, "Katalog sprzętu nie został wczytany; sekcja hardware wymaga katalogu templates\\hwcfg.", "hardware");
+                Error(ProjectIssueCodes.HardwareModelUnknown, ProjectText.Hardware_CatalogNotLoaded, "hardware");
                 return;
             }
 
@@ -69,7 +71,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.HardwareBaseMissing,
-                    "Projekt nie ma jednostki (GeneralType 1) w HW_Elements; sekcja hardware wymaga wiersza jednostki.",
+                    ProjectText.Hardware_NoUnit,
                     "hardware");
                 return;
             }
@@ -77,21 +79,21 @@ public static partial class ProjectPlanner
             var unit = catalog.Find(unitRow.Model);
             if (unit is null)
             {
-                Error(ProjectIssueCodes.HardwareModelUnknown, $"Jednostka projektu '{unitRow.Model}' nie występuje w katalogu sprzętu.", "hardware");
+                Error(ProjectIssueCodes.HardwareModelUnknown, Msg.Format(ProjectText.Hardware_UnitNotInCatalog, unitRow.Model), "hardware");
                 return;
             }
 
             _hwActive = true;
             _hwNextElement = _snapshot.HwElements.Max(e => e.ElementId) + 1;
 
-            // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-            // IOID jest wspólnym licznikiem projektu: nowy kanał dostaje MAX(IOID)+1, a projekt bez wierszy zaczyna od 0.
-            // Proste I/O mają IOID -1, więc maksimum po wszystkich wierszach daje 0 także przy samych prostych I/O.
+            // [ALGORITHM AND MATH]
+            // IOID is a counter shared by the project: a new channel gets MAX(IOID)+1, and a project without rows starts from 0.
+            // Simple I/O have IOID -1, so the maximum over all rows gives 0 also with simple I/O only.
             _hwNextIoId = (_snapshot.HwOperands.Count == 0 ? HardwareSimpleIoId : _snapshot.HwOperands.Max(r => r.IoId)) + 1;
 
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Projekt bez snap-in (np. V-570) nie ma wiersza GeneralType 2: _hwConfig zostaje null, a konfigurację I/O
-            // dodaje PlanIoConfiguration tą samą ścieżką wstawienia co zamiana (REF: wiersz Rail/Position -1, 2 bajty BinaryData).
+            // [ERROR HANDLING AND EDGE CASES]
+            // A project without a snap-in (e.g. V-570) has no GeneralType 2 row: _hwConfig stays null, and the I/O configuration
+            // is added by PlanIoConfiguration through the same insertion path as a replacement (REF: row Rail/Position -1, 2 bytes of BinaryData).
             _hwConfig = configRow is null
                 ? null
                 : new HwSlot(configRow.ElementId, configRow.Model, HardwareConfigurationPosition, catalog.Find(configRow.Model), false);
@@ -116,19 +118,19 @@ public static partial class ProjectPlanner
             var target = catalog.Find(model);
             if (target is null)
             {
-                Error(ProjectIssueCodes.HardwareModelUnknown, $"Model '{model}' nie występuje w katalogu sprzętu.", location);
+                Error(ProjectIssueCodes.HardwareModelUnknown, Msg.Format(ProjectText.Hardware_ModelNotInCatalog, model), location);
                 return;
             }
 
             if (target.Kind != HardwareElementKind.IoConfiguration)
             {
-                Error(ProjectIssueCodes.HardwareModelUnknown, $"Model '{target.ElementModel}' nie jest konfiguracją I/O (GeneralType {target.GeneralType}).", location);
+                Error(ProjectIssueCodes.HardwareModelUnknown, Msg.Format(ProjectText.Hardware_NotIoConfiguration, target.ElementModel, target.GeneralType), location);
                 return;
             }
 
             if (!HardwareRules.IsCompatible(catalog, unit, target))
             {
-                Error(ProjectIssueCodes.HardwareIncompatible, $"Konfiguracja I/O '{target.ElementModel}' jest niezgodna z jednostką '{unit.ElementModel}'.", location);
+                Error(ProjectIssueCodes.HardwareIncompatible, Msg.Format(ProjectText.Hardware_ConfigurationIncompatible, target.ElementModel, unit.ElementModel), location);
                 return;
             }
 
@@ -137,17 +139,17 @@ public static partial class ProjectPlanner
             {
                 _hwConfig = InsertHwElement(target, HardwareConfigurationRail, HardwareConfigurationPosition, 0, location);
                 _hwIoConfigurationChanged = true;
-                Info(ProjectIssueCodes.HardwareInfo, $"Dodano konfigurację I/O '{target.ElementModel}' do projektu bez snap-in.", location);
+                Info(ProjectIssueCodes.HardwareInfo, Msg.Format(ProjectText.Hardware_ConfigurationAdded, target.ElementModel), location);
                 return;
             }
 
             if (string.Equals(current.Model, target.ElementModel, StringComparison.OrdinalIgnoreCase))
             {
-                Info(ProjectIssueCodes.HardwareInfo, $"Konfiguracja I/O '{target.ElementModel}' jest już ustawiona; bez zmian.", location);
+                Info(ProjectIssueCodes.HardwareInfo, Msg.Format(ProjectText.Hardware_ConfigurationUnchanged, target.ElementModel), location);
                 return;
             }
 
-            RemoveHwElement(current, "konfiguracji I/O", location);
+            RemoveHwElement(current, ProjectText.Hardware_ChangedConfiguration, location);
             _hwConfig = InsertHwElement(target, HardwareConfigurationRail, HardwareConfigurationPosition, 0, location);
             _hwIoConfigurationChanged = true;
         }
@@ -158,15 +160,15 @@ public static partial class ProjectPlanner
             var accepted = new List<(string Location, ResolvedHardwareModule Module)>();
             for (var i = 0; i < modules.Count; i++)
             {
-                var location = $"hardware.modules, pozycja {i + 1}";
+                var location = Msg.Format(ProjectText.Hardware_PlaceModule, i + 1);
                 var module = modules[i];
                 if (module.Position is < 1 or > HardwareMaxPosition)
                 {
-                    Error(ProjectIssueCodes.HardwarePositionInvalid, $"Pozycja modułu {module.Position} poza zakresem 1..{HardwareMaxPosition}.", location);
+                    Error(ProjectIssueCodes.HardwarePositionInvalid, Msg.Format(ProjectText.Hardware_ModulePositionOutOfRange, module.Position, HardwareMaxPosition), location);
                 }
                 else if (!seen.Add(module.Position))
                 {
-                    Error(ProjectIssueCodes.HardwarePositionInvalid, $"Pozycja {module.Position} powtarza się w sekcji modules.", location);
+                    Error(ProjectIssueCodes.HardwarePositionInvalid, Msg.Format(ProjectText.Hardware_PositionRepeated, module.Position), location);
                 }
                 else
                 {
@@ -174,18 +176,18 @@ public static partial class ProjectPlanner
                 }
             }
 
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Najpierw usunięcia, potem dodania i zamiany: kolejność numeracji ElementID jest wtedy przewidywalna
-            // i nie zależy od kolejności wpisów w manifeście.
+            // [INTENT AND RATIONALE]
+            // Removals first, then additions and replacements: the ElementID numbering order is then predictable
+            // and does not depend on the order of the manifest entries.
             foreach (var (location, module) in accepted.Where(a => a.Module.Model is null))
             {
                 if (!_hwModules.Remove(module.Position, out var slot))
                 {
-                    Error(ProjectIssueCodes.HardwarePositionInvalid, $"Pozycja {module.Position} jest pusta; nie ma modułu do usunięcia.", location);
+                    Error(ProjectIssueCodes.HardwarePositionInvalid, Msg.Format(ProjectText.Hardware_PositionEmpty, module.Position), location);
                     continue;
                 }
 
-                RemoveHwElement(slot, $"modułu '{slot.Model}' (pozycja {module.Position})", location);
+                RemoveHwElement(slot, Msg.Format(CoreText.Hardware_OwnerModule, slot.Model, module.Position), location);
                 _hwModulesRemoved++;
             }
 
@@ -199,7 +201,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.HardwarePositionInvalid,
-                    $"Moduł '{adapter.Model}' (pozycja {adapter.Position}) ma wewnętrzny adapter i musi być jedynym modułem na szynie.",
+                    Msg.Format(ProjectText.Hardware_InternalAdapter, adapter.Model, adapter.Position),
                     "hardware.modules");
             }
         }
@@ -209,19 +211,19 @@ public static partial class ProjectPlanner
             var target = catalog.Find(module.Model!);
             if (target is null)
             {
-                Error(ProjectIssueCodes.HardwareModelUnknown, $"Model '{module.Model}' nie występuje w katalogu sprzętu.", location);
+                Error(ProjectIssueCodes.HardwareModelUnknown, Msg.Format(ProjectText.Hardware_ModelNotInCatalog, module.Model), location);
                 return;
             }
 
             if (target.Kind != HardwareElementKind.ExpansionModule)
             {
-                Error(ProjectIssueCodes.HardwareModelUnknown, $"Model '{target.ElementModel}' nie jest modułem rozszerzeń (GeneralType {target.GeneralType}).", location);
+                Error(ProjectIssueCodes.HardwareModelUnknown, Msg.Format(ProjectText.Hardware_NotExpansionModule, target.ElementModel, target.GeneralType), location);
                 return;
             }
 
             if (!HardwareRules.IsCompatible(catalog, unit, target))
             {
-                Error(ProjectIssueCodes.HardwareIncompatible, $"Moduł '{target.ElementModel}' jest niezgodny z jednostką '{unit.ElementModel}'.", location);
+                Error(ProjectIssueCodes.HardwareIncompatible, Msg.Format(ProjectText.Hardware_ModuleIncompatible, target.ElementModel, unit.ElementModel), location);
                 return;
             }
 
@@ -229,11 +231,11 @@ public static partial class ProjectPlanner
             {
                 if (string.Equals(existing.Model, target.ElementModel, StringComparison.OrdinalIgnoreCase))
                 {
-                    Info(ProjectIssueCodes.HardwareInfo, $"Moduł '{target.ElementModel}' już jest w pozycji {module.Position}; bez zmian.", location);
+                    Info(ProjectIssueCodes.HardwareInfo, Msg.Format(ProjectText.Hardware_ModuleUnchanged, target.ElementModel, module.Position), location);
                     return;
                 }
 
-                RemoveHwElement(existing, $"modułu '{existing.Model}' (pozycja {module.Position}, zamiana)", location);
+                RemoveHwElement(existing, Msg.Format(ProjectText.Hardware_OwnerModuleReplaced, existing.Model, module.Position), location);
             }
 
             _hwModules[module.Position] = InsertHwElement(
@@ -245,9 +247,9 @@ public static partial class ProjectPlanner
             _hwModulesAdded++;
         }
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Adres bazowy proste I/O: konfiguracja I/O zaczyna od 0, moduł w pozycji p od 16 * (p + 1); punkty numerowane kolejno
-        // od bazy (liczba wejść i wyjść z pliku ini, nie z tekstu PNP). Każdy punkt dostaje też wiersz LdrOperands typu 9 lub 10.
+        // [ALGORITHM AND MATH]
+        // Base address of simple I/O: the I/O configuration starts at 0, a module at position p at 16 * (p + 1); points are numbered consecutively
+        // from the base (the number of inputs and outputs comes from the ini file, not from the PNP text). Each point also gets an LdrOperands row of type 9 or 10.
         private HwSlot InsertHwElement(HardwareElement model, int rail, int position, int baseAddress, string location)
         {
             var elementId = _hwNextElement++;
@@ -276,9 +278,9 @@ public static partial class ProjectPlanner
             }
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Usunięcie albo zamiana elementu kasuje jego przypisania Memory Linked (VisiLogic nie przenosi ich automatycznie);
-        // lista kanałów trafia do ostrzeżenia, aby manifest mógł je od razu odtworzyć w sekcji memoryLinked.
+        // [ERROR HANDLING AND EDGE CASES]
+        // Removing or replacing an element deletes its Memory Linked assignments (VisiLogic does not move them automatically);
+        // the channel list goes into the warning so that the manifest can recreate them right away in the memoryLinked section.
         private void RemoveHwElement(HwSlot slot, string what, string location)
         {
             _hwRemovedRows.Add(new PlannedHwOperandRemoval(slot.ElementId, null));
@@ -290,7 +292,7 @@ public static partial class ProjectPlanner
                 _hwAssignmentsRemoved += channels.Count;
                 Warning(
                     ProjectIssueCodes.HardwareAssignmentsRemoved,
-                    $"Zmiana {what} kasuje przypisania Memory Linked IO ({channels.Count}): {string.Join("; ", channels)}.",
+                    Msg.Format(ProjectText.Hardware_AssignmentsRemoved, what, channels.Count, string.Join("; ", channels)),
                     location);
             }
         }
@@ -303,7 +305,7 @@ public static partial class ProjectPlanner
                 var first = group.First();
                 var mode = HardwareOptionCodes.ModeName(first.IoGeneralType, first.IoType) ?? first.IoType.ToString(CultureInfo.InvariantCulture);
                 var operands = string.Join(", ", group.OrderBy(r => r.OperandIndex).Select(r => FormatHwOperand(r.OperandType, r.Address)));
-                result.Add($"kanał {first.IoGeneralIndex}, tryb {mode} ({operands})");
+                result.Add(Msg.Format(ProjectText.Hardware_ChannelDescription, first.IoGeneralIndex, mode, operands));
             }
 
             return result;
@@ -317,36 +319,36 @@ public static partial class ProjectPlanner
             for (var i = 0; i < entries.Count; i++)
             {
                 var entry = entries[i];
-                var location = $"hardware.memoryLinked, pozycja {i + 1}";
+                var location = Msg.Format(ProjectText.Hardware_PlaceMemoryLinked, i + 1);
                 if (entry.Position is < 0 or > HardwareMaxPosition)
                 {
-                    Error(ProjectIssueCodes.HardwarePositionInvalid, $"Pozycja {entry.Position} poza zakresem 0..{HardwareMaxPosition} (0 = konfiguracja I/O).", location);
+                    Error(ProjectIssueCodes.HardwarePositionInvalid, Msg.Format(ProjectText.Hardware_PositionOutOfRange, entry.Position, HardwareMaxPosition), location);
                     continue;
                 }
 
                 var slot = entry.Position == 0 ? _hwConfig : _hwModules.GetValueOrDefault(entry.Position);
                 if (slot is null && entry.Position == 0)
                 {
-                    Error(ProjectIssueCodes.HardwareChannelUnknown, "Projekt nie ma konfiguracji I/O (snap-in); dodaj hardware.ioConfiguration.", location);
+                    Error(ProjectIssueCodes.HardwareChannelUnknown, ProjectText.Hardware_NoIoConfiguration, location);
                     continue;
                 }
 
                 if (slot is null)
                 {
-                    Error(ProjectIssueCodes.HardwareChannelUnknown, $"W pozycji {entry.Position} nie ma elementu (po zmianach z sekcji modules).", location);
+                    Error(ProjectIssueCodes.HardwareChannelUnknown, Msg.Format(ProjectText.Hardware_NoElementAtPosition, entry.Position), location);
                     continue;
                 }
 
                 if (slot.Catalog is null)
                 {
-                    Error(ProjectIssueCodes.HardwareModelUnknown, $"Element '{slot.Model}' (pozycja {entry.Position}) nie występuje w katalogu sprzętu; nie znam jego kanałów.", location);
+                    Error(ProjectIssueCodes.HardwareModelUnknown, Msg.Format(ProjectText.Hardware_ElementChannelsUnknown, slot.Model, entry.Position), location);
                     continue;
                 }
 
                 var channel = slot.Catalog.MemoryLinkedIos.FirstOrDefault(m => m.IoGeneralIndex == entry.IoGeneralIndex);
                 if (channel is null)
                 {
-                    Error(ProjectIssueCodes.HardwareChannelUnknown, $"Element '{slot.Model}' nie ma kanału Memory Linked o ioGeneralIndex {entry.IoGeneralIndex}.", location);
+                    Error(ProjectIssueCodes.HardwareChannelUnknown, Msg.Format(ProjectText.Hardware_NoMemoryLinkedChannel, slot.Model, entry.IoGeneralIndex), location);
                     continue;
                 }
 
@@ -371,7 +373,7 @@ public static partial class ProjectPlanner
         {
             if (existing.Count == 0)
             {
-                Info(ProjectIssueCodes.HardwareInfo, $"Kanał {channel.IoGeneralIndex} elementu '{slot.Model}' nie ma przypisania; nic do usunięcia.", location);
+                Info(ProjectIssueCodes.HardwareInfo, Msg.Format(ProjectText.Hardware_NoAssignmentToRemove, channel.IoGeneralIndex, slot.Model), location);
                 return;
             }
 
@@ -399,13 +401,13 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.HardwareOperandsInvalid,
-                    $"Kanał {channel.IoGeneralIndex} elementu '{slot.Model}' nie obsługuje filtra (wymaga kanału analogowego elementu z NeedsFilter).",
+                    Msg.Format(ProjectText.Hardware_FilterUnsupported, channel.IoGeneralIndex, slot.Model),
                     location);
             }
 
             if (entry.Units is not null && !element.NeedsUnits)
             {
-                Error(ProjectIssueCodes.HardwareOperandsInvalid, $"Element '{slot.Model}' nie obsługuje jednostek (NeedsUnits = 0).", location);
+                Error(ProjectIssueCodes.HardwareOperandsInvalid, Msg.Format(ProjectText.Hardware_UnitsUnsupported, slot.Model), location);
             }
 
             if (_issues.Count(i => i.Severity == ToolIssueSeverity.Error) > before || mode is null)
@@ -437,10 +439,10 @@ public static partial class ProjectPlanner
                     entry.Filter ?? 0,
                     entry.Units ?? 0));
 
-                // [INTENCJA I POWÓD DZIAŁANIA]
-                // Istniejący operand zachowuje opis (null = bez zmiany); brakujący dostaje opis wynikający z rodzaju slotu.
-                // Wyjątek: zastępczy opis "\0" (slot bez podpisu) ustępuje podpisowi slotu, jak w VisiLogic (REF hw04: MI 30 wspólny
-                // dla HSC i przeładowania dostaje "Counter Value"). Opis wpisany przez użytkownika nigdy nie jest nadpisywany.
+                // [INTENT AND RATIONALE]
+                // An existing operand keeps its description (null = unchanged); a missing one gets a description derived from the slot kind.
+                // Exception: the placeholder description "\0" (slot without a caption) gives way to the slot caption, as in VisiLogic (REF hw04: MI 30 shared
+                // by HSC and reload gets "Counter Value"). A description entered by the user is never overwritten.
                 var key = (operand.TypeCode, operand.Address);
                 var known = _existingOperands.ContainsKey(key) || _operands.ContainsKey(key);
                 var caption = CaptionText(slotInfo.CaptionType);
@@ -471,7 +473,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.HardwareModeInvalid,
-                    $"Nieznana nazwa trybu '{text}' dla kanału {channel.IoGeneralIndex}; użyj kodu liczbowego z opcji kanału ({string.Join(", ", channel.AvailableOptions)}).",
+                    Msg.Format(ProjectText.Hardware_UnknownMode, text, channel.IoGeneralIndex, string.Join(", ", channel.AvailableOptions)),
                     location);
                 return null;
             }
@@ -480,7 +482,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.HardwareModeInvalid,
-                    $"Tryb {code} nie należy do opcji kanału {channel.IoGeneralIndex} ({string.Join(", ", channel.AvailableOptions)}).",
+                    Msg.Format(ProjectText.Hardware_ModeNotAvailable, code, channel.IoGeneralIndex, string.Join(", ", channel.AvailableOptions)),
                     location);
                 return null;
             }
@@ -494,7 +496,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.HardwareOperandsInvalid,
-                    $"Kanał {channel.IoGeneralIndex} wymaga {channel.OperandsCount} operandów, podano {entry.Operands.Count}.",
+                    Msg.Format(ProjectText.Hardware_OperandCount, channel.IoGeneralIndex, channel.OperandsCount, entry.Operands.Count),
                     location);
                 return;
             }
@@ -507,7 +509,7 @@ public static partial class ProjectPlanner
                 {
                     Error(
                         ProjectIssueCodes.HardwareOperandsInvalid,
-                        $"Operand {k} ({operand.TypeName} {operand.Address}) ma typ niedozwolony dla slotu kanału {channel.IoGeneralIndex} (dozwolone kody typów: {string.Join(", ", enable)}).",
+                        Msg.Format(ProjectText.Hardware_OperandTypeNotAllowed, k, operand.TypeName, operand.Address, channel.IoGeneralIndex, string.Join(", ", enable)),
                         location);
                 }
             }
@@ -527,14 +529,14 @@ public static partial class ProjectPlanner
             _ => HardwarePlaceholderCaption,
         };
 
-        /// <summary>Opis zastępczy VisiLogic dla slotu bez podpisu: dosłownie backslash i zero (2 znaki).</summary>
+        /// <summary>VisiLogic placeholder description for a slot without a caption: literally a backslash and a zero (2 characters).</summary>
         private const string HardwarePlaceholderCaption = "\\0";
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Wywoływane po zaplanowaniu wszystkich sekcji: wiersze LdrOperands typów 9/10 adresów, które przestały istnieć, są kasowane
-        // tylko przy pustym opisie i tylko wtedy, gdy żadna sekcja planu ich nie dotyka. Opisane zostają (Info PRJ068).
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Adres, który zniknął, a jest użyty w LAD albo HMI, to błąd PRJ067 (zapis zostałby odrzucony przed zmianą bazy).
+        // [INTENT AND RATIONALE]
+        // Called after all sections are planned: LdrOperands rows of types 9/10 for addresses that ceased to exist are deleted
+        // only when the description is empty and no plan section touches them. Described ones stay (Info PRJ068).
+        // [ERROR HANDLING AND EDGE CASES]
+        // An address that disappeared and is used in the LAD or HMI is error PRJ067 (the write would be rejected before changing the database).
         private void FinalizeHardware()
         {
             if (!_hwActive)
@@ -565,7 +567,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.HardwareIoInUse,
-                    $"Zmiana sprzętu usuwa wejścia lub wyjścia używane w LAD albo HMI: {string.Join(", ", inUse.Select(k => FormatHwOperand(k.Type, k.Address)))}.",
+                    Msg.Format(ProjectText.Hardware_IoInUse, string.Join(", ", inUse.Select(k => FormatHwOperand(k.Type, k.Address)))),
                     "hardware");
             }
 
@@ -592,7 +594,7 @@ public static partial class ProjectPlanner
             {
                 Info(
                     ProjectIssueCodes.HardwareInfo,
-                    $"Zachowano {kept.Count} opisanych operandów I/O poza nowym zakresem sprzętu: {string.Join(", ", kept)}.",
+                    Msg.Format(ProjectText.Hardware_KeptDescribedOperands, kept.Count, string.Join(", ", kept)),
                     "hardware");
             }
 
@@ -602,13 +604,13 @@ public static partial class ProjectPlanner
         private static bool IsPhysicalIo(SnapshotHwOperand row) =>
             row.IoId == HardwareSimpleIoId && row.OperandType is HardwareInputOperandType or HardwareOutputOperandType;
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Build All w VisiLogic odrzuca dwa kanały Memory Linked na jednym fizycznym szybkim wejściu lub wyjściu
-        // ("duplicate definition for high speed input"): HSC i HSC z przeładowaniem na tym samym wejściu (REF hw04),
-        // PWM i sterowanie krokowe na tym samym wyjściu (REF hw05). Fizyczny punkt wskazuje DestOperand kanału (>= 0)
-        // w pliku ini; w katalogu VisiLogic 9.09 tylko kanały GeneralType 5 i 7 (wejścia) oraz 8 i 11 (wyjścia) mają DestOperand >= 0.
-        // Konflikt, w którym bierze udział przypisanie z tego manifestu, jest błędem; konflikt zastany w pliku bazowym,
-        // którego manifest nie dotyka, jest ostrzeżeniem (zapis nie pogarsza pliku, ale Build All i tak go odrzuci).
+        // [ERROR HANDLING AND EDGE CASES]
+        // Build All in VisiLogic rejects two Memory Linked channels on one physical high-speed input or output
+        // ("duplicate definition for high speed input"): HSC and HSC with reload on the same input (REF hw04),
+        // PWM and stepper control on the same output (REF hw05). The physical point is given by the channel DestOperand (>= 0)
+        // in the ini file; in the VisiLogic 9.09 catalog only GeneralType 5 and 7 (inputs) and 8 and 11 (outputs) channels have DestOperand >= 0.
+        // A conflict involving an assignment from this manifest is an error; a conflict already present in the base file
+        // that the manifest does not touch is a warning (the write does not make the file worse, but Build All rejects it anyway).
         private void CheckHardwareIoConflicts()
         {
             var slots = _hwModules.Values.ToDictionary(s => s.ElementId);
@@ -633,23 +635,27 @@ public static partial class ProjectPlanner
             foreach (var conflict in conflicts)
             {
                 var slot = slots[conflict.ElementId];
-                var owner = slot.Position == HardwareConfigurationPosition ? $"konfiguracji I/O '{slot.Model}'" : $"modułu '{slot.Model}' (pozycja {slot.Position})";
+                var owner = slot.Position == HardwareConfigurationPosition
+                    ? Msg.Format(CoreText.Hardware_OwnerConfiguration, slot.Model)
+                    : Msg.Format(CoreText.Hardware_OwnerModule, slot.Model, slot.Position);
 
                 if (conflict.Kind == HardwareIoConflictKind.DuplicateChannel)
                 {
                     ReportHardwareConflict(
                         conflict.TouchesNew,
-                        $"Kanał {conflict.IoGeneralIndex} {owner} ma {conflict.AssignmentCount} przypisania Memory Linked; dozwolone jest jedno.");
+                        Msg.Format(ProjectText.Hardware_DuplicateChannel, conflict.IoGeneralIndex, owner, conflict.AssignmentCount));
                     continue;
                 }
 
                 var channels = conflict.Channels
-                    .Select(c => string.Create(CultureInfo.InvariantCulture, $"kanał {c.IoGeneralIndex} ({c.Kind})"));
-                ReportHardwareConflict(
-                    conflict.TouchesNew,
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"Szybkie {HardwareRules.DirectionName(conflict.Direction!.Value)} nr {conflict.DestOperand} {owner} ma kilka definicji: {string.Join(", ", channels)}; VisiLogic przy Build All zgłasza duplicate definition. Zostaw jedno przypisanie (pozostałe usuń wpisem remove)."));
+                    .Select(c => Msg.Format(CoreText.Hardware_ChannelWithKind, c.IoGeneralIndex, c.Kind));
+                var definitions = Msg.Format(
+                    CoreText.Hardware_HighSpeedConflict,
+                    HardwareRules.DirectionName(conflict.Direction!.Value),
+                    conflict.DestOperand,
+                    owner,
+                    string.Join(", ", channels));
+                ReportHardwareConflict(conflict.TouchesNew, $"{definitions} {CoreText.Hardware_HighSpeedConflictRemoveHint}");
             }
         }
 
@@ -661,7 +667,7 @@ public static partial class ProjectPlanner
             }
             else
             {
-                Warning(ProjectIssueCodes.HardwareIoConflict, $"{message} Konflikt jest już w pliku bazowym.", "hardware");
+                Warning(ProjectIssueCodes.HardwareIoConflict, Msg.Format(ProjectText.Hardware_ConflictInBase, message), "hardware");
             }
         }
     }

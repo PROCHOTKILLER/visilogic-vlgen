@@ -1,9 +1,10 @@
 using System.Text.Json;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
 
-/// <summary>Wypisuje wynik polecenia: kopertę JSON (<c>--json</c>) albo tekst i zwraca kod wyjścia.</summary>
+/// <summary>Writes the command result: the JSON envelope (<c>--json</c>) or text, and returns the exit code.</summary>
 internal static class ResultWriter
 {
     private static readonly JsonSerializerOptions IndentedOptions = new() { WriteIndented = true };
@@ -12,15 +13,20 @@ internal static class ResultWriter
     {
         ArgumentNullException.ThrowIfNull(result);
 
-        // [ARCHITEKTURA I ADR]
-        // W trybie JSON na stdout trafia wyłącznie koperta: agent AI parsuje cały strumień jednym wywołaniem.
+        // [ARCHITECTURE AND ADR]
+        // The envelope always states the language of its human-readable texts (field "language"); agents should rely on
+        // the stable codes (issue codes, exit codes, JSON property names), not on the wording.
+        result.Language = UiLanguage.Current;
+
+        // [ARCHITECTURE AND ADR]
+        // In JSON mode only the envelope goes to stdout: an AI agent parses the whole stream in a single call.
         if (json)
         {
             Console.Out.WriteLine(ToolResultJson.Serialize(result, ToolVersion.Current));
             return result.ExitCode;
         }
 
-        // Kolejność jak dotąd w weryfikacji: najpierw ustalenia (błędy na stderr), potem linia podsumowania.
+        // Same order as in verification so far: findings first (errors on stderr), then the summary line.
         foreach (var issue in result.Issues)
         {
             var writer = issue.Severity == ToolIssueSeverity.Error ? Console.Error : Console.Out;
@@ -32,7 +38,7 @@ internal static class ResultWriter
             Console.Out.WriteLine(message);
         }
 
-        // Polecenia bez własnych komunikatów (np. schema) wypisują sam ładunek.
+        // Commands without their own messages (e.g. schema) print the payload only.
         if (result.Messages.Count == 0 && result.Data is not null)
         {
             Console.Out.WriteLine(result.Data.ToJsonString(IndentedOptions));

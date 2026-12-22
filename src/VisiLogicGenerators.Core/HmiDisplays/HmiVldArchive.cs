@@ -1,14 +1,16 @@
 using System.IO.Compression;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
-/// <summary>Pakowanie i bezpieczne rozpakowanie archiwum .vld (ZIP z jedną bazą <c>HMIBufferColorPages.udb</c>).</summary>
+/// <summary>Packing and safe unpacking of the .vld archive (ZIP with a single database <c>HMIBufferColorPages.udb</c>).</summary>
 public static class HmiVldArchive
 {
     public const string DatabaseEntryName = "HMIBufferColorPages.udb";
     public const long MaxDatabaseBytes = 512L * 1024 * 1024;
 
-    /// <summary>Tworzy .vld z jednym wpisem; istniejący plik wynikowy jest zastępowany.</summary>
+    /// <summary>Creates a .vld with one entry; an existing output file is replaced.</summary>
     public static void Pack(string databasePath, string vldPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
@@ -29,10 +31,10 @@ public static class HmiVldArchive
         archive.CreateEntryFromFile(databasePath, DatabaseEntryName, CompressionLevel.Optimal);
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Zip Slip: nie używamy ExtractToDirectory ani nazw wpisów ze ścieżek archiwum; szukany jest wyłącznie wpis o znanej
-    // nazwie (bez separatorów), a plik trafia pod ścieżkę wskazaną przez wywołującego. Rozmiar ograniczony (zip bomb).
-    /// <summary>Wypakowuje bazę .udb do <paramref name="destinationPath"/>; zwraca false, gdy archiwum nie zawiera wymaganego wpisu.</summary>
+    // [WARNINGS AND CONSEQUENCES]
+    // Zip Slip: neither ExtractToDirectory nor entry names taken from archive paths are used; only the entry with the known
+    // name (no separators) is looked up, and the file goes to the path given by the caller. The size is limited (zip bomb).
+    /// <summary>Extracts the .udb database to <paramref name="destinationPath"/>; returns false when the archive has no required entry.</summary>
     public static bool TryExtractDatabase(string vldPath, string destinationPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(vldPath);
@@ -47,7 +49,7 @@ public static class HmiVldArchive
 
         if (entry.Length > MaxDatabaseBytes)
         {
-            throw new InvalidDataException($"Baza w archiwum przekracza dozwolone {MaxDatabaseBytes} bajtów.");
+            throw new InvalidDataException(Msg.Format(CoreText.Common_DatabaseInArchiveTooLarge, MaxDatabaseBytes));
         }
 
         using var source = entry.Open();
@@ -60,7 +62,7 @@ public static class HmiVldArchive
             copied += read;
             if (copied > MaxDatabaseBytes)
             {
-                throw new InvalidDataException($"Baza w archiwum przekracza dozwolone {MaxDatabaseBytes} bajtów.");
+                throw new InvalidDataException(Msg.Format(CoreText.Common_DatabaseInArchiveTooLarge, MaxDatabaseBytes));
             }
 
             target.Write(buffer, 0, read);
@@ -69,7 +71,7 @@ public static class HmiVldArchive
         return true;
     }
 
-    /// <summary>Tworzy prywatny katalog tymczasowy z unikalnym sufiksem.</summary>
+    /// <summary>Creates a private temporary directory with a unique suffix.</summary>
     public static string CreateWorkDirectory(string prefix)
     {
         var path = Path.Combine(Path.GetTempPath(), $"{prefix}_{Guid.NewGuid():N}");
@@ -88,13 +90,13 @@ public static class HmiVldArchive
         }
         catch (IOException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Sprzątanie katalogu tymczasowego jest best-effort: zablokowany plik nie może maskować pierwotnego błędu.
+            // [ERROR HANDLING AND EDGE CASES]
+            // Cleanup of the temporary directory is best-effort: a locked file must not mask the original error.
         }
         catch (UnauthorizedAccessException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Brak uprawnień do usunięcia katalogu tymczasowego nie jest błędem operacji; katalog usunie system.
+            // [ERROR HANDLING AND EDGE CASES]
+            // Missing permission to delete the temporary directory is not an operation error; the system will remove the directory.
         }
     }
 }

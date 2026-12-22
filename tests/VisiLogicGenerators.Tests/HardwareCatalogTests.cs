@@ -3,12 +3,12 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Testy parsera plików <c>HW Cfg\*.ini</c> i katalogu sprzętu (<c>vlgen hardware</c>).</summary>
+/// <summary>Tests of the <c>HW Cfg\*.ini</c> file parser and the hardware catalog (<c>vlgen hardware</c>).</summary>
 public sealed class HardwareCatalogTests : IDisposable
 {
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Próbka odwzorowuje cechy plików dostawcy: sekcje wcięte tabulatorami, komentarze ;, spację po '=', Description z przecinkami,
-    // operandy w sekcji HSI oraz wyjście analogowe (OperandsCount = 1 bez sekcji operandów).
+    // [INTENT AND RATIONALE]
+    // The sample mirrors traits of vendor files: tab-indented sections, ; comments, a space after '=', Description with commas,
+    // operands in the HSI section and an analog output (OperandsCount = 1 without an operand section).
     private static readonly string RichSample = string.Join(
         "\r\n",
         "[Details of Element]",
@@ -321,9 +321,9 @@ public sealed class HardwareCatalogTests : IDisposable
         Assert.Single(catalog.Elements, e => e.Kind == HardwareElementKind.Umi);
         Assert.DoesNotContain(catalog.Elements, e => e.Kind == HardwareElementKind.Unknown);
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Dwa pliki dostawcy (V130-33-TR20, V350-35-TR20) mają nagłówek '[Details of Memory Linked IO 16' bez ']';
-        // parser go toleruje z informacją HWC002 (Info), więc liczba sekcji zgadza się z MemoryLinkedIOsCount (brak HWC004).
+        // [WARNINGS AND CONSEQUENCES]
+        // Two vendor files (V130-33-TR20, V350-35-TR20) have the header '[Details of Memory Linked IO 16' without ']';
+        // the parser tolerates it with HWC002 (Info), so the section count matches MemoryLinkedIOsCount (no HWC004).
         Assert.All(catalog.Problems, p =>
         {
             Assert.Equal(HardwareIssueCodes.FileUnreadable, p.Code);
@@ -376,8 +376,8 @@ public sealed class HardwareCatalogTests : IDisposable
     private static string[] Models(IReadOnlyList<HardwareElement> elements) =>
         [.. elements.Select(e => e.ElementModel)];
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Katalog szablonów nie jest kopiowany do wyniku testów; szukamy go w górę drzewa, jak ExampleFiles szuka examples/.
+    // [INTENT AND RATIONALE]
+    // The template directory is not copied to the test output; it is searched for up the tree, as ExampleFiles searches for examples/.
     private static string RepositoryCatalogDirectory()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -393,7 +393,7 @@ public sealed class HardwareCatalogTests : IDisposable
         }
 
         throw new DirectoryNotFoundException(
-            $"Nie znaleziono src/VisiLogicGenerators.Cli/templates/hwcfg powyżej {AppContext.BaseDirectory}.");
+            $"src/VisiLogicGenerators.Cli/templates/hwcfg not found above {AppContext.BaseDirectory}.");
     }
 
     private void WriteIni(string fileName, string model, int generalType, int family, int expansions, int declared = 0, int sections = 0)

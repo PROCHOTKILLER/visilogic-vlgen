@@ -1,0 +1,1176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Reporting_VerifyOk" xml:space="preserve">
+    <value>Verification finished: no errors, warnings: {0} ({1}).</value>
+  </data>
+  <data name="Reporting_VerifyFailed" xml:space="preserve">
+    <value>Verification failed: errors {0}, warnings {1} ({2}).</value>
+  </data>
+  <data name="Common_DefinitionErrorSummary" xml:space="preserve">
+    <value>{0}: errors found: {1}.</value>
+  </data>
+  <data name="Common_JsonEmpty" xml:space="preserve">
+    <value>{0}: the JSON file is empty.</value>
+  </data>
+  <data name="Common_JsonLine" xml:space="preserve">
+    <value> (line {0})</value>
+  </data>
+  <data name="Common_JsonInvalid" xml:space="preserve">
+    <value>{0}: invalid JSON{1}: {2}</value>
+  </data>
+  <data name="Common_JsonTextOrNumberExpected" xml:space="preserve">
+    <value>A string or a number was expected.</value>
+  </data>
+  <data name="Common_UnknownSchema" xml:space="preserve">
+    <value>Unknown schema '{0}' (allowed: {1}).</value>
+  </data>
+  <data name="Common_PathEmpty" xml:space="preserve">
+    <value>empty file path</value>
+  </data>
+  <data name="Common_PathInvalid" xml:space="preserve">
+    <value>invalid file path '{0}': {1}</value>
+  </data>
+  <data name="Common_PathDevice" xml:space="preserve">
+    <value>device path '{0}' is not allowed (\\?\, \\.\); specify a local path</value>
+  </data>
+  <data name="Common_PathUnc" xml:space="preserve">
+    <value>network (UNC) path '{0}' is not allowed; copy the file to a local drive and specify the local path</value>
+  </data>
+  <data name="Common_PathReservedName" xml:space="preserve">
+    <value>name '{0}' is reserved for a Windows device; rename the file</value>
+  </data>
+  <data name="Common_PathContext" xml:space="preserve">
+    <value>File path in the input file</value>
+  </data>
+  <data name="Common_StreamLimit" xml:space="preserve">
+    <value>{0} exceeds the allowed {1} bytes after decompression.</value>
+  </data>
+  <data name="Database_X86Only" xml:space="preserve">
+    <value>vlgen runs only as an x86 process (Jet 4.0); use vlgen-x86-portable\vlgen.exe.</value>
+  </data>
+  <data name="Database_ProviderNotSupported" xml:space="preserve">
+    <value>Provider '{0}' is not supported: writing through ACE corrupts VisiLogic projects (Compile 34), only {1} is allowed.</value>
+  </data>
+  <data name="Database_ProviderNotRegistered" xml:space="preserve">
+    <value>Provider '{0}' is not registered for this process. Jet 4.0 is built into Windows only as 32-bit; run the x86 build of the program (vlgen-x86-portable\vlgen.exe).</value>
+  </data>
+  <data name="Operands_AddressEmpty" xml:space="preserve">
+    <value>empty operand address</value>
+  </data>
+  <data name="Operands_AddressInvalid" xml:space="preserve">
+    <value>invalid address '{0}' (expected a form such as 'MB 22')</value>
+  </data>
+  <data name="Operands_NoEntries" xml:space="preserve">
+    <value>no entries (expected a non-empty 'operands' array)</value>
+  </data>
+  <data name="Operands_Position" xml:space="preserve">
+    <value>entry {0}</value>
+  </data>
+  <data name="Operands_EntryEmpty" xml:space="preserve">
+    <value>empty entry</value>
+  </data>
+  <data name="Operands_SystemType" xml:space="preserve">
+    <value>type {0} is a system type (factory descriptions from the template) and cannot be edited</value>
+  </data>
+  <data name="Operands_UnsupportedType" xml:space="preserve">
+    <value>unsupported type '{0}' (allowed: {1})</value>
+  </data>
+  <data name="Operands_NumberRange" xml:space="preserve">
+    <value>{0}: allowed number range is 0..{1}</value>
+  </data>
+  <data name="Operands_DescriptionMissing" xml:space="preserve">
+    <value>{0}: description is missing</value>
+  </data>
+  <data name="Operands_AddressDuplicate" xml:space="preserve">
+    <value>{0}: address specified more than once</value>
+  </data>
+  <data name="Operands_CsvHeader" xml:space="preserve">
+    <value>CSV header does not match the specification: '{0}'.</value>
+  </data>
+  <data name="Operands_CsvLine" xml:space="preserve">
+    <value>Row {0}: invalid format or address.</value>
+  </data>
+  <data name="Operands_SheetUnsupportedType" xml:space="preserve">
+    <value>Unsupported operand type: '{0}'.</value>
+  </data>
+  <data name="Operands_SheetRange" xml:space="preserve">
+    <value>{0}: allowed range is 0..{1}.</value>
+  </data>
+  <data name="Operands_VlxPathNotFound" xml:space="preserve">
+    <value>No .vlx file or directory found: {0}</value>
+  </data>
+  <data name="DataTables_CsvEmpty" xml:space="preserve">
+    <value>the CSV file is empty (no header row)</value>
+  </data>
+  <data name="DataTables_Header" xml:space="preserve">
+    <value>header {0}</value>
+  </data>
+  <data name="DataTables_Row" xml:space="preserve">
+    <value>row {0}</value>
+  </data>
+  <data name="DataTables_CsvCellCount" xml:space="preserve">
+    <value>{0} cells for {1} columns (separator '{2}')</value>
+  </data>
+  <data name="DataTables_Table" xml:space="preserve">
+    <value>table {0}</value>
+  </data>
+  <data name="DataTables_HeaderBadType" xml:space="preserve">
+    <value>invalid type '{0}' in header '{1}'</value>
+  </data>
+  <data name="DataTables_HeaderBadSize" xml:space="preserve">
+    <value>invalid size '{0}' in header '{1}'</value>
+  </data>
+  <data name="DataTables_NoTables" xml:space="preserve">
+    <value>no tables (expected a non-empty 'tables' array)</value>
+  </data>
+  <data name="DataTables_NameDuplicate" xml:space="preserve">
+    <value>name '{0}' is repeated</value>
+  </data>
+  <data name="DataTables_TableEmpty" xml:space="preserve">
+    <value>empty table</value>
+  </data>
+  <data name="DataTables_RowCountMismatch" xml:space="preserve">
+    <value>{0} data rows were given, but 'rows' is {1}</value>
+  </data>
+  <data name="DataTables_LocationColumn" xml:space="preserve">
+    <value>{0}, column {1}</value>
+  </data>
+  <data name="DataTables_ColumnEmpty" xml:space="preserve">
+    <value>empty column</value>
+  </data>
+  <data name="DataTables_BadColumnType" xml:space="preserve">
+    <value>invalid type '{0}' (allowed: {1} or 1..9)</value>
+  </data>
+  <data name="DataTables_LocationCell" xml:space="preserve">
+    <value>{0}, row {1}, cell {2}</value>
+  </data>
+  <data name="DataTables_CellKind" xml:space="preserve">
+    <value>a cell must be a string, a number, a Boolean, null, or an array of such values</value>
+  </data>
+  <data name="DataTables_TableName" xml:space="preserve">
+    <value>the table name is missing or contains control characters</value>
+  </data>
+  <data name="DataTables_RowCountRange" xml:space="preserve">
+    <value>row count {0} is outside the range 1..{1}</value>
+  </data>
+  <data name="DataTables_NoColumns" xml:space="preserve">
+    <value>the table has no columns</value>
+  </data>
+  <data name="DataTables_ColumnName" xml:space="preserve">
+    <value>the column name is missing or contains control characters</value>
+  </data>
+  <data name="DataTables_ColumnNameDuplicate" xml:space="preserve">
+    <value>column name '{0}' is repeated</value>
+  </data>
+  <data name="DataTables_SizeRange" xml:space="preserve">
+    <value>size {0} is outside the range 1..{1}</value>
+  </data>
+  <data name="DataTables_ImageTooLarge" xml:space="preserve">
+    <value>the data image exceeds {0} bytes</value>
+  </data>
+  <data name="DataTables_CellCount" xml:space="preserve">
+    <value>{0} cells for {1} columns</value>
+  </data>
+  <data name="DataTables_LocationRow" xml:space="preserve">
+    <value>{0}, row {1}</value>
+  </data>
+  <data name="DataTables_LocationColumnName" xml:space="preserve">
+    <value>{0}, row {1}, column '{2}'</value>
+  </data>
+  <data name="DataTables_UnsupportedColumnType" xml:space="preserve">
+    <value>Unsupported column type.</value>
+  </data>
+  <data name="DataTables_TextTooLong" xml:space="preserve">
+    <value>the text has {0} characters, the column allows {1}</value>
+  </data>
+  <data name="DataTables_TextNotCp1250" xml:space="preserve">
+    <value>the text contains a character outside the Windows-1250 code page</value>
+  </data>
+  <data name="DataTables_ValueCount" xml:space="preserve">
+    <value>{0} values were given, the column has {1} elements</value>
+  </data>
+  <data name="DataTables_UnsupportedType" xml:space="preserve">
+    <value>unsupported column type {0}</value>
+  </data>
+  <data name="DataTables_NotInteger" xml:space="preserve">
+    <value>'{0}' is not an integer</value>
+  </data>
+  <data name="DataTables_OutOfRange" xml:space="preserve">
+    <value>value {0} is outside the range {1}..{2}</value>
+  </data>
+  <data name="DataTables_NotFloat" xml:space="preserve">
+    <value>'{0}' is not a floating-point number</value>
+  </data>
+  <data name="DataTables_OutOfFloatRange" xml:space="preserve">
+    <value>value {0} is outside the range of the Float type</value>
+  </data>
+  <data name="DataTables_NotBoolean" xml:space="preserve">
+    <value>'{0}' is not a Boolean value (allowed: 1/0, TRUE/FALSE, YES/NO, ON/OFF, T/F)</value>
+  </data>
+  <data name="DataTables_NoTableDefined" xml:space="preserve">
+    <value>No Data Tables table has been defined.</value>
+  </data>
+  <data name="DataTables_ColumnBytes" xml:space="preserve">
+    <value>the column takes {0} bytes, the limit is {1}</value>
+  </data>
+  <data name="DataTables_FormatRange" xml:space="preserve">
+    <value>format {0} is outside the range 0..{1}</value>
+  </data>
+  <data name="DataTables_NotTimer" xml:space="preserve">
+    <value>'{0}' is not a Timer value (integer in units of 10 ms, hh:mm:ss or hh:mm:ss.cc, at most 99:59:59.99)</value>
+  </data>
+  <data name="DataTables_XmlArrayColumn" xml:space="preserve">
+    <value>an array column cannot be transferred by XML (VisiLogic cannot open the tables after such an import); array columns are written by the project command</value>
+  </data>
+  <data name="DataTables_XmlUnsupportedType" xml:space="preserve">
+    <value>the VisiLogic XML import does not accept the column type {0}; Float and Timer columns are written by the project command</value>
+  </data>
+  <data name="PlcDb_Compressed" xml:space="preserve">
+    <value>The Data Tables block is not a valid compressed block.</value>
+  </data>
+  <data name="PlcDb_TooLarge" xml:space="preserve">
+    <value>The decompressed Data Tables block exceeds {0} bytes.</value>
+  </data>
+  <data name="PlcDb_Header" xml:space="preserve">
+    <value>The header of the Data Tables block is invalid.</value>
+  </data>
+  <data name="PlcDb_TableRecord" xml:space="preserve">
+    <value>The record of table {0} in the Data Tables block is invalid.</value>
+  </data>
+  <data name="PlcDb_Length" xml:space="preserve">
+    <value>The length of the Data Tables block does not match its header.</value>
+  </data>
+  <data name="PlcDb_Texts" xml:space="preserve">
+    <value>The texts of the Data Tables block do not match the table records.</value>
+  </data>
+  <data name="PlcDb_CrcMismatch" xml:space="preserve">
+    <value>The CRC of the Data Tables block does not match.</value>
+  </data>
+  <data name="PlcDb_CellsMismatch" xml:space="preserve">
+    <value>The size of the Data Tables cell data does not match the table definitions.</value>
+  </data>
+  <data name="PlcDb_Limit" xml:space="preserve">
+    <value>The Data Tables format limit is exceeded: {0} (maximum {1}).</value>
+  </data>
+  <data name="PlcDb_TextNotEncodable" xml:space="preserve">
+    <value>The text '{0}' cannot be stored in the text encoding of the existing Data Tables block.</value>
+  </data>
+  <data name="PlcDb_NoTable" xml:space="preserve">
+    <value>The project database has no table PLC_DB_Blocks with the expected columns.</value>
+  </data>
+  <data name="PlcDb_Rows" xml:space="preserve">
+    <value>PLC_DB_Blocks must have 4 rows with the keys 1..4 (rows found: {0}).</value>
+  </data>
+  <data name="Subroutines_NoRungs" xml:space="preserve">
+    <value>no rungs (expected a non-empty 'rungs' array)</value>
+  </data>
+  <data name="Subroutines_NameMissing" xml:space="preserve">
+    <value>the subroutine name is missing</value>
+  </data>
+  <data name="Subroutines_NameInvalid" xml:space="preserve">
+    <value>name '{0}' is too long (max. {1}) or contains control characters</value>
+  </data>
+  <data name="Subroutines_LocationOperand" xml:space="preserve">
+    <value>operands, entry {0}</value>
+  </data>
+  <data name="Subroutines_EntryEmpty" xml:space="preserve">
+    <value>empty entry</value>
+  </data>
+  <data name="Subroutines_DescriptionTooLong" xml:space="preserve">
+    <value>description longer than {0} characters</value>
+  </data>
+  <data name="Subroutines_PresetTimerOnly" xml:space="preserve">
+    <value>'preset' applies only to timers (type T)</value>
+  </data>
+  <data name="Subroutines_PresetInvalid" xml:space="preserve">
+    <value>invalid 'preset': '{0}'</value>
+  </data>
+  <data name="Subroutines_OperandDuplicate" xml:space="preserve">
+    <value>operand '{0}' specified more than once</value>
+  </data>
+  <data name="Subroutines_LocationRung" xml:space="preserve">
+    <value>rung {0}</value>
+  </data>
+  <data name="Subroutines_RungEmpty" xml:space="preserve">
+    <value>empty rung</value>
+  </data>
+  <data name="Subroutines_CommentTooLong" xml:space="preserve">
+    <value>comment longer than {0} characters</value>
+  </data>
+  <data name="Subroutines_LocationElement" xml:space="preserve">
+    <value>{0}, element {1}</value>
+  </data>
+  <data name="Subroutines_DoesNotFit" xml:space="preserve">
+    <value>the elements do not fit before the output: {0}</value>
+  </data>
+  <data name="Subroutines_BranchTooFew" xml:space="preserve">
+    <value>'parallel' requires at least 2 branches in the 'branches' field</value>
+  </data>
+  <data name="Subroutines_LocationBranch" xml:space="preserve">
+    <value>{0}, branch {1}</value>
+  </data>
+  <data name="Subroutines_BranchEmpty" xml:space="preserve">
+    <value>empty branch (at least one contact or compare element is required)</value>
+  </data>
+  <data name="Subroutines_ElementEmpty" xml:space="preserve">
+    <value>empty element</value>
+  </data>
+  <data name="Subroutines_BranchNested" xml:space="preserve">
+    <value>nested branches are not supported (only 'contact' and 'compare' are allowed in a branch)</value>
+  </data>
+  <data name="Subroutines_BranchElementType" xml:space="preserve">
+    <value>only 'contact' and 'compare' elements are allowed in a branch (got '{0}')</value>
+  </data>
+  <data name="Subroutines_OutputExclusive" xml:space="preserve">
+    <value>specify exactly one of the fields 'output' and 'outputs'</value>
+  </data>
+  <data name="Subroutines_LocationOutput" xml:space="preserve">
+    <value>{0}, output</value>
+  </data>
+  <data name="Subroutines_LocationOutputNumber" xml:space="preserve">
+    <value>{0}, output {1}</value>
+  </data>
+  <data name="Subroutines_OutputsEmpty" xml:space="preserve">
+    <value>the rung has no output ('outputs' is empty)</value>
+  </data>
+  <data name="Subroutines_OutputEntryEmpty" xml:space="preserve">
+    <value>empty output entry</value>
+  </data>
+  <data name="Subroutines_OutputTypeNotAllowed" xml:space="preserve">
+    <value>an output in 'outputs' has a disallowed type '{0}' (allowed: coil, timer, store, math, inc, dec, call; linearize only as the sole output)</value>
+  </data>
+  <data name="Subroutines_OutputMissing" xml:space="preserve">
+    <value>the rung has no output ('output' or 'outputs')</value>
+  </data>
+  <data name="Subroutines_OutputMustBeCoilOrTimer" xml:space="preserve">
+    <value>the rung output must be of type 'coil' or 'timer' (got '{0}')</value>
+  </data>
+  <data name="Subroutines_ParallelOnlySeries" xml:space="preserve">
+    <value>a 'parallel' group is allowed only among the series elements of a rung</value>
+  </data>
+  <data name="Subroutines_UnknownElementType" xml:space="preserve">
+    <value>unknown element type '{0}'</value>
+  </data>
+  <data name="Subroutines_LinearizeX" xml:space="preserve">
+    <value>x1 and x2 must differ (division by zero in scaling)</value>
+  </data>
+  <data name="Subroutines_CallName" xml:space="preserve">
+    <value>a subroutine call requires the 'name' field (1..{0} characters, no control characters)</value>
+  </data>
+  <data name="Subroutines_KindInvalid" xml:space="preserve">
+    <value>invalid 'kind' '{0}' (allowed: {1})</value>
+  </data>
+  <data name="Subroutines_FieldMissing" xml:space="preserve">
+    <value>field '{0}' is missing</value>
+  </data>
+  <data name="Subroutines_FieldMustBeConstant" xml:space="preserve">
+    <value>'{0}' must be a numeric constant (got '{1}')</value>
+  </data>
+  <data name="Subroutines_TimerNeedsT" xml:space="preserve">
+    <value>a timer requires an operand of type T (e.g. 'T 3')</value>
+  </data>
+  <data name="Subroutines_OperandTypeMismatch" xml:space="preserve">
+    <value>'{0}': operand {1} does not fit this element position</value>
+  </data>
+  <data name="Subroutines_ConstantNotAllowed" xml:space="preserve">
+    <value>'{0}': constant '{1}' is not allowed in this position</value>
+  </data>
+  <data name="Subroutines_NotAddressOrNumber" xml:space="preserve">
+    <value>'{0}': '{1}' is neither an operand address nor a number</value>
+  </data>
+  <data name="Subroutines_FieldError" xml:space="preserve">
+    <value>'{0}': {1}</value>
+  </data>
+  <data name="Subroutines_FieldUnsupportedType" xml:space="preserve">
+    <value>'{0}': unsupported type '{1}' (allowed: {2})</value>
+  </data>
+  <data name="Subroutines_FieldRange" xml:space="preserve">
+    <value>'{0}': {1} is outside the range 0..{2}</value>
+  </data>
+  <data name="Subroutines_TemplateMissing" xml:space="preserve">
+    <value>.vlx template not found: {0}</value>
+  </data>
+  <data name="Subroutines_OutputIsTemplate" xml:space="preserve">
+    <value>The output file cannot be the template.</value>
+  </data>
+  <data name="Subroutines_TemplateWithoutFunction" xml:space="preserve">
+    <value>The .vlx template has no record in expimp_LdrFunctions.</value>
+  </data>
+  <data name="Subroutines_LinearizeOnlyOutput" xml:space="preserve">
+    <value>linearization can only be the sole output of a rung</value>
+  </data>
+  <data name="Subroutines_ConditionsTooWide" xml:space="preserve">
+    <value>the conditions occupy {0} columns, limit {1} ({2})</value>
+  </data>
+  <data name="Subroutines_GroupEndsAtBus" xml:space="preserve">
+    <value>the OR group ends in column {0}, where the output bus lies ({1}); the join and branch segments overlap. Shorten the conditions by one item or split the outputs into separate rungs</value>
+  </data>
+  <data name="Subroutines_LimitCoil" xml:space="preserve">
+    <value>coil X {0}</value>
+  </data>
+  <data name="Subroutines_LimitMixedBus" xml:space="preserve">
+    <value>mixed bus X {0}</value>
+  </data>
+  <data name="Subroutines_LimitInline" xml:space="preserve">
+    <value>inline block up to X {0}</value>
+  </data>
+  <data name="Subroutines_LimitCall" xml:space="preserve">
+    <value>CALL at X {0}</value>
+  </data>
+  <data name="Subroutines_LimitBox" xml:space="preserve">
+    <value>block at X {0}</value>
+  </data>
+  <data name="Subroutines_UnknownItem" xml:space="preserve">
+    <value>Unknown kind of rung item.</value>
+  </data>
+  <data name="Subroutines_PlanNoOutput" xml:space="preserve">
+    <value>Rung '{0}': output element is missing.</value>
+  </data>
+  <data name="Subroutines_PlanFit" xml:space="preserve">
+    <value>Rung '{0}': {1}.</value>
+  </data>
+  <data name="Hardware_CatalogMissing" xml:space="preserve">
+    <value>The hardware catalog does not exist: {0}</value>
+  </data>
+  <data name="Hardware_CatalogUnreadable" xml:space="preserve">
+    <value>Could not read the hardware catalog {0}: {1}</value>
+  </data>
+  <data name="Hardware_FileUnreadable" xml:space="preserve">
+    <value>Could not read the file: {0}</value>
+  </data>
+  <data name="Hardware_DuplicateModel" xml:space="preserve">
+    <value>ElementModel '{0}' also occurs in file {1}; the file was skipped.</value>
+  </data>
+  <data name="Hardware_MemoryLinkedCountMismatch" xml:space="preserve">
+    <value>MemoryLinkedIOsCount = {0}, but the number of Memory Linked IO sections in the file is {1}.</value>
+  </data>
+  <data name="Hardware_LineNotKeyValue" xml:space="preserve">
+    <value>line {0}: expected 'key=value', skipped '{1}'</value>
+  </data>
+  <data name="Hardware_LineOutsideSection" xml:space="preserve">
+    <value>line {0}: value outside a section, skipped '{1}'</value>
+  </data>
+  <data name="Hardware_SectionUnclosed" xml:space="preserve">
+    <value>line {0}: section header without a closing ']' ('{1}'), '{2}' assumed</value>
+  </data>
+  <data name="Hardware_SectionUnknown" xml:space="preserve">
+    <value>line {0}: unknown section '{1}', its values were skipped</value>
+  </data>
+  <data name="Hardware_ModelKeyMissing" xml:space="preserve">
+    <value>the ElementModel key is missing in section 'Details of Element'; the file was skipped</value>
+  </data>
+  <data name="Hardware_GeneralTypeMissing" xml:space="preserve">
+    <value>element {0}: the GeneralType key is missing, kind unknown</value>
+  </data>
+  <data name="Hardware_ElementContext" xml:space="preserve">
+    <value>element {0}</value>
+  </data>
+  <data name="Hardware_OrphanOperandSection" xml:space="preserve">
+    <value>operand section {0} {1} has no matching Memory Linked IO {0} section</value>
+  </data>
+  <data name="Hardware_ValueNotInteger" xml:space="preserve">
+    <value>{0}: value '{1}' of key {2} is not an integer, 0 assumed</value>
+  </data>
+  <data name="Hardware_ListItemNotInteger" xml:space="preserve">
+    <value>{0}: item '{1}' of list {2} is not an integer, skipped</value>
+  </data>
+  <data name="Common_DatabaseInArchiveTooLarge" xml:space="preserve">
+    <value>The database in the archive exceeds the allowed {0} bytes.</value>
+  </data>
+  <data name="Common_UnknownSection" xml:space="preserve">
+    <value>Unknown section '{0}'. Allowed: {1}.</value>
+  </data>
+  <data name="Common_NoSectionGiven" xml:space="preserve">
+    <value>No section was given. Allowed: {0}.</value>
+  </data>
+  <data name="Common_FileMissing" xml:space="preserve">
+    <value>Missing file: {0}</value>
+  </data>
+  <data name="Common_FileNotFound" xml:space="preserve">
+    <value>The file does not exist.</value>
+  </data>
+  <data name="Common_SerializationNull" xml:space="preserve">
+    <value>Report serialization returned null.</value>
+  </data>
+  <data name="Inspection_CorruptPropertyBag" xml:space="preserve">
+    <value>Corrupted property bag of element {0} on screen {1}: {2}</value>
+  </data>
+  <data name="Inspection_FieldVariable" xml:space="preserve">
+    <value>variable</value>
+  </data>
+  <data name="Inspection_FieldTouch" xml:space="preserve">
+    <value>touch</value>
+  </data>
+  <data name="Inspection_FieldVisibility" xml:space="preserve">
+    <value>visibility</value>
+  </data>
+  <data name="Inspection_ColumnsDiffer" xml:space="preserve">
+    <value>Element {0} on screen {1}: the columns and HMI_Operands differ ({2}).</value>
+  </data>
+  <data name="Inspection_None" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="Inspection_ColumnVsOperands" xml:space="preserve">
+    <value>{0}: column {1}, HMI_Operands {2}</value>
+  </data>
+  <data name="Inspection_MissingTable" xml:space="preserve">
+    <value>Missing table {0}</value>
+  </data>
+  <data name="Inspection_OrphanRungFunctions" xml:space="preserve">
+    <value>Rungs with a FuncID outside the function list: {0}</value>
+  </data>
+  <data name="Inspection_OrphanElements" xml:space="preserve">
+    <value>Elements with a StripID outside the rung list: {0}</value>
+  </data>
+  <data name="Inspection_NoSuchFunction" xml:space="preserve">
+    <value>Ladder section: there is no function named '{0}'.</value>
+  </data>
+  <data name="Inspection_UnknownOperandTypeCodes" xml:space="preserve">
+    <value>Unknown operand type codes: {0}</value>
+  </data>
+  <data name="Inspection_UnknownDisplay" xml:space="preserve">
+    <value>{0}: there is no screen '{1}' (--display accepts an Id or a name). Screens in the project: {2}.</value>
+  </data>
+  <data name="Inspection_TableError" xml:space="preserve">
+    <value>Table {0}: {1}</value>
+  </data>
+  <data name="Inspection_UnknownFormat" xml:space="preserve">
+    <value>Unknown file format (the signature is neither ZIP nor a Jet database): {0}</value>
+  </data>
+  <data name="Inspection_NoUdbInArchive" xml:space="preserve">
+    <value>The archive contains no .udb database (an entry in the root directory was expected).</value>
+  </data>
+  <data name="Inspection_DatabaseFileTooLarge" xml:space="preserve">
+    <value>The database in the file exceeds the allowed {0} bytes.</value>
+  </data>
+  <data name="Xref_UnknownElementCode" xml:space="preserve">
+    <value>Unknown ladder element code {0}: the access direction was inferred from the pin (field inferred). Operands: {1}.</value>
+  </data>
+  <data name="Xref_MeaningNoWriter" xml:space="preserve">
+    <value>read but never written (ladder, HMI, hardware)</value>
+  </data>
+  <data name="Xref_MeaningNoReader" xml:space="preserve">
+    <value>written but never read</value>
+  </data>
+  <data name="Xref_MeaningBothWrite" xml:space="preserve">
+    <value>written both by the ladder and by the HMI</value>
+  </data>
+  <data name="Xref_MeaningMultipleCoils" xml:space="preserve">
+    <value>driven by several direct coils (the last one executed wins)</value>
+  </data>
+  <data name="Xref_Finding" xml:space="preserve">
+    <value>Operands {0}: {1} ({2} from query {3}).</value>
+  </data>
+  <data name="Xref_MoreListed" xml:space="preserve">
+    <value>{0} (+{1} more)</value>
+  </data>
+  <data name="Xref_EmptyOperand" xml:space="preserve">
+    <value>empty operand (expected e.g. 'MB 257' or 'MI 10-14')</value>
+  </data>
+  <data name="Xref_UnknownOperandType" xml:space="preserve">
+    <value>unknown operand type in '{0}' (allowed: {1})</value>
+  </data>
+  <data name="Xref_MissingAddress" xml:space="preserve">
+    <value>missing address in '{0}' (expected e.g. 'MB 257' or 'MB 257-260')</value>
+  </data>
+  <data name="Xref_BadAddress" xml:space="preserve">
+    <value>bad address in '{0}' (expected a number 0..{1} or a from-to range)</value>
+  </data>
+  <data name="Xref_ReversedRange" xml:space="preserve">
+    <value>the range in '{0}' is reversed (the first address is greater than the second)</value>
+  </data>
+  <data name="Xref_RangeTooLarge" xml:space="preserve">
+    <value>the range in '{0}' covers more than {1} addresses</value>
+  </data>
+  <data name="Verification_NotVlpZip" xml:space="preserve">
+    <value>The file is not a .vlp project ZIP archive.</value>
+  </data>
+  <data name="Verification_NoDatabaseInArchive" xml:space="preserve">
+    <value>The archive contains no database {0}: {1}</value>
+  </data>
+  <data name="Verification_CrcNotComputed" xml:space="preserve">
+    <value>The function table CRC was not computed: {0}</value>
+  </data>
+  <data name="Verification_DatabaseReadFailed" xml:space="preserve">
+    <value>Could not read the project database: {0}</value>
+  </data>
+  <data name="Verification_ProjectSummary" xml:space="preserve">
+    <value>Functions: {0}, rungs: {1}, screens: {2}, HMI elements: {3}, trends: {4}.</value>
+  </data>
+  <data name="Verification_VisiLogicRejects" xml:space="preserve">
+    <value>VisiLogic will reject the project (Error 20101025).</value>
+  </data>
+  <data name="Verification_SignaturePatternOnly" xml:space="preserve">
+    <value>The signature matches the pattern; the function table CRC was not checked (requires vlgen x86 and VisiLogic COM).</value>
+  </data>
+  <data name="Verification_SignatureMissing" xml:space="preserve">
+    <value>The project signature (ProjectTable 58) is empty or missing. {0}</value>
+  </data>
+  <data name="Verification_SignatureBadTimestamp" xml:space="preserve">
+    <value>ProjectTable 121 (signature timestamp) is not in the form DD_MM_YY_HH_NN_SS. {0}</value>
+  </data>
+  <data name="Verification_SignatureMalformed" xml:space="preserve">
+    <value>The project signature (ProjectTable 58) does not match the pattern for ProjectTable 121. {0}</value>
+  </data>
+  <data name="Verification_SignatureCrcMismatch" xml:space="preserve">
+    <value>The project signature (ProjectTable 58) does not match the CRC of the LdrFunctions table. {0}</value>
+  </data>
+  <data name="Verification_UnknownSignatureState" xml:space="preserve">
+    <value>Unknown signature state.</value>
+  </data>
+  <data name="Verification_SchemaIncomplete" xml:space="preserve">
+    <value>incomplete</value>
+  </data>
+  <data name="Verification_SchemaLimited" xml:space="preserve">
+    <value>Database schema: {0}; the DownloadDLUs registry, GUID columns or HMI layout columns are missing, so checks {1} were skipped.</value>
+  </data>
+  <data name="Verification_OrphanStrips" xml:space="preserve">
+    <value>Orphaned rungs (FuncID without a function)</value>
+  </data>
+  <data name="Verification_OrphanElements" xml:space="preserve">
+    <value>Orphaned ladder elements (StripID without a rung)</value>
+  </data>
+  <data name="Verification_OrphanBindings" xml:space="preserve">
+    <value>Orphaned operand bindings (ElmntID without an element)</value>
+  </data>
+  <data name="Verification_OrphanRiseFalls" xml:space="preserve">
+    <value>Orphaned RiseFallTbl rows (StripID without a rung)</value>
+  </data>
+  <data name="Verification_SeqNumNotContiguous" xml:space="preserve">
+    <value>The rung SeqNum values do not form the sequence 1..n.</value>
+  </data>
+  <data name="Verification_ModuleStartReturn" xml:space="preserve">
+    <value>A module start (_Start) must not have a Return Strip.</value>
+  </data>
+  <data name="Verification_SingleReturnStrip" xml:space="preserve">
+    <value>A function must have exactly one Return Strip, last in order.</value>
+  </data>
+  <data name="Verification_OperandsMissing" xml:space="preserve">
+    <value>Operands used in the ladder or HMI without a row in LdrOperands: {0} (type:address: {1}).</value>
+  </data>
+  <data name="Verification_ElementsOnMissingScreens" xml:space="preserve">
+    <value>HMI elements on nonexistent screens</value>
+  </data>
+  <data name="Verification_ElementsWithoutDlu" xml:space="preserve">
+    <value>HMI elements without a DLU</value>
+  </data>
+  <data name="Verification_DuplicateGuids" xml:space="preserve">
+    <value>Duplicated GUIDs of screens and HMI elements</value>
+  </data>
+  <data name="Verification_ScreensWithoutDlu" xml:space="preserve">
+    <value>Screens without a DLU row</value>
+  </data>
+  <data name="Verification_MoreSuffix" xml:space="preserve">
+    <value> and {0} more</value>
+  </data>
+  <data name="Verification_ScreensWrongTopic" xml:space="preserve">
+    <value>Screens with HMI elements and a DLU with a TopicType other than 3: {0} (ID: {1}{2}).</value>
+  </data>
+  <data name="Verification_DluCountMismatch" xml:space="preserve">
+    <value>The number of DownloadDLUs rows ({0}) differs from MAX(Guid)+1 ({1}).</value>
+  </data>
+  <data name="Verification_FunctionsWithoutDlu" xml:space="preserve">
+    <value>Functions without a code or data DLU</value>
+  </data>
+  <data name="Verification_CallMissingFunction" xml:space="preserve">
+    <value>Calls of a nonexistent function (ElmntID)</value>
+  </data>
+  <data name="Verification_ElementOverlap" xml:space="preserve">
+    <value>Rungs with elements in the same grid cell (StripID)</value>
+  </data>
+  <data name="Verification_JunctionGaps" xml:space="preserve">
+    <value>Rungs with vertical lines (101) not connected to a horizontal line or element: {0} (ID: {1}{2}).</value>
+  </data>
+  <data name="Verification_TrendHistory" xml:space="preserve">
+    <value>The total trend history ({0}) exceeds the limit {1}; Download will be blocked (error 56).</value>
+  </data>
+  <data name="Verification_HwUnitCount" xml:space="preserve">
+    <value>HW_Elements contains {0} main units (GeneralType 1, RailIndex -1); exactly one is required.</value>
+  </data>
+  <data name="Verification_HwConfigurationCount" xml:space="preserve">
+    <value>HW_Elements contains {0} main I/O configurations (GeneralType 2, RailIndex -1); at most one is allowed.</value>
+  </data>
+  <data name="Verification_HwModulePositionRange" xml:space="preserve">
+    <value>Expansion modules (GeneralType 3) with a position outside the range 1..8</value>
+  </data>
+  <data name="Verification_HwModuleSamePosition" xml:space="preserve">
+    <value>Expansion modules (GeneralType 3) in the same position</value>
+  </data>
+  <data name="Verification_HwOperandsUnknownElement" xml:space="preserve">
+    <value>HW_Elements_Operands rows point to a nonexistent element (ElementID not in HW_Elements)</value>
+  </data>
+  <data name="Verification_HwInternalAdapter" xml:space="preserve">
+    <value>A module with a built-in adapter (InternalAdapter 1) coexists with other expansion modules</value>
+  </data>
+  <data name="Verification_HwIncompatible" xml:space="preserve">
+    <value>Elements incompatible with unit '{0}' according to the hardware catalog: {1}.</value>
+  </data>
+  <data name="Verification_HwDuplicateChannel" xml:space="preserve">
+    <value>Channel {0} of {1} has {2} Memory Linked assignments; only one is allowed (duplicate definition).</value>
+  </data>
+  <data name="Verification_HwAssignmentProblem" xml:space="preserve">
+    <value>Assignment IOID {0} of element '{1}' (ElementID {2}): {3}</value>
+  </data>
+  <data name="Verification_HwChannelNotInIni" xml:space="preserve">
+    <value>channel {0} is not present in the ini file ({1}).</value>
+  </data>
+  <data name="Verification_HwModeNotAllowed" xml:space="preserve">
+    <value>mode (IOType) {0} is not among the options of channel {1} ({2}).</value>
+  </data>
+  <data name="Verification_HwOperandCount" xml:space="preserve">
+    <value>channel {0} requires {1} operands, but the assignment has {2}.</value>
+  </data>
+  <data name="Verification_HwOperandTypeNotAllowed" xml:space="preserve">
+    <value>operand {0} has type {1}, which is not allowed for the slot of channel {2} (allowed type codes: {3}).</value>
+  </data>
+  <data name="Verification_HwOperandShared" xml:space="preserve">
+    <value>The same operand is assigned to several Memory Linked assignments: {0} (type:address: {1}).</value>
+  </data>
+  <data name="Verification_IoWithoutHardware" xml:space="preserve">
+    <value>Inputs or outputs used in LAD or HMI without a matching hardware row in HW_Elements_Operands: {0} ({1}{2}).</value>
+  </data>
+  <data name="Verification_HwSkippedNoCatalog" xml:space="preserve">
+    <value>Hardware checks requiring the catalog were skipped (PRJ127, PRJ130 and element compatibility in PRJ131): no hardware catalog was provided.</value>
+  </data>
+  <data name="Verification_HwSkippedCatalogNotLoaded" xml:space="preserve">
+    <value>Hardware checks requiring the catalog were skipped (PRJ127, PRJ130 and element compatibility in PRJ131): the hardware catalog was not loaded ({0}).</value>
+  </data>
+  <data name="Verification_HwSkippedUnknownModels" xml:space="preserve">
+    <value>Hardware checks requiring the catalog were skipped (PRJ127, PRJ130 and element compatibility in PRJ131): models not in the catalog: {0} ({1}{2}).</value>
+  </data>
+  <data name="Verification_HmiTextOverflow" xml:space="preserve">
+    <value>HMI element {0} (screen {1}): the text "{2}" does not fit: Dx {3}/required {4}, Dy {5}/required {6}.</value>
+  </data>
+  <data name="Verification_HmiFontUnknown" xml:space="preserve">
+    <value>Font {0} is not present in tblFonts or has a corrupted FontHeader; text fit was not checked for elements: {1} (ID: {2}{3}).</value>
+  </data>
+  <data name="Verification_HmiOverlap" xml:space="preserve">
+    <value>Screen {0}: overlapping text, variable and button elements: {1} pairs (ID: {2}{3}).</value>
+  </data>
+  <data name="Verification_HmiTouchMirror" xml:space="preserve">
+    <value>TouchOprndAddr differs from the touch operand in HMI_Operands (purpose 2), HMI elements</value>
+  </data>
+  <data name="Verification_HmiVisibilityMirror" xml:space="preserve">
+    <value>VisibleOpAddr differs from the visibility operand in HMI_Operands (purpose 5), HMI elements</value>
+  </data>
+  <data name="Verification_HmiDuplicateTouch" xml:space="preserve">
+    <value>Screen {0}: touch operand MB{1} is used by {2} elements (ID: {3}{4}); VisiLogic will reject the project (same touch operand address).</value>
+  </data>
+  <data name="Verification_HmiMoreDuplicateTouch" xml:space="preserve">
+    <value>There are more duplicated touch operands: {0} of {1} shown.</value>
+  </data>
+  <data name="Verification_VlxSummary" xml:space="preserve">
+    <value>Rungs: {0}, elements: {1}, bindings: {2}, operands: {3}.</value>
+  </data>
+  <data name="Verification_VlxNoFunctionRecord" xml:space="preserve">
+    <value>No record in expimp_LdrFunctions.</value>
+  </data>
+  <data name="Verification_VlxSeveralFunctionRecords" xml:space="preserve">
+    <value>expimp_LdrFunctions contains {0} records (expected 1).</value>
+  </data>
+  <data name="Verification_VlxFuncIdNull" xml:space="preserve">
+    <value>The function FuncID is NULL.</value>
+  </data>
+  <data name="Verification_VlxFuncNameEmpty" xml:space="preserve">
+    <value>The function name (FuncName) is empty.</value>
+  </data>
+  <data name="Verification_VlxStripNull" xml:space="preserve">
+    <value>Rung with NULL in StripID or SeqNum.</value>
+  </data>
+  <data name="Verification_VlxDuplicateStripId" xml:space="preserve">
+    <value>Repeated StripID {0}.</value>
+  </data>
+  <data name="Verification_VlxReturnStripCount" xml:space="preserve">
+    <value>Exactly one Return Strip (IsReturnStrip = -1) was expected, found {0}.</value>
+  </data>
+  <data name="Verification_VlxReturnStripNotLast" xml:space="preserve">
+    <value>The Return Strip is not the last rung (SeqNum).</value>
+  </data>
+  <data name="Verification_VlxDuplicateElementId" xml:space="preserve">
+    <value>Repeated ElmntID {0}.</value>
+  </data>
+  <data name="Verification_ElementPlace" xml:space="preserve">
+    <value>element {0}</value>
+  </data>
+  <data name="Verification_VlxElementNull" xml:space="preserve">
+    <value>Element with NULL in key or geometry fields.</value>
+  </data>
+  <data name="Verification_VlxElementUnknownStrip" xml:space="preserve">
+    <value>The element points to a nonexistent rung {0}.</value>
+  </data>
+  <data name="Verification_VlxUnknownElementCode" xml:space="preserve">
+    <value>Unknown element code {0}.</value>
+  </data>
+  <data name="Verification_VlxUnexpectedRow" xml:space="preserve">
+    <value>Ys={0}, expected {1}.</value>
+  </data>
+  <data name="Verification_VlxLegacyCoilLayout" xml:space="preserve">
+    <value>Layout from before beta.11 (coil X {0}); generate again.</value>
+  </data>
+  <data name="Verification_VlxCoilColumn" xml:space="preserve">
+    <value>The coil should have Xs={0}, it has {1}.</value>
+  </data>
+  <data name="Verification_VlxStripIssue" xml:space="preserve">
+    <value>Rung {0}: {1}.</value>
+  </data>
+  <data name="Verification_VlxElementsOverlap" xml:space="preserve">
+    <value>Elements {0} and {1} overlap in rung {2}.</value>
+  </data>
+  <data name="Verification_VlxOperandNull" xml:space="preserve">
+    <value>Operand with NULL in OprndType or OprndAddress.</value>
+  </data>
+  <data name="Verification_VlxEmptyRegistry" xml:space="preserve">
+    <value>Element bindings exist, but the operand registry is empty.</value>
+  </data>
+  <data name="Verification_VlxBindingNull" xml:space="preserve">
+    <value>Binding with NULL in ElmntID, operand type or operand address.</value>
+  </data>
+  <data name="Verification_VlxBindingUnknownElement" xml:space="preserve">
+    <value>The binding points to a nonexistent element.</value>
+  </data>
+  <data name="Verification_VlxUnknownOperandType" xml:space="preserve">
+    <value>Unknown operand type {0}.</value>
+  </data>
+  <data name="Verification_VlxAddressOutOfRange" xml:space="preserve">
+    <value>Operand address {0} is outside the range 0..8191.</value>
+  </data>
+  <data name="Verification_VlxOperandNotRegistered" xml:space="preserve">
+    <value>Operand of type {0}, address {1} is not present in expimp_LdrOperands.</value>
+  </data>
+  <data name="Verification_VldMissingEntry" xml:space="preserve">
+    <value>The archive contains no entry {0}.</value>
+  </data>
+  <data name="Verification_VldInvalidZip" xml:space="preserve">
+    <value>The file is not a valid ZIP archive: {0}</value>
+  </data>
+  <data name="Verification_VldDatabaseReadFailed" xml:space="preserve">
+    <value>Could not read the screen database (schema?): {0}</value>
+  </data>
+  <data name="Verification_VldPagesEmpty" xml:space="preserve">
+    <value>The Pages table is empty (0 screens).</value>
+  </data>
+  <data name="Verification_VldTableMismatch" xml:space="preserve">
+    <value>Inconsistent tables: Pages={0}, Pages_all={1}, DisplayNote={2}.</value>
+  </data>
+  <data name="Verification_VldSummary" xml:space="preserve">
+    <value>Screens: {0}, elements: {1}, jumps: {2}.</value>
+  </data>
+  <data name="Verification_VldJumpLimitAboveRule" xml:space="preserve">
+    <value>The configured jump limit ({0}) is greater than the V350 rule ({1} per screen).</value>
+  </data>
+  <data name="Verification_VldJumpLimitExceeded" xml:space="preserve">
+    <value>Screen {0} has {1} jumps, the limit is {2}.</value>
+  </data>
+  <data name="Verification_VldJumpRuleExceeded" xml:space="preserve">
+    <value>Screen {0} has {1} jumps; V350 supports at most {2}.</value>
+  </data>
+  <data name="Verification_VldJumpsOnMissingScreen" xml:space="preserve">
+    <value>Jumps assigned to nonexistent screen {0}.</value>
+  </data>
+  <data name="Verification_VldJumpToMissingScreen" xml:space="preserve">
+    <value>A jump from screen {0} points to nonexistent screen {1}.</value>
+  </data>
+  <data name="Verification_VldElementNull" xml:space="preserve">
+    <value>Element with NULL in mandatory fields.</value>
+  </data>
+  <data name="Verification_VldDuplicateElementId" xml:space="preserve">
+    <value>Repeated element ID.</value>
+  </data>
+  <data name="Verification_VldElementMissingScreen" xml:space="preserve">
+    <value>The element points to nonexistent screen {0}.</value>
+  </data>
+  <data name="Verification_VldElementOffScreen" xml:space="preserve">
+    <value>Element outside screen {0}: Xs={1}, Ys={2}, Dx={3}, Dy={4}.</value>
+  </data>
+  <data name="Verification_VldVariableWithoutBag" xml:space="preserve">
+    <value>The variable element has no property bag (Binary = NULL).</value>
+  </data>
+  <data name="Verification_VldHatchedFrame" xml:space="preserve">
+    <value>A frame with HatchStyle {0} is drawn as a hatched blot; a VisiLogic frame has HatchStyle {1} and PenWidth 1.</value>
+  </data>
+  <data name="Verification_VldFrameWithoutOutline" xml:space="preserve">
+    <value>A frame with PenWidth 0 has no visible outline.</value>
+  </data>
+  <data name="Verification_VldOperandUnknownElement" xml:space="preserve">
+    <value>An operand binding points to nonexistent element {0}.</value>
+  </data>
+  <data name="Verification_VldFontNotInTemplate" xml:space="preserve">
+    <value>Font {0} is not present in the screen template; check that it exists in the VisiLogic project.</value>
+  </data>
+  <data name="Verification_VldTextDoesNotFit" xml:space="preserve">
+    <value>Text '{0}' does not fit in element {1}x{2} with font {3} (min. height {4} px, width approx. {5} px); VisiLogic will not compile the element.</value>
+  </data>
+  <data name="Verification_DtInvalidXml" xml:space="preserve">
+    <value>Invalid XML: {0}</value>
+  </data>
+  <data name="Verification_DtRootElement" xml:space="preserve">
+    <value>The root element must be &lt;PLC_DB&gt;. Files in the old &lt;DataTables&gt; format must be generated again with the datatable command.</value>
+  </data>
+  <data name="Verification_DtNoTables" xml:space="preserve">
+    <value>No &lt;Table&gt; elements.</value>
+  </data>
+  <data name="Verification_DtTablePlace" xml:space="preserve">
+    <value>table {0}</value>
+  </data>
+  <data name="Verification_DtSummary" xml:space="preserve">
+    <value>Tables verified: {0}.</value>
+  </data>
+  <data name="Verification_DtNoTableName" xml:space="preserve">
+    <value>Missing table name.</value>
+  </data>
+  <data name="Verification_DtDuplicateTableName" xml:space="preserve">
+    <value>Table name '{0}' is repeated.</value>
+  </data>
+  <data name="Verification_DtNumOfRows" xml:space="preserve">
+    <value>RowsCount must be a positive number.</value>
+  </data>
+  <data name="Verification_DtNoColumns" xml:space="preserve">
+    <value>The table has no columns.</value>
+  </data>
+  <data name="Verification_DtColumnPlace" xml:space="preserve">
+    <value>{0}, column {1}</value>
+  </data>
+  <data name="Verification_DtNoColumnDescription" xml:space="preserve">
+    <value>Missing column description.</value>
+  </data>
+  <data name="Verification_DtBadTypeOrSize" xml:space="preserve">
+    <value>Invalid FieldType (1..6), or Size and ElementsCount do not match the type.</value>
+  </data>
+  <data name="Verification_DtFieldsCount" xml:space="preserve">
+    <value>FieldsCount differs from the number of columns ({0}).</value>
+  </data>
+  <data name="Verification_DtArrayColumn" xml:space="preserve">
+    <value>Array column with {0} elements: VisiLogic cannot open the tables after importing it from XML.</value>
+  </data>
+  <data name="Verification_PlcDbUnreadable" xml:space="preserve">
+    <value>The Data Tables block cannot be read: {0}</value>
+  </data>
+  <data name="Verification_PlcDbCrcField" xml:space="preserve">
+    <value>The CRC stored inside the Data Tables block does not match its contents.</value>
+  </data>
+  <data name="Verification_PlcDbCrcColumn" xml:space="preserve">
+    <value>The DB_Block_CRC column does not match the contents of the Data Tables block.</value>
+  </data>
+  <data name="Verification_PlcDbCells" xml:space="preserve">
+    <value>PLC_DB_Blocks row {0} holds {1} bytes of cell data, the table definitions require {2}.</value>
+  </data>
+  <data name="Verification_JunctionSegmentEnd" xml:space="preserve">
+    <value>segment 101 in column {0}: the end in row {1} touches neither the end of a line 100 nor an element edge</value>
+  </data>
+  <data name="Verification_JunctionUnsplitLine" xml:space="preserve">
+    <value>line 100 passes through the junction point of segment 101 (column {0}, row {1}) without being split</value>
+  </data>
+  <data name="Verification_CsvHeader" xml:space="preserve">
+    <value>The header does not match the specification (expected: {0}).</value>
+  </data>
+  <data name="Verification_Line" xml:space="preserve">
+    <value>line {0}</value>
+  </data>
+  <data name="Verification_CsvQuote" xml:space="preserve">
+    <value>Quotation mark in the line: the VisiLogic parser does not support it.</value>
+  </data>
+  <data name="Verification_CsvTooManyFields" xml:space="preserve">
+    <value>Too many fields ({0} &gt; {1}); does a description contain a comma?</value>
+  </data>
+  <data name="Verification_CsvAddressOrder" xml:space="preserve">
+    <value>Address '{0}' is out of order (expected {1}).</value>
+  </data>
+  <data name="Verification_CsvDescriptionTooLong" xml:space="preserve">
+    <value>Description {0} is longer than {1} characters.</value>
+  </data>
+  <data name="Verification_CsvRowCount" xml:space="preserve">
+    <value>Number of data rows {0}, expected {1}.</value>
+  </data>
+  <data name="Verification_CsvSummary" xml:space="preserve">
+    <value>Addresses verified: {0}.</value>
+  </data>
+  <data name="Hardware_DirectionInput" xml:space="preserve">
+    <value>input</value>
+  </data>
+  <data name="Hardware_DirectionOutput" xml:space="preserve">
+    <value>output</value>
+  </data>
+  <data name="Hardware_OwnerElement" xml:space="preserve">
+    <value>element '{0}' (ElementID {1})</value>
+  </data>
+  <data name="Hardware_OwnerConfiguration" xml:space="preserve">
+    <value>I/O configuration '{0}'</value>
+  </data>
+  <data name="Hardware_OwnerModule" xml:space="preserve">
+    <value>module '{0}' (position {1})</value>
+  </data>
+  <data name="Hardware_ChannelWithKind" xml:space="preserve">
+    <value>channel {0} ({1})</value>
+  </data>
+  <data name="Hardware_HighSpeedConflict" xml:space="preserve">
+    <value>High-speed {0} no. {1} of {2} has several definitions: {3}; VisiLogic reports duplicate definition on Build All.</value>
+  </data>
+  <data name="Hardware_HighSpeedConflictRemoveHint" xml:space="preserve">
+    <value>Keep one assignment (delete the others with a remove entry).</value>
+  </data>
+  <data name="HmiDisplays_ScreenTemplateMissing" xml:space="preserve">
+    <value>Missing HMI screen template: {0}</value>
+  </data>
+  <data name="HmiDisplays_UnknownResolution" xml:space="preserve">
+    <value>unknown resolution '{0}' ({1})</value>
+  </data>
+  <data name="HmiDisplays_NoScreensInFile" xml:space="preserve">
+    <value>no screens (a non-empty 'displays' array was expected)</value>
+  </data>
+  <data name="HmiDisplays_ScreenPlace" xml:space="preserve">
+    <value>screen {0}</value>
+  </data>
+  <data name="HmiDisplays_EmptyScreen" xml:space="preserve">
+    <value>empty screen</value>
+  </data>
+  <data name="HmiDisplays_ElementPlace" xml:space="preserve">
+    <value>{0}, element {1}</value>
+  </data>
+  <data name="HmiDisplays_JumpPlace" xml:space="preserve">
+    <value>{0}, jump {1}</value>
+  </data>
+  <data name="HmiDisplays_JumpFieldsRequired" xml:space="preserve">
+    <value>fields 'touch' and 'target' are required</value>
+  </data>
+  <data name="HmiDisplays_EmptyElement" xml:space="preserve">
+    <value>empty element</value>
+  </data>
+  <data name="HmiDisplays_XyRequired" xml:space="preserve">
+    <value>fields 'x' and 'y' are required</value>
+  </data>
+  <data name="HmiDisplays_UnknownElementType" xml:space="preserve">
+    <value>unknown element type '{0}' (rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext)</value>
+  </data>
+  <data name="HmiDisplays_BinaryTextColorsUnused" xml:space="preserve">
+    <value>binarytext: fields 'color' and 'background' are not used (element colors = state 0); use colorOff/backgroundOff and colorOn/backgroundOn</value>
+  </data>
+  <data name="HmiDisplays_JumpOperandTypeColor" xml:space="preserve">
+    <value>jump operand type '{0}' is not supported on color panels; only MB</value>
+  </data>
+  <data name="HmiDisplays_MonoJumpOperandType" xml:space="preserve">
+    <value>jump operand type '{0}' is not supported; allowed: MB, SB</value>
+  </data>
+  <data name="HmiDisplays_MonoTooManyJumps" xml:space="preserve">
+    <value>{0} jumps; monochrome panels support at most {1} per screen</value>
+  </data>
+  <data name="HmiDisplays_MonoUnsupportedType" xml:space="preserve">
+    <value>element type '{0}' is not supported on monochrome panels (label, line, rectangle, numeric, binarytext, button)</value>
+  </data>
+  <data name="HmiDisplays_MonoButtonNeedsTouch" xml:space="preserve">
+    <value>the panel has no touch screen, so a button is not possible; use a screen jump or ladder logic on the SB key bits</value>
+  </data>
+  <data name="HmiDisplays_MonoRemoveFields" xml:space="preserve">
+    <value>monochrome panel, remove the field(s): {0}</value>
+  </data>
+  <data name="HmiDisplays_MonoOperandType" xml:space="preserve">
+    <value>{0}: operand type '{1}' is not supported on monochrome panels; allowed: {2}</value>
+  </data>
+  <data name="HmiDisplays_MonoUnknownFont" xml:space="preserve">
+    <value>unknown font '{0}'; the project font table has: {1}</value>
+  </data>
+  <data name="HmiDisplays_UnknownFont" xml:space="preserve">
+    <value>unknown font '{0}' ({1} or a number from the template tblFonts)</value>
+  </data>
+  <data name="HmiDisplays_BadFormat" xml:space="preserve">
+    <value>invalid format '{0}' (digits 9 and optionally one dot, e.g. 9999 or 999.9, max. 10 characters)</value>
+  </data>
+  <data name="HmiDisplays_OperandRequired" xml:space="preserve">
+    <value>field 'operand' is required</value>
+  </data>
+  <data name="HmiDisplays_UnknownOperandType" xml:space="preserve">
+    <value>unknown operand type '{0}' ({1})</value>
+  </data>
+  <data name="HmiDisplays_UnknownColor" xml:space="preserve">
+    <value>unknown color '{0}' ({1} or -1..255)</value>
+  </data>
+  <data name="HmiDisplays_Context" xml:space="preserve">
+    <value>HMI screens</value>
+  </data>
+  <data name="HmiDisplays_NoScreens" xml:space="preserve">
+    <value>no screens</value>
+  </data>
+  <data name="HmiDisplays_OnlyOneStartup" xml:space="preserve">
+    <value>only one screen can be the startup screen</value>
+  </data>
+  <data name="HmiDisplays_ScreenNameMissingOrTooLong" xml:space="preserve">
+    <value>the screen name is missing or longer than 255 characters</value>
+  </data>
+  <data name="HmiDisplays_DuplicateName" xml:space="preserve">
+    <value>name '{0}' is repeated</value>
+  </data>
+  <data name="HmiDisplays_TooManyJumps" xml:space="preserve">
+    <value>{0} jumps; V350 supports at most {1} per screen</value>
+  </data>
+  <data name="HmiDisplays_JumpAddressOutOfRange" xml:space="preserve">
+    <value>jump MB address {0} is outside the range 0..{1}</value>
+  </data>
+  <data name="HmiDisplays_JumpWithoutButton" xml:space="preserve">
+    <value>the jump from bit MB {0} has no button with this operand on this screen</value>
+  </data>
+  <data name="HmiDisplays_JumpUnknownScreen" xml:space="preserve">
+    <value>jump to nonexistent screen {0} (available 1..{1})</value>
+  </data>
+  <data name="HmiDisplays_BadSize" xml:space="preserve">
+    <value>invalid size {0}x{1}</value>
+  </data>
+  <data name="HmiDisplays_ElementOffScreen" xml:space="preserve">
+    <value>element outside screen {0}: x={1}, y={2}, width={3}, height={4}</value>
+  </data>
+  <data name="HmiDisplays_TextTooLong" xml:space="preserve">
+    <value>text longer than 255 characters</value>
+  </data>
+  <data name="HmiDisplays_OperandAddressOutOfRange" xml:space="preserve">
+    <value>operand address {0} is outside the range 0..{1}</value>
+  </data>
+  <data name="HmiDisplays_ButtonWithoutTouch" xml:space="preserve">
+    <value>button '{0}' has no MB touch operand (field 'operand'); it will perform no action on the controller</value>
+  </data>
+  <data name="HmiDisplays_TextSameAsBackground" xml:space="preserve">
+    <value>text '{0}' has the same color as the background ({1}) and is invisible</value>
+  </data>
+  <data name="HmiDisplays_FontNotInTemplate" xml:space="preserve">
+    <value>font {0} does not exist in the screen template ({1})</value>
+  </data>
+  <data name="HmiDisplays_HeightTooSmall" xml:space="preserve">
+    <value>height {0} px is too small for font {1} (minimum {2} px); VisiLogic will not compile the element</value>
+  </data>
+  <data name="HmiDisplays_TextTooWide" xml:space="preserve">
+    <value>text '{0}' requires about {1} px of width with font {2}, the element has {3} px; shorten the text, widen the element or change the font</value>
+  </data>
+  <data name="HmiDisplays_BagKeyExpectedNumber" xml:space="preserve">
+    <value>Property bag key '{0}' has type {1}, a number was expected (VT {2}).</value>
+  </data>
+  <data name="HmiDisplays_BagKeyExpectedText" xml:space="preserve">
+    <value>Property bag key '{0}' has type {1}, text was expected (VT {2}).</value>
+  </data>
+  <data name="HmiDisplays_BagMissingKeys" xml:space="preserve">
+    <value>The property bag template does not contain the keys: {0}.</value>
+  </data>
+  <data name="HmiDisplays_BagNoSignature" xml:space="preserve">
+    <value>The property bag does not have the signature 0x93 0xB2.</value>
+  </data>
+  <data name="HmiDisplays_BagBadLength" xml:space="preserve">
+    <value>Property bag: the header length {0} is outside the range 8..{1}.</value>
+  </data>
+  <data name="HmiDisplays_BagCorruptRecord" xml:space="preserve">
+    <value>Property bag: corrupted record at offset {0}.</value>
+  </data>
+  <data name="HmiDisplays_BagNoneKind" xml:space="preserve">
+    <value>There is no template for an element without a property bag.</value>
+  </data>
+  <data name="HmiDisplays_BagTemplateMissing" xml:space="preserve">
+    <value>Missing property bag template: {0}</value>
+  </data>
+</root>

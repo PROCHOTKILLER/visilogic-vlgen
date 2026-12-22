@@ -8,7 +8,7 @@ public sealed class ProjectVerifierHmiTests
 {
     private const int FontCrc = 7;
 
-    // Czcionka testowa: komórka 10 px, każdy znak 6 px szerokości.
+    // Test font: 10 px cell, every character 6 px wide.
     private static ProjectVerifySnapshot Snapshot(
         IReadOnlyList<VerifyHmiLayoutRow> layout,
         IReadOnlyList<VerifyHmiPurposeRow>? purposes = null,
@@ -36,7 +36,7 @@ public sealed class ProjectVerifierHmiTests
     [Fact]
     public void Verify_FlatLabelExactFit_NoOverflow()
     {
-        // "ABCD" = 24 px; płaski typ 4 wymaga Dx >= 26 i Dy >= 10.
+        // "ABCD" = 24 px; flat type 4 requires Dx >= 26 and Dy >= 10.
         var report = ProjectVerifier.Verify(Snapshot([Label(1, 26, 10, "ABCD")]));
 
         Assert.False(report.Has(ProjectIssueCodes.VerifyHmiTextOverflow));
@@ -49,7 +49,7 @@ public sealed class ProjectVerifierHmiTests
 
         var issue = Assert.Single(report.Issues, i => i.Code == ProjectIssueCodes.VerifyHmiTextOverflow);
         Assert.Equal(VerificationSeverity.Warning, issue.Severity);
-        Assert.Contains("25/wymagane 26", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("25/required 26", issue.Message, StringComparison.Ordinal);
         Assert.True(report.IsValid);
     }
 
@@ -97,9 +97,9 @@ public sealed class ProjectVerifierHmiTests
 
         var report = ProjectVerifier.Verify(Snapshot([wide, fitting]));
 
-        // "ABCDEF" = 36 px: Dx 30 nie mieści tekstu, Dx 36 mieści.
+        // "ABCDEF" = 36 px: Dx 30 does not fit the text, Dx 36 does.
         var issue = Assert.Single(report.Issues, i => i.Code == ProjectIssueCodes.VerifyHmiTextOverflow);
-        Assert.Contains("30/wymagane 36", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("30/required 36", issue.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -136,9 +136,9 @@ public sealed class ProjectVerifierHmiTests
     [Fact]
     public void Verify_StackedElementsWithDifferentVisibility_AreNotOverlap()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Komunikaty zamienne w jednym miejscu, każdy z własnym bitem widoczności (MB 460, MB 457), oraz para
-        // tylko z kolumną lustrzaną VisibleOpAddr bez wiersza HMI_Operands.
+        // [INTENT AND RATIONALE]
+        // Alternative messages in one place, each with its own visibility bit (MB 460, MB 457), and a pair
+        // with only the VisibleOpAddr mirror column and no HMI_Operands row.
         var layout = new[]
         {
             At(1, 0, 0, 10, 10) with { VisibleOpAddr = 460 },
@@ -240,7 +240,7 @@ public sealed class ProjectVerifierHmiTests
         Assert.False(report.Has(ProjectIssueCodes.VerifyHmiDuplicateTouch));
     }
 
-    // ------------------------------------------------------------ zakres
+    // ------------------------------------------------------------ scope
 
     [Fact]
     public void Verify_ScopeWithoutHmiLayout_SkipsChecksAndReportsPrj126()

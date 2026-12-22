@@ -4,13 +4,13 @@ using VisiLogicGenerators.Core.Inspection;
 namespace VisiLogicGenerators.Core.Diff;
 
 /// <summary>
-/// Czysta funkcja porównania dwóch raportów odczytu (<see cref="InspectionReport"/>) bez dostępu do plików i bazy.
+/// Pure function comparing two inspection reports (<see cref="InspectionReport"/>) without access to files or the database.
 /// </summary>
 /// <remarks>
-/// [ARCHITEKTURA I ADR]
-/// Rdzeń nie zna ścieżek ani gita: dostaje dwa gotowe raporty (strona „przed” i „po”), więc ten sam kod obsłuży porównanie
-/// dwóch plików na dysku i wersji pobranej z repozytorium. Ekrany porównujemy tylko wtedy, gdy raporty niosą szczegóły elementów
-/// (<see cref="DisplayInfo.Details"/>); drabinkę tylko, gdy raporty zawierają sekcję ladder.
+/// [ARCHITECTURE AND ADR]
+/// The core knows neither paths nor git: it receives two ready reports (the "before" and "after" side), so the same code handles
+/// a comparison of two files on disk and of a version retrieved from a repository. Screens are compared only when the reports
+/// carry element details (<see cref="DisplayInfo.Details"/>); the ladder only when the reports contain the ladder section.
 /// </remarks>
 public static partial class ProjectDiffBuilder
 {
@@ -28,7 +28,7 @@ public static partial class ProjectDiffBuilder
             sections.HasFlag(DiffSections.Hardware) ? BuildHardware(before, after) : null);
     }
 
-    /// <summary>Liczniki różnic na sekcję (klucze camelCase, np. <c>ladderAddedRungs</c>) oraz suma <c>differences</c>.</summary>
+    /// <summary>Difference counters per section (camelCase keys, e.g. <c>ladderAddedRungs</c>) and the total <c>differences</c>.</summary>
     public static IReadOnlyDictionary<string, int> Count(ProjectDiffReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
@@ -77,7 +77,7 @@ public static partial class ProjectDiffBuilder
         return counts;
     }
 
-    // ---------------------------------------------------------------- narzędzia wspólne
+    // ---------------------------------------------------------------- shared helpers
 
     private static string? Text(int? value) => value?.ToString(CultureInfo.InvariantCulture);
 
@@ -91,7 +91,7 @@ public static partial class ProjectDiffBuilder
         }
     }
 
-    // ---------------------------------------------------------------- operandy
+    // ---------------------------------------------------------------- operands
 
     private static DiffOperands BuildOperands(InspectionReport before, InspectionReport after)
     {
@@ -130,7 +130,7 @@ public static partial class ProjectDiffBuilder
         return new DiffOperands(added, removed, changed);
     }
 
-    // Słownik zachowuje kolejność z raportu (typ według kolejności VisiLogic, potem adres).
+    // The dictionary keeps the report order (type in VisiLogic order, then address).
     private static Dictionary<(string Type, int Address), OperandInfo> FlattenOperands(InspectionReport report)
     {
         var map = new Dictionary<(string Type, int Address), OperandInfo>();
@@ -145,7 +145,7 @@ public static partial class ProjectDiffBuilder
         return map;
     }
 
-    // ---------------------------------------------------------------- drabinka
+    // ---------------------------------------------------------------- ladder
 
     private static DiffLadder BuildLadder(InspectionReport before, InspectionReport after)
     {
@@ -190,10 +190,10 @@ public static partial class ProjectDiffBuilder
         return new DiffLadder(addedSubroutines, removedSubroutines, subroutines, transferred);
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // StripID jest unikalny w całym projekcie, więc szczebel usunięty z jednego podprogramu i dodany w innym o tym samym StripID
-    // to przeniesienie (operacja move z toSubroutine), a nie usunięcie i dodanie. Szczeble bez StripID (numer ujemny w kluczu)
-    // nie są parowane między podprogramami, bo ich klucz zależy od numeru w podprogramie.
+    // [ALGORITHM AND MATH]
+    // StripID is unique in the whole project, so a rung removed from one subroutine and added in another with the same StripID
+    // is a transfer (a move operation with toSubroutine), not a removal and an addition. Rungs without StripID (negative number
+    // in the key) are not paired between subroutines because their key depends on the number within the subroutine.
     private static List<DiffRungTransfer> FindTransfers(List<DiffLadderSubroutine> diffs)
     {
         var removed = new Dictionary<int, (string Subroutine, DiffRungRef Rung)>();
@@ -232,11 +232,11 @@ public static partial class ProjectDiffBuilder
         return map;
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Szczeble parujemy po StripID w obrębie podprogramu. Numer szczebla w pliku nie jest tożsamością (wstawienie lub usunięcie
-    // szczebla przenumerowuje kolejne), dlatego "moved" oznacza zmianę kolejności względem innych wspólnych szczebli:
-    // szczeble spoza najdłuższego podciągu zachowanej kolejności (LIS) to minimalny zbiór przesuniętych.
-    // Zmiana treści = inny odcisk; listy linii to różnica multizbiorów linii kanonicznych, więc kolejność linii nie ma znaczenia.
+    // [ALGORITHM AND MATH]
+    // Rungs are paired by StripID within a subroutine. The rung number in the file is not an identity (inserting or removing
+    // a rung renumbers the following ones), so "moved" means a change of order relative to the other common rungs:
+    // rungs outside the longest subsequence with preserved order (LIS) are the minimal set of moved ones.
+    // A content change = a different fingerprint; the line lists are a multiset difference of canonical lines, so line order does not matter.
     private static DiffLadderSubroutine BuildSubroutine(LadderSubroutineInfo before, LadderSubroutineInfo after)
     {
         var left = IndexRungs(before);
@@ -317,9 +317,9 @@ public static partial class ProjectDiffBuilder
         return moved;
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Najdłuższy podciąg rosnący w O(n log n): tails[k] to indeks najmniejszego zakończenia podciągu długości k + 1,
-    // previous[i] wskazuje poprzednika i w podciągu; odtworzenie idzie wstecz od ostatniego zakończenia.
+    // [ALGORITHM AND MATH]
+    // Longest increasing subsequence in O(n log n): tails[k] is the index of the smallest ending of a subsequence of length k + 1,
+    // previous[i] points to the predecessor of i in the subsequence; reconstruction goes backwards from the last ending.
     private static HashSet<int> LongestIncreasingIndexes(int[] values)
     {
         var tails = new List<int>();
@@ -361,7 +361,7 @@ public static partial class ProjectDiffBuilder
         return result;
     }
 
-    // Szczebel bez StripID (odczyt starszego źródła) dostaje klucz ujemny z numeru, więc nie koliduje z prawdziwymi identyfikatorami.
+    // A rung without StripID (reading of an older source) gets a negative key from its number, so it does not collide with real identifiers.
     private static Dictionary<int, LadderRungInfo> IndexRungs(LadderSubroutineInfo subroutine)
     {
         var map = new Dictionary<int, LadderRungInfo>();
@@ -376,7 +376,7 @@ public static partial class ProjectDiffBuilder
     private static DiffRungRef ToRef(LadderRungInfo rung) =>
         new(rung.StripId ?? -rung.Number, rung.Number, rung.Comment, rung.Fingerprint);
 
-    /// <summary>Linia kanoniczna elementu szczebla: <c>E|typ|x|y|dx|dy|flow|pin=operand;pin=operand</c> (pominięte Dx/Dy/Flow to 0).</summary>
+    /// <summary>Canonical line of a rung element: <c>E|type|x|y|dx|dy|flow|pin=operand;pin=operand</c> (omitted Dx/Dy/Flow are 0).</summary>
     internal static string RungLine(LadderElementInfo element)
     {
         var head = string.Create(
@@ -387,7 +387,7 @@ public static partial class ProjectDiffBuilder
 
     private static List<string> RungLines(LadderRungInfo rung) => rung.Elements.Select(RungLine).ToList();
 
-    // Różnica multizbiorów: linie, które w "po" nie mają pary w "przed" (dodane), i odwrotnie (usunięte); wynik posortowany porządkowo.
+    // Multiset difference: lines that have no pair in "before" within "after" (added), and vice versa (removed); the result is sorted ordinally.
     private static (List<string> Added, List<string> Removed) DiffLines(List<string> before, List<string> after)
     {
         var remaining = new Dictionary<string, int>(StringComparer.Ordinal);

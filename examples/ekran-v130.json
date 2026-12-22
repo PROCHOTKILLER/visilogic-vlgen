@@ -1,0 +1,26 @@
+{
+  "displays": [
+    {
+      "name": "Main",
+      "startup": true,
+      "elements": [
+        { "type": "label", "x": 0, "y": 0, "width": 128, "height": 16, "text": "TANK" },
+        { "type": "numeric", "x": 0, "y": 20, "width": 128, "height": 16, "operand": 10, "format": "999", "postfix": "%" },
+        { "type": "binarytext", "x": 0, "y": 40, "width": 128, "height": 16, "operand": 22, "textOff": "STOP", "textOn": "RUN" }
+      ],
+      "jumps": [
+        { "touch": 1, "target": 2 }
+      ]
+    },
+    {
+      "name": "Settings",
+      "elements": [
+        { "type": "label", "x": 0, "y": 0, "width": 128, "height": 16, "text": "SETTINGS" },
+        { "type": "numeric", "x": 0, "y": 20, "width": 128, "height": 16, "operand": 11, "keypad": true, "format": "999" }
+      ],
+      "jumps": [
+        { "touch": 57, "operandType": "SB", "target": 1 }
+      ]
+    }
+  ]
+}

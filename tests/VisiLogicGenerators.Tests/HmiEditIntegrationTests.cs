@@ -5,16 +5,16 @@ using VisiLogicGenerators.Core.Reporting;
 namespace VisiLogicGenerators.Tests;
 
 /// <summary>
-/// Przykładowe manifesty <c>project-hmi-edit*.json</c> przechodzą parsowanie, rozwiązanie i planowanie na migawce
-/// odtwarzającej ekran '1_Glowny' projektu demonstracyjnego (bez Jet; ścieżkę zapisu pokrywają przypadki CI z vlgen.exe).
+/// The sample manifests <c>project-hmi-edit*.json</c> pass parsing, resolution and planning on a snapshot
+/// reproducing screen '1_Glowny' of the demo project (without Jet; the write path is covered by CI cases with vlgen.exe).
 /// </summary>
 public sealed class HmiEditIntegrationTests
 {
     private const string PanelModel = "V350-35-R34";
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Identyfikatory 1..16 odpowiadają kolejności elementów wygenerowanych dla ekranu '1_Glowny' przez
-    // 'project --new V350-35-R34 --manifest examples/demo-zbiornik/manifest-320x240.json' (pusty szablon, MaxID = 0).
+    // [INTENT AND RATIONALE]
+    // Ids 1..16 follow the order of elements generated for screen '1_Glowny' by
+    // 'project --new V350-35-R34 --manifest examples/demo-zbiornik/manifest-320x240.json' (empty template, MaxID = 0).
     private static SnapshotHmiElement Element(int id, int type, int varType, int xs, int ys, int dx, int dy, string text, int touch = -1, int varAddr = -1, byte[]? binary = null) =>
         new(id, 1, 700 + id, type, varType, xs, ys, dx, dy, text, HmiCodes.DefaultFont, 0, HmiColors.LightSteelBlue, 0, HmiColors.LightSteelBlue, 0, touch, -1, varAddr >= 0 ? 1 : 0, varAddr, binary);
 

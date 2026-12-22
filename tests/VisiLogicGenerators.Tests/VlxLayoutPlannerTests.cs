@@ -3,7 +3,7 @@ using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Natywna geometria rungów: szereg bez przewodów, grupy OR, wyjścia równoległe, limity kolumn i wysokość rungu.</summary>
+/// <summary>Native rung geometry: series without wires, OR groups, parallel outputs, column limits and rung height.</summary>
 public sealed class VlxLayoutPlannerTests
 {
     private const int No = (int)VlxOpcode.ContactNo;
@@ -84,8 +84,8 @@ public sealed class VlxLayoutPlannerTests
              "output":{"type":"coil","operand":"MB 4"}}
             """);
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Gałąź 1: 6 + 6 = 12 kolumn (elementy stykają się), gałąź 2: 6; dopełnienie od kolumny 6 do 12 (długość 6) w rzędzie 11.
+        // [ALGORITHM AND MATH]
+        // Branch 1: 6 + 6 = 12 columns (elements abut), branch 2: 6; padding from column 6 to 12 (length 6) in row 11.
         Assert.Equal(
             new[]
             {
@@ -210,9 +210,9 @@ public sealed class VlxLayoutPlannerTests
              "output":{"type":"coil","operand":"MB 2"}}
             """);
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Elementy stykają się (styk 0..6, porównanie 6..19), jedyny przewód prowadzi od końca warunków (19) do cewki w kolumnie 30.
-        // Porównanie w rzędzie 4 ma wysokość 10, więc rung ma wysokość 17, a nie minimalne 14.
+        // [ERROR HANDLING AND EDGE CASES]
+        // The elements abut (contact 0..6, compare 6..19); the only wire runs from the end of the conditions (19) to the coil in column 30.
+        // The compare in row 4 has height 10, so the rung height is 17, not the minimum 14.
         Assert.Equal(
             new[]
             {
@@ -229,7 +229,7 @@ public sealed class VlxLayoutPlannerTests
     [Fact]
     public void Plan_CoilExactlyAtConditionsEnd_HasNoWire()
     {
-        // 5 styków = 30 kolumn: cewka dotyka ostatniego styku, więc linia 100 nie powstaje.
+        // 5 contacts = 30 columns: the coil touches the last contact, so no line 100 is created.
         var elements = string.Join(",", Enumerable.Repeat(ContactJson, 5));
         var strip = PlanFirstRung("""{"elements":[""" + elements + """],"output":{"type":"coil","operand":"MB 2"}}""");
 
@@ -298,7 +298,7 @@ public sealed class VlxLayoutPlannerTests
             },
             Shape(strip));
 
-        // Math ma wysokość 14, więc w rzędzie 4 rung ma 4 + 14 + 3 = 21.
+        // Math has height 14, so in row 4 the rung is 4 + 14 + 3 = 21.
         Assert.Equal(21, strip.Height);
     }
 
@@ -341,9 +341,9 @@ public sealed class VlxLayoutPlannerTests
                {"type":"math","kind":"add","left":"MI 1","right":5,"destination":"MI 3"}]}
             """);
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Szyna w kolumnie 22; od niej linia 100 do wyjścia (cewka X 30: długość 8, store/math X 23: długość 1).
-        // Rzędy: cewka 4, store 11 (cewka ma wysokość 7), math 18 (store ma wysokość 7); math w ostatnim rzędzie: 18 + 14 + 3 = 35.
+        // [ALGORITHM AND MATH]
+        // Bus in column 22; from it line 100 to the output (coil X 30: length 8, store/math X 23: length 1).
+        // Rows: coil 4, store 11 (coil height 7), math 18 (store height 7); math in the last row: 18 + 14 + 3 = 35.
         Assert.Equal(
             new[]
             {
@@ -412,15 +412,15 @@ public sealed class VlxLayoutPlannerTests
     [Fact]
     public void Plan_OrEndingInBusColumnWithManyOutputs_IsRejectedWithHint()
     {
-        // Gałąź z 5 stykami kończy grupę OR dokładnie w kolumnie 30, w której leży szyna dwóch cewek.
+        // The branch with 5 contacts ends the OR group exactly in column 30, where the bus of two coils lies.
         var branch = string.Join(",", Enumerable.Repeat(ContactJson, 5));
         var rung = """{"elements":[{"type":"parallel","branches":[{"elements":[""" + branch + """]},{"elements":[""" + ContactJson
             + """]}]}],"outputs":[{"type":"coil","operand":"MB 3"},{"type":"coil","operand":"MB 4"}]}""";
 
         var ex = Assert.Throws<DefinitionException>(() => PlanFirstRung(rung));
 
-        Assert.Contains("nie mieszczą się", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("Skróć warunki o jedną pozycję", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("do not fit before the output", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Shorten the conditions by one item", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -446,23 +446,23 @@ public sealed class VlxLayoutPlannerTests
         var message = VlxLayoutPlanner.CheckFit([group], outputs);
 
         Assert.NotNull(message);
-        Assert.Contains("szyna mieszana X 22", message, StringComparison.Ordinal);
-        Assert.Contains("Skróć warunki o jedną pozycję", message, StringComparison.Ordinal);
+        Assert.Contains("mixed bus X 22", message, StringComparison.Ordinal);
+        Assert.Contains("Shorten the conditions by one item", message, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData(VlxOpcode.CoilDirect, 6, 30, true, "cewka X 30")]
-    [InlineData(VlxOpcode.CoilDirect, 6, 31, false, "cewka X 30")]
-    [InlineData(VlxOpcode.Store, 13, 23, true, "blok w X 23")]
-    [InlineData(VlxOpcode.Store, 13, 24, false, "blok w X 23")]
-    [InlineData(VlxOpcode.Inc, 13, 23, true, "blok w X 23")]
-    [InlineData(VlxOpcode.Dec, 13, 24, false, "blok w X 23")]
-    [InlineData(VlxOpcode.CallSub, 12, 24, true, "CALL w X 24")]
-    [InlineData(VlxOpcode.CallSub, 12, 25, false, "CALL w X 24")]
-    [InlineData(VlxOpcode.MathAdd, 13, 23, true, "blok inline do X 36")]
-    [InlineData(VlxOpcode.MathAdd, 13, 24, false, "blok inline do X 36")]
-    [InlineData(VlxOpcode.Linearize, 17, 19, true, "blok inline do X 36")]
-    [InlineData(VlxOpcode.Linearize, 17, 20, false, "blok inline do X 36")]
+    [InlineData(VlxOpcode.CoilDirect, 6, 30, true, "coil X 30")]
+    [InlineData(VlxOpcode.CoilDirect, 6, 31, false, "coil X 30")]
+    [InlineData(VlxOpcode.Store, 13, 23, true, "block at X 23")]
+    [InlineData(VlxOpcode.Store, 13, 24, false, "block at X 23")]
+    [InlineData(VlxOpcode.Inc, 13, 23, true, "block at X 23")]
+    [InlineData(VlxOpcode.Dec, 13, 24, false, "block at X 23")]
+    [InlineData(VlxOpcode.CallSub, 12, 24, true, "CALL at X 24")]
+    [InlineData(VlxOpcode.CallSub, 12, 25, false, "CALL at X 24")]
+    [InlineData(VlxOpcode.MathAdd, 13, 23, true, "inline block up to X 36")]
+    [InlineData(VlxOpcode.MathAdd, 13, 24, false, "inline block up to X 36")]
+    [InlineData(VlxOpcode.Linearize, 17, 19, true, "inline block up to X 36")]
+    [InlineData(VlxOpcode.Linearize, 17, 20, false, "inline block up to X 36")]
     public void CheckFit_SingleOutputLimits(VlxOpcode opcode, int width, int conditionsEnd, bool fits, string description)
     {
         var items = new VlxSeriesItem[] { Spec(VlxOpcode.ContactNo, conditionsEnd) };
@@ -476,7 +476,7 @@ public sealed class VlxLayoutPlannerTests
         else
         {
             Assert.NotNull(message);
-            Assert.Contains($"warunki zajmują {conditionsEnd} kolumn", message, StringComparison.Ordinal);
+            Assert.Contains($"the conditions occupy {conditionsEnd} columns", message, StringComparison.Ordinal);
             Assert.Contains(description, message, StringComparison.Ordinal);
         }
     }
@@ -494,7 +494,7 @@ public sealed class VlxLayoutPlannerTests
         Assert.Equal(fits, message is null);
         if (!fits)
         {
-            Assert.Contains("szyna mieszana X 22", message, StringComparison.Ordinal);
+            Assert.Contains("mixed bus X 22", message, StringComparison.Ordinal);
         }
     }
 

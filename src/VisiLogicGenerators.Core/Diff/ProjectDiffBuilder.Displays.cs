@@ -5,9 +5,9 @@ namespace VisiLogicGenerators.Core.Diff;
 
 public static partial class ProjectDiffBuilder
 {
-    // ---------------------------------------------------------------- ekrany
+    // ---------------------------------------------------------------- screens
 
-    // Element razem z ekranem, do którego należy (DisplayElementInfo nie niesie numeru ekranu).
+    // An element together with the screen it belongs to (DisplayElementInfo does not carry the screen number).
     private sealed record ScreenElement(int Screen, DisplayElementInfo Element);
 
     private static DiffDisplays BuildDisplays(InspectionReport before, InspectionReport after)
@@ -122,7 +122,7 @@ public static partial class ProjectDiffBuilder
         return fields;
     }
 
-    // Operandy elementu jako jeden tekst posortowany porządkowo (kolejność wierszy HMI_Operands nie jest znacząca).
+    // Element operands as one ordinally sorted text (the order of HMI_Operands rows is not significant).
     private static string? OperandsText(DisplayElementInfo element)
     {
         if (element.Operands is not { Count: > 0 } operands)
@@ -135,7 +135,7 @@ public static partial class ProjectDiffBuilder
         return string.Join("; ", parts);
     }
 
-    // ---------------------------------------------------------------- sprzęt
+    // ---------------------------------------------------------------- hardware
 
     private sealed record KeyedElement(string Key, HardwareElementInfo Element);
 
@@ -217,9 +217,9 @@ public static partial class ProjectDiffBuilder
         return new DiffHardware(plcModel, added, removed, changed, assignmentsAdded, assignmentsRemoved, assignmentsChanged);
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Klucz elementu to typ/szyna/pozycja; elementy o tym samym kluczu (np. kilka adapterów zdalnych) dostają przyrostek #2, #3
-    // w kolejności raportu, więc porównanie pozostaje deterministyczne.
+    // [ERROR HANDLING AND EDGE CASES]
+    // The element key is type/rail/position; elements with the same key (e.g. several remote adapters) get the suffix #2, #3
+    // in report order, so the comparison stays deterministic.
     private static Dictionary<string, KeyedElement> KeyElements(HardwareInfo? hardware)
     {
         var map = new Dictionary<string, KeyedElement>(StringComparer.Ordinal);

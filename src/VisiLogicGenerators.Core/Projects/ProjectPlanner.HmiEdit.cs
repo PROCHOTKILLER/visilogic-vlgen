@@ -1,11 +1,13 @@
 using System.Globalization;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Planowanie edycji istniejących ekranów HMI (<c>displays.operations</c>).</summary>
+/// <summary>Planning of edits to existing HMI screens (<c>displays.operations</c>).</summary>
 public static partial class ProjectPlanner
 {
     private const int MaxHmiTextLength = 255;
@@ -21,9 +23,9 @@ public static partial class ProjectPlanner
 
     private sealed record EditOperand(int Type, int Address, int Purpose);
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Stan roboczy jednego elementu: Original to wiersz w projekcie (podstawa różnicy zapisywanej do bazy), Baseline to stan,
-    // z którym porównuje się 'expect' (dla klona stan tuż po utworzeniu), a Values to stan rosnący po kolejnych operacjach.
+    // [INTENT AND RATIONALE]
+    // Working state of one element: Original is the row in the project (the base of the diff written to the database), Baseline is the state
+    // that 'expect' is compared with (for a clone, the state right after creation), and Values is the state that grows with successive operations.
     private sealed class HmiEditState
     {
         public HmiEditState(SnapshotHmiElement source, int id, int guid, bool isClone, IReadOnlyDictionary<string, object?> values, IEnumerable<EditOperand> operands)
@@ -184,7 +186,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.SchemaFeatureUnsupported,
-                    $"Edycja ekranów HMI wymaga tabel HMI_Elements, HMI_Operands, Pages i DownloadDLUs w pełnym schemacie; rodzina {schema.Describe()} jej nie obsługuje.",
+                    Msg.Format(ProjectText.HmiEdit_SchemaUnsupported, schema.Describe()),
                     "displays");
                 return;
             }
@@ -201,7 +203,7 @@ public static partial class ProjectPlanner
 
             foreach (var operation in operations)
             {
-                var place = $"displays, operacja {operation.Index}";
+                var place = Msg.Format(ProjectText.HmiEdit_PlaceOperation, operation.Index);
                 if (operation.Op == HmiOp.RenameDisplay)
                 {
                     PlanRenameDisplay(session, operation, place);
@@ -231,7 +233,7 @@ public static partial class ProjectPlanner
             {
                 if (!session.Aliases.TryGetValue(alias, out var cloned))
                 {
-                    Error(ProjectIssueCodes.HmiAliasInvalid, $"Alias '@{alias}' nie wskazuje klona utworzonego wcześniejszą operacją clone.", place);
+                    Error(ProjectIssueCodes.HmiAliasInvalid, Msg.Format(ProjectText.HmiEdit_AliasInvalid, alias), place);
                     return null;
                 }
 
@@ -241,7 +243,7 @@ public static partial class ProjectPlanner
             var id = operation.ElementId!.Value;
             if (session.Removed.Contains(id))
             {
-                Error(ProjectIssueCodes.HmiElementRemoved, $"Element {id} został usunięty wcześniejszą operacją remove.", place);
+                Error(ProjectIssueCodes.HmiElementRemoved, Msg.Format(ProjectText.HmiEdit_ElementAlreadyRemoved, id), place);
                 return null;
             }
 
@@ -252,7 +254,7 @@ public static partial class ProjectPlanner
 
             if (!session.Elements.TryGetValue(id, out var source))
             {
-                Error(ProjectIssueCodes.HmiTargetNotFound, $"Element {id} nie istnieje w tabeli HMI_Elements projektu.", place);
+                Error(ProjectIssueCodes.HmiTargetNotFound, Msg.Format(ProjectText.HmiEdit_ElementNotFound, id), place);
                 return null;
             }
 
@@ -262,9 +264,9 @@ public static partial class ProjectPlanner
             return state;
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // 'expect' porównuje się ze stanem sprzed manifestu (dla klona: ze stanem tuż po utworzeniu), więc kolejność operacji
-        // na tym samym elemencie nie zmienia wyniku kontroli; niezgodność zbiera wszystkie różnice w jednym komunikacie PRJ072.
+        // [ERROR HANDLING AND EDGE CASES]
+        // 'expect' is compared with the state before the manifest (for a clone: the state right after creation), so the order of operations
+        // on the same element does not change the check result; a mismatch collects all differences in one PRJ072 message.
         private bool CheckExpect(HmiEditSession session, HmiEditState state, ResolvedHmiExpect expect, string place)
         {
             var mismatches = new List<string>();
@@ -278,7 +280,7 @@ public static partial class ProjectPlanner
                 if (!string.Equals(expectedType, typeName, StringComparison.OrdinalIgnoreCase)
                     && !string.Equals(expectedType, varName, StringComparison.OrdinalIgnoreCase))
                 {
-                    mismatches.Add($"typ: oczekiwano '{expectedType}', jest '{varName ?? typeName}'");
+                    mismatches.Add(Msg.Format(ProjectText.HmiEdit_MismatchType, expectedType, varName ?? typeName));
                 }
             }
 
@@ -290,7 +292,7 @@ public static partial class ProjectPlanner
                     : string.Equals(expectedDisplay, actualName, StringComparison.OrdinalIgnoreCase);
                 if (!matches)
                 {
-                    mismatches.Add($"ekran: oczekiwano '{expectedDisplay}', jest {state.BaselineDisplayId} '{actualName}'");
+                    mismatches.Add(Msg.Format(ProjectText.HmiEdit_MismatchDisplay, expectedDisplay, state.BaselineDisplayId, actualName));
                 }
             }
 
@@ -299,7 +301,7 @@ public static partial class ProjectPlanner
                 var actualName = session.OriginalNames.GetValueOrDefault(state.BaselineDisplayId) ?? string.Empty;
                 if (!string.Equals(expectedPage, actualName, StringComparison.OrdinalIgnoreCase))
                 {
-                    mismatches.Add($"nazwa ekranu: oczekiwano '{expectedPage}', jest '{actualName}'");
+                    mismatches.Add(Msg.Format(ProjectText.HmiEdit_MismatchDisplayName, expectedPage, actualName));
                 }
             }
 
@@ -307,19 +309,19 @@ public static partial class ProjectPlanner
             {
                 if (!TryReadTexts(source, baseline, out var primary, out var first, out var second, out var bagError))
                 {
-                    Error(ProjectIssueCodes.HmiBagMismatch, $"Nie można odczytać tekstów elementu {state.Id}: {bagError}", place);
+                    Error(ProjectIssueCodes.HmiBagMismatch, Msg.Format(ProjectText.HmiEdit_TextsUnreadable, state.Id, bagError), place);
                     return false;
                 }
 
                 if (expect.Text is { } expectedText && !string.Equals(expectedText, primary, StringComparison.Ordinal))
                 {
-                    mismatches.Add($"tekst: oczekiwano '{expectedText}', jest '{primary}'");
+                    mismatches.Add(Msg.Format(ProjectText.HmiEdit_MismatchText, expectedText, primary));
                 }
 
                 if (expect.Texts is { } expectedTexts
                     && (!string.Equals(expectedTexts[0], first, StringComparison.Ordinal) || !string.Equals(expectedTexts[1], second, StringComparison.Ordinal)))
                 {
-                    mismatches.Add($"teksty: oczekiwano ['{expectedTexts[0]}', '{expectedTexts[1]}'], jest ['{first}', '{second}']");
+                    mismatches.Add(Msg.Format(ProjectText.HmiEdit_MismatchTexts, expectedTexts[0], expectedTexts[1], first, second));
                 }
             }
 
@@ -329,7 +331,7 @@ public static partial class ProjectPlanner
                 var address = (int)baseline["VarOprndAddr"]!;
                 if (expectedOperand.Type != type || expectedOperand.Address != address)
                 {
-                    mismatches.Add($"operand: oczekiwano '{OperandFormat.Format(expectedOperand.Type, expectedOperand.Address)}', jest '{OperandFormat.Format(type, address)}'");
+                    mismatches.Add(Msg.Format(ProjectText.HmiEdit_MismatchOperand, OperandFormat.Format(expectedOperand.Type, expectedOperand.Address), OperandFormat.Format(type, address)));
                 }
             }
 
@@ -343,7 +345,7 @@ public static partial class ProjectPlanner
                 return true;
             }
 
-            Error(ProjectIssueCodes.HmiExpectMismatch, $"Element {state.Id} nie spełnia 'expect': {string.Join("; ", mismatches)}.", place);
+            Error(ProjectIssueCodes.HmiExpectMismatch, Msg.Format(ProjectText.HmiEdit_ElementExpectFailed, state.Id, string.Join("; ", mismatches)), place);
             return false;
         }
 
@@ -351,13 +353,13 @@ public static partial class ProjectPlanner
         {
             if (expected is { } value && value != actual)
             {
-                mismatches.Add($"{name}: oczekiwano {value}, jest {actual}");
+                mismatches.Add(Msg.Format(ProjectText.HmiEdit_MismatchGeometry, name, value, actual));
             }
         }
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Tekst elementu zależy od rodzaju: label i button trzymają go w kolumnie Text, tekst dwustanowy w property bag
-        // (txt_1, txt_2; tekst bazowy to część wspólna bez końcówek ':0' i ':1'), zmienna numeryczna w kluczach format i postfix.
+        // [ALGORITHM AND MATH]
+        // The element text depends on the kind: label and button keep it in the Text column, binary text in the property bag
+        // (txt_1, txt_2; the base text is the common part without the ':0' and ':1' suffixes), a numeric variable in the format and postfix keys.
         private static bool TryReadTexts(
             SnapshotHmiElement source,
             Dictionary<string, object?> values,
@@ -378,7 +380,7 @@ public static partial class ProjectPlanner
 
             if (values["Binary"] is not byte[] bag || !TryParseBag(bag, out var entries, out error))
             {
-                error = string.IsNullOrEmpty(error) ? "element nie ma property bag" : error;
+                error = string.IsNullOrEmpty(error) ? ProjectText.HmiEdit_ElementHasNoBag : error;
                 return false;
             }
 
@@ -467,7 +469,7 @@ public static partial class ProjectPlanner
                     PlanClone(session, state, operation, place);
                     break;
                 default:
-                    Error(ProjectIssueCodes.HmiOperationUnsupported, $"Operacja '{operation.Op}' nie jest obsługiwana.", place);
+                    Error(ProjectIssueCodes.HmiOperationUnsupported, Msg.Format(ProjectText.HmiEdit_OperationUnsupported, operation.Op), place);
                     break;
             }
         }
@@ -479,11 +481,11 @@ public static partial class ProjectPlanner
             {
                 if (operation.Text is null)
                 {
-                    Error(ProjectIssueCodes.HmiOperationUnsupported, "Label i button mają jeden tekst: użyj pola 'text', nie 'texts'.", place);
+                    Error(ProjectIssueCodes.HmiOperationUnsupported, ProjectText.HmiEdit_SingleTextOnly, place);
                 }
                 else if (operation.Text.Length > MaxHmiTextLength || operation.Text.Any(char.IsControl))
                 {
-                    Error(ProjectIssueCodes.HmiOperationUnsupported, $"Tekst elementu musi mieć do {MaxHmiTextLength} znaków i nie może zawierać znaków sterujących.", place);
+                    Error(ProjectIssueCodes.HmiOperationUnsupported, Msg.Format(ProjectText.HmiEdit_TextInvalid, MaxHmiTextLength), place);
                 }
                 else
                 {
@@ -495,13 +497,13 @@ public static partial class ProjectPlanner
 
             if (state.Source.VarType != HmiCodes.VarBinaryText)
             {
-                Error(ProjectIssueCodes.HmiOperationUnsupported, $"relabel obsługuje label, button i tekst dwustanowy; element {state.Id} to '{HmiElementTypeNames.TypeName(type)}'.", place);
+                Error(ProjectIssueCodes.HmiOperationUnsupported, Msg.Format(ProjectText.HmiEdit_RelabelUnsupported, state.Id, HmiElementTypeNames.TypeName(type)), place);
                 return;
             }
 
             if (state.Values["Binary"] is not byte[] bag || !TryParseBag(bag, out var entries, out _))
             {
-                Error(ProjectIssueCodes.HmiBagMismatch, $"Element {state.Id} nie ma czytelnego property bag.", place);
+                Error(ProjectIssueCodes.HmiBagMismatch, Msg.Format(ProjectText.HmiEdit_BagUnreadable, state.Id), place);
                 return;
             }
 
@@ -520,7 +522,7 @@ public static partial class ProjectPlanner
                 {
                     Error(
                         ProjectIssueCodes.HmiOperationUnsupported,
-                        $"Teksty elementu {state.Id} ('{currentFirst}', '{currentSecond}') nie mają wzorca '<tekst>:0' i '<tekst>:1'; użyj pola 'texts'.",
+                        Msg.Format(ProjectText.HmiEdit_TextPatternMissing, state.Id, currentFirst, currentSecond),
                         place);
                     return;
                 }
@@ -538,14 +540,14 @@ public static partial class ProjectPlanner
             TryEditBag(state, null, changes, place);
         }
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Property bag jest przepisywany tylko wtedy, gdy odczyt i ponowny zapis niezmienionych danych daje identyczne bajty,
-        // a po zmianie odczyt zwraca dokładnie zapisane wartości; w przeciwnym razie plan kończy się błędem PRJ080.
+        // [WARNINGS AND CONSEQUENCES]
+        // The property bag is rewritten only when reading and rewriting the unchanged data gives identical bytes,
+        // and after the change reading returns exactly the written values; otherwise the plan ends with error PRJ080.
         private bool TryEditBag(HmiEditState state, IReadOnlyDictionary<string, int>? ints, IReadOnlyDictionary<string, string>? texts, string place)
         {
             if (state.Values["Binary"] is not byte[] bag)
             {
-                Error(ProjectIssueCodes.HmiBagMismatch, $"Element {state.Id} nie ma property bag.", place);
+                Error(ProjectIssueCodes.HmiBagMismatch, Msg.Format(ProjectText.HmiEdit_NoBag, state.Id), place);
                 return false;
             }
 
@@ -553,14 +555,14 @@ public static partial class ProjectPlanner
             {
                 if (!BagRoundTrips(bag))
                 {
-                    Error(ProjectIssueCodes.HmiBagMismatch, $"Property bag elementu {state.Id} nie przechodzi bajt-w-bajt przez odczyt i zapis; edycja przerwana.", place);
+                    Error(ProjectIssueCodes.HmiBagMismatch, Msg.Format(ProjectText.HmiEdit_BagRoundTripFailed, state.Id), place);
                     return false;
                 }
 
                 var rewritten = HmiPropertyBag.Rewrite(bag, ints, texts);
                 if (!TryParseBag(rewritten, out var check, out var error) || !BagValuesMatch(check, ints, texts))
                 {
-                    Error(ProjectIssueCodes.HmiBagMismatch, $"Kontrola po zapisie property bag elementu {state.Id} nie potwierdziła nowych wartości. {error}".TrimEnd(), place);
+                    Error(ProjectIssueCodes.HmiBagMismatch, Msg.Format(ProjectText.HmiEdit_BagVerificationFailed, state.Id, error).TrimEnd(), place);
                     return false;
                 }
 
@@ -569,7 +571,7 @@ public static partial class ProjectPlanner
             }
             catch (InvalidDataException ex)
             {
-                Error(ProjectIssueCodes.HmiBagMismatch, $"Property bag elementu {state.Id}: {ex.Message}", place);
+                Error(ProjectIssueCodes.HmiBagMismatch, Msg.Format(ProjectText.HmiEdit_BagError, state.Id, ex.Message), place);
                 return false;
             }
         }
@@ -618,13 +620,13 @@ public static partial class ProjectPlanner
                 case HmiRebindPurpose.Variable:
                     if (state.Source.VarType == HmiCodes.VarNone)
                     {
-                        Error(ProjectIssueCodes.HmiOperationUnsupported, $"Element {state.Id} nie jest zmienną; purpose 'variable' dotyczy tylko elementów z operandem zmiennej.", place);
+                        Error(ProjectIssueCodes.HmiOperationUnsupported, Msg.Format(ProjectText.HmiEdit_NotAVariable, state.Id), place);
                         return;
                     }
 
                     if (operand is null)
                     {
-                        Error(ProjectIssueCodes.HmiOperationUnsupported, "Operand zmiennej nie może być usunięty; podaj nowy operand.", place);
+                        Error(ProjectIssueCodes.HmiOperationUnsupported, ProjectText.HmiEdit_VariableOperandRequired, place);
                         return;
                     }
 
@@ -636,13 +638,13 @@ public static partial class ProjectPlanner
                 case HmiRebindPurpose.Touch:
                     if (operand is null || operand.Type != HmiCodes.OperandMb)
                     {
-                        Error(ProjectIssueCodes.TouchNotMb, "Operand dotyku nie jest bitem MB; dotyk działa tylko na MB.", place);
+                        Error(ProjectIssueCodes.TouchNotMb, ProjectText.Planner_TouchNotMb, place);
                         return;
                     }
 
                     if (state.Find(2) is null || state.Int("TouchOprndAddr") == -2)
                     {
-                        Error(ProjectIssueCodes.HmiOperationUnsupported, $"Element {state.Id} nie ma operandu dotyku MB do podmiany (brak albo pole wpisu z klawiatury).", place);
+                        Error(ProjectIssueCodes.HmiOperationUnsupported, Msg.Format(ProjectText.HmiEdit_NoTouchOperandToReplace, state.Id), place);
                         return;
                     }
 
@@ -657,7 +659,7 @@ public static partial class ProjectPlanner
                     }
                     else if (operand is null || operand.Type != HmiCodes.OperandMb)
                     {
-                        Error(ProjectIssueCodes.HmiOperationUnsupported, "Widoczność elementu działa tylko na bicie MB (albo 'none' usuwa operand widoczności).", place);
+                        Error(ProjectIssueCodes.HmiOperationUnsupported, ProjectText.HmiEdit_VisibilityNeedsMb, place);
                         return;
                     }
                     else
@@ -702,7 +704,7 @@ public static partial class ProjectPlanner
                 session.GeometryNoticeGiven = true;
                 Warning(
                     ProjectIssueCodes.PanelScreenNotChecked,
-                    $"Model sterownika '{_options.PanelModel ?? "nieznany"}' nie ma znanej rozdzielczości panelu i pole 'screen' nie jest podane; geometria elementów nie jest sprawdzana względem ekranu.",
+                    Msg.Format(ProjectText.HmiEdit_GeometryNotChecked, _options.PanelModel ?? ProjectText.Planner_UnknownPanelModel),
                     place);
             }
 
@@ -713,7 +715,7 @@ public static partial class ProjectPlanner
         {
             if (ResolveEditScreen(session, place) is { } screen && !screen.Contains(x, y, width, height))
             {
-                Error(ProjectIssueCodes.HmiGeometryOutOfScreen, $"Element {state.Id} ({x},{y} {width}x{height}) wykracza poza ekran {screen}.", place);
+                Error(ProjectIssueCodes.HmiGeometryOutOfScreen, Msg.Format(ProjectText.HmiEdit_OutOfScreen, state.Id, x, y, width, height, screen), place);
                 return;
             }
 
@@ -728,7 +730,7 @@ public static partial class ProjectPlanner
             var isText = state.Source.Type is HmiCodes.Label or HmiCodes.Button;
             if ((operation.Color is not null || operation.Background is not null) && !isText)
             {
-                Error(ProjectIssueCodes.HmiOperationUnsupported, $"Kolory 'color' i 'background' dotyczą tylko label i button; element {state.Id} to '{HmiElementTypeNames.TypeName(state.Source.Type)}'.", place);
+                Error(ProjectIssueCodes.HmiOperationUnsupported, Msg.Format(ProjectText.HmiEdit_ColorsOnlyText, state.Id, HmiElementTypeNames.TypeName(state.Source.Type)), place);
                 return;
             }
 
@@ -783,7 +785,7 @@ public static partial class ProjectPlanner
         {
             if (state.IsClone)
             {
-                Error(ProjectIssueCodes.HmiOperationUnsupported, "Klon utworzony w tym manifeście nie może być usunięty; pomiń operację clone.", place);
+                Error(ProjectIssueCodes.HmiOperationUnsupported, ProjectText.HmiEdit_CloneCannotBeRemoved, place);
                 return;
             }
 
@@ -791,7 +793,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.HmiNoFreeDluSlot,
-                    "Usunięcie elementu wymaga wolnego slotu w DownloadDLUs (TopicType -1, InUse = False) jako wzorca; w projekcie go nie ma.",
+                    ProjectText.HmiEdit_NoFreeDluSlot,
                     place);
                 return;
             }
@@ -804,7 +806,7 @@ public static partial class ProjectPlanner
         {
             if (state.IsClone)
             {
-                Error(ProjectIssueCodes.HmiOperationUnsupported, "Klonowanie klona nie jest obsługiwane; sklonuj element z projektu.", place);
+                Error(ProjectIssueCodes.HmiOperationUnsupported, ProjectText.HmiEdit_CloneOfClone, place);
                 return;
             }
 
@@ -823,26 +825,26 @@ public static partial class ProjectPlanner
             var height = state.Int("Dy");
             if (ResolveEditScreen(session, place) is { } screen && !screen.Contains(x, y, width, height))
             {
-                Error(ProjectIssueCodes.HmiGeometryOutOfScreen, $"Klon elementu {state.Id} ({x},{y} {width}x{height}) wykracza poza ekran {screen}.", place);
+                Error(ProjectIssueCodes.HmiGeometryOutOfScreen, Msg.Format(ProjectText.HmiEdit_CloneOutOfScreen, state.Id, x, y, width, height, screen), place);
                 return;
             }
 
             var hasTouch = state.Find(2) is not null;
             if (hasTouch && operation.TouchOperand is null)
             {
-                Error(ProjectIssueCodes.HmiTouchCollision, $"Element {state.Id} ma operand dotyku; klon bez nowego 'touchOperand' dublowałby dotyk.", place);
+                Error(ProjectIssueCodes.HmiTouchCollision, Msg.Format(ProjectText.HmiEdit_CloneTouchDuplicate, state.Id), place);
                 return;
             }
 
             if (!hasTouch && operation.TouchOperand is not null)
             {
-                Error(ProjectIssueCodes.HmiOperationUnsupported, $"Element {state.Id} nie ma operandu dotyku, więc 'touchOperand' nie ma zastosowania.", place);
+                Error(ProjectIssueCodes.HmiOperationUnsupported, Msg.Format(ProjectText.HmiEdit_CloneTouchNotApplicable, state.Id), place);
                 return;
             }
 
             if (operation.TouchOperand is { } touch && touch.Type != HmiCodes.OperandMb)
             {
-                Error(ProjectIssueCodes.TouchNotMb, "Operand dotyku nie jest bitem MB; dotyk działa tylko na MB.", place);
+                Error(ProjectIssueCodes.TouchNotMb, ProjectText.Planner_TouchNotMb, place);
                 return;
             }
 
@@ -897,7 +899,7 @@ public static partial class ProjectPlanner
 
             Error(
                 ProjectIssueCodes.HmiTargetNotFound,
-                matches.Count == 0 ? $"Ekran '{reference}' nie istnieje w projekcie." : $"Nazwa ekranu '{reference}' jest niejednoznaczna; użyj Id ekranu.",
+                Msg.Format(matches.Count == 0 ? ProjectText.HmiEdit_ScreenNotFound : ProjectText.HmiEdit_ScreenNameAmbiguous, reference),
                 place);
             return false;
         }
@@ -915,7 +917,7 @@ public static partial class ProjectPlanner
                 var mismatches = new List<string>();
                 if (expect.Name is { } expectedName && !string.Equals(expectedName, actual, StringComparison.OrdinalIgnoreCase))
                 {
-                    mismatches.Add($"nazwa: oczekiwano '{expectedName}', jest '{actual}'");
+                    mismatches.Add(Msg.Format(ProjectText.HmiEdit_MismatchName, expectedName, actual));
                 }
 
                 if (expect.Display is { } expectedDisplay)
@@ -925,20 +927,20 @@ public static partial class ProjectPlanner
                         : string.Equals(expectedDisplay, actual, StringComparison.OrdinalIgnoreCase);
                     if (!matches)
                     {
-                        mismatches.Add($"ekran: oczekiwano '{expectedDisplay}', jest {pageId} '{actual}'");
+                        mismatches.Add(Msg.Format(ProjectText.HmiEdit_MismatchDisplay, expectedDisplay, pageId, actual));
                     }
                 }
 
                 if (expect.Type is not null || expect.Text is not null || expect.Texts is not null || expect.Operand is not null
                     || expect.X is not null || expect.Y is not null || expect.W is not null || expect.H is not null)
                 {
-                    Error(ProjectIssueCodes.HmiOperationUnsupported, "W rename-display 'expect' obsługuje tylko pola 'display' i 'name'.", place);
+                    Error(ProjectIssueCodes.HmiOperationUnsupported, ProjectText.HmiEdit_RenameExpectFields, place);
                     return;
                 }
 
                 if (mismatches.Count > 0)
                 {
-                    Error(ProjectIssueCodes.HmiExpectMismatch, $"Ekran {pageId} nie spełnia 'expect': {string.Join("; ", mismatches)}.", place);
+                    Error(ProjectIssueCodes.HmiExpectMismatch, Msg.Format(ProjectText.HmiEdit_ScreenExpectFailed, pageId, string.Join("; ", mismatches)), place);
                     return;
                 }
             }
@@ -948,7 +950,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.HmiDisplayNameInvalid,
-                    $"Nazwa ekranu musi mieć 1..{HmiEditManifestResolver.MaxDisplayNameLength} znaków bez znaków sterujących.",
+                    Msg.Format(ProjectText.HmiEdit_ScreenNameInvalid, HmiEditManifestResolver.MaxDisplayNameLength),
                     place);
                 return;
             }
@@ -957,7 +959,7 @@ public static partial class ProjectPlanner
                 || (_manifest.Displays?.Specs.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)) ?? false);
             if (taken)
             {
-                Error(ProjectIssueCodes.HmiDisplayNameInvalid, $"Nazwa ekranu '{name}' jest już zajęta.", place);
+                Error(ProjectIssueCodes.HmiDisplayNameInvalid, Msg.Format(ProjectText.HmiEdit_ScreenNameTaken, name), place);
                 return;
             }
 
@@ -970,9 +972,9 @@ public static partial class ProjectPlanner
             session.Renames[pageId] = name;
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Po wszystkich operacjach kolumny lustrzane (TouchOprndAddr, VisibleOpAddr) są przeliczane z końcowych wierszy
-        // HMI_Operands, bo stare wartości wywołują błąd budowania "2 or more elements with the same touch operand address".
+        // [INTENT AND RATIONALE]
+        // After all operations the mirror columns (TouchOprndAddr, VisibleOpAddr) are recalculated from the final rows
+        // of HMI_Operands, because stale values cause the build error "2 or more elements with the same touch operand address".
         private void FinishDisplayOperations(HmiEditSession session)
         {
             var updates = new List<PlannedHmiElementUpdate>();
@@ -1055,8 +1057,8 @@ public static partial class ProjectPlanner
 
         private static void SyncMirrors(HmiEditState state)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // -2 oznacza pole wpisu z klawiatury i zostaje bez zmian nawet przy wierszu purpose 2 w HMI_Operands.
+            // [ERROR HANDLING AND EDGE CASES]
+            // -2 means a keypad entry field and stays unchanged even with a purpose 2 row in HMI_Operands.
             if (state.Int("TouchOprndAddr") != -2)
             {
                 state.Set("TouchOprndAddr", state.Find(2)?.Address ?? -1);
@@ -1107,7 +1109,7 @@ public static partial class ProjectPlanner
                 {
                     Error(
                         ProjectIssueCodes.HmiTouchCollision,
-                        $"Operand dotyku MB {address} powtarza się na ekranie {state.DisplayId} (elementy {state.Id} i {string.Join(", ", others)}); VisiLogic odrzuci taki projekt.",
+                        Msg.Format(ProjectText.HmiEdit_TouchCollision, address, state.DisplayId, state.Id, string.Join(", ", others)),
                         "displays");
                 }
             }

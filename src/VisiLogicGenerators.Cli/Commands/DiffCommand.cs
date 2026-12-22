@@ -1,12 +1,12 @@
-using System.Globalization;
+using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.Diff;
 using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
 
 /// <summary>
-/// <c>vlgen diff --base a.vlp --file b.vlp [--section operands,ladder,displays,hardware]</c> (tylko odczyt): różnice między dwoma
-/// projektami. Różnice nie są błędem (kod 0); nieczytelny plik daje dotychczasowe kody błędów odczytu.
+/// <c>vlgen diff --base a.vlp --file b.vlp [--section operands,ladder,displays,hardware]</c> (read-only): differences between two
+/// projects. Differences are not an error (exit code 0); an unreadable file yields the existing read error codes.
 /// </summary>
 internal static class DiffCommand
 {
@@ -34,7 +34,7 @@ internal static class DiffCommand
         var diff = ProjectDiffer.Diff(context.Database, basePath, file, sections);
         var report = diff.Report;
 
-        // Diff nie zapisuje plików, więc --dry-run nie zmienia jego działania.
+        // Diff writes no files, so --dry-run does not change its behavior.
         var result = new ToolResult("diff") { DryRun = context.DryRun, Data = ProjectDiffJson.ToJson(report) };
         foreach (var issue in diff.Issues)
         {
@@ -52,8 +52,8 @@ internal static class DiffCommand
 
     private static void FillMessages(IList<string> messages, ProjectDiffReport report)
     {
-        messages.Add($"Baza: {report.Base}");
-        messages.Add($"Plik: {report.File}");
+        messages.Add(Msg.Format(CliText.Diff_Base, report.Base));
+        messages.Add(Msg.Format(CliText.Diff_File, report.File));
         if (report.Operands is { } operands)
         {
             AddOperands(messages, operands);
@@ -87,80 +87,101 @@ internal static class DiffCommand
 
         if (items.Count > MaxMessagesPerGroup)
         {
-            messages.Add(string.Create(CultureInfo.InvariantCulture, $"  ... i {items.Count - MaxMessagesPerGroup} kolejnych (pełna lista w JSON)"));
+            messages.Add(Msg.Format(CliText.Diff_More, items.Count - MaxMessagesPerGroup));
         }
     }
 
     private static void AddOperands(IList<string> messages, DiffOperands operands)
     {
-        messages.Add(string.Create(
-            CultureInfo.InvariantCulture,
-            $"Operandy: dodane {operands.Added.Count}, usunięte {operands.Removed.Count}, zmienione {operands.Changed.Count}"));
-        AddLimited(messages, operands.Added, o => string.Create(CultureInfo.InvariantCulture, $"  + {o.Type} {o.Address} {o.Description}").TrimEnd());
-        AddLimited(messages, operands.Removed, o => string.Create(CultureInfo.InvariantCulture, $"  - {o.Type} {o.Address} {o.Description}").TrimEnd());
-        AddLimited(messages, operands.Changed, o => string.Create(CultureInfo.InvariantCulture, $"  ~ {o.Type} {o.Address}: ") + Fields(o.Fields));
+        messages.Add(Msg.Format(CliText.Diff_OperandsSummary, operands.Added.Count, operands.Removed.Count, operands.Changed.Count));
+        AddLimited(messages, operands.Added, o => Msg.Format("  + {0} {1} {2}", o.Type, o.Address, o.Description).TrimEnd());
+        AddLimited(messages, operands.Removed, o => Msg.Format("  - {0} {1} {2}", o.Type, o.Address, o.Description).TrimEnd());
+        AddLimited(messages, operands.Changed, o => Msg.Format("  ~ {0} {1}: ", o.Type, o.Address) + Fields(o.Fields));
     }
 
     private static void AddLadder(IList<string> messages, DiffLadder ladder)
     {
-        messages.Add(string.Create(
-            CultureInfo.InvariantCulture,
-            $"Drabinka: dodane podprogramy {ladder.AddedSubroutines.Count}, usunięte podprogramy {ladder.RemovedSubroutines.Count}, podprogramy ze zmianami {ladder.Subroutines.Count}, szczeble przeniesione między podprogramami {ladder.Transferred.Count}"));
+        messages.Add(
+            Msg.Format(
+                CliText.Diff_LadderSummary,
+                ladder.AddedSubroutines.Count,
+                ladder.RemovedSubroutines.Count,
+                ladder.Subroutines.Count,
+                ladder.Transferred.Count));
         foreach (var sub in ladder.AddedSubroutines)
         {
-            messages.Add(string.Create(CultureInfo.InvariantCulture, $"  + podprogram {sub.Name} (szczebli {sub.Rungs})"));
+            messages.Add(Msg.Format(CliText.Diff_SubroutineAdded, sub.Name, sub.Rungs));
         }
 
         foreach (var sub in ladder.RemovedSubroutines)
         {
-            messages.Add(string.Create(CultureInfo.InvariantCulture, $"  - podprogram {sub.Name} (szczebli {sub.Rungs})"));
+            messages.Add(Msg.Format(CliText.Diff_SubroutineRemoved, sub.Name, sub.Rungs));
         }
 
-        AddLimited(messages, ladder.Transferred, t => string.Create(
-            CultureInfo.InvariantCulture,
-            $"  > szczebel stripId {t.StripId}: {t.FromSubroutine} ({t.FromNumber}) -> {t.ToSubroutine} ({t.ToNumber}){(t.Changed ? ", treść zmieniona" : string.Empty)}"));
+        AddLimited(
+            messages,
+            ladder.Transferred,
+            t => Msg.Format(
+                CliText.Diff_RungTransferred,
+                t.StripId,
+                t.FromSubroutine,
+                t.FromNumber,
+                t.ToSubroutine,
+                t.ToNumber,
+                t.Changed ? CliText.Diff_ContentChanged : string.Empty));
 
         foreach (var sub in ladder.Subroutines)
         {
-            messages.Add(string.Create(
-                CultureInfo.InvariantCulture,
-                $"  {sub.Name}: dodane {sub.Added.Count}, usunięte {sub.Removed.Count}, zmienione {sub.Changed.Count}, komentarze {sub.CommentChanged.Count}, przesunięte {sub.Moved.Count}"));
-            AddLimited(messages, sub.Added, r => string.Create(CultureInfo.InvariantCulture, $"    + szczebel {r.Number} stripId {r.StripId}"));
-            AddLimited(messages, sub.Removed, r => string.Create(CultureInfo.InvariantCulture, $"    - szczebel {r.Number} stripId {r.StripId}"));
-            AddLimited(messages, sub.Changed, r => string.Create(
-                CultureInfo.InvariantCulture,
-                $"    ~ szczebel {r.NumberBefore}->{r.NumberAfter} stripId {r.StripId} (linie +{r.LinesAdded.Count} -{r.LinesRemoved.Count})"));
+            messages.Add(Msg.Format(CliText.Diff_SubroutineSummary, sub.Name, sub.Added.Count, sub.Removed.Count, sub.Changed.Count, sub.CommentChanged.Count, sub.Moved.Count));
+            AddLimited(messages, sub.Added, r => Msg.Format(CliText.Diff_RungAdded, r.Number, r.StripId));
+            AddLimited(messages, sub.Removed, r => Msg.Format(CliText.Diff_RungRemoved, r.Number, r.StripId));
+            AddLimited(
+                messages,
+                sub.Changed,
+                r => Msg.Format(CliText.Diff_RungChanged, r.NumberBefore, r.NumberAfter, r.StripId, r.LinesAdded.Count, r.LinesRemoved.Count));
         }
     }
 
     private static void AddDisplays(IList<string> messages, DiffDisplays displays)
     {
-        messages.Add(string.Create(
-            CultureInfo.InvariantCulture,
-            $"Ekrany: dodane {displays.Added.Count}, usunięte {displays.Removed.Count}, zmieniona nazwa {displays.Renamed.Count}; elementy: dodane {displays.ElementsAdded.Count}, usunięte {displays.ElementsRemoved.Count}, zmienione {displays.ElementsChanged.Count}"));
-        AddLimited(messages, displays.Added, d => string.Create(CultureInfo.InvariantCulture, $"  + ekran {d.Id} {d.Name}").TrimEnd());
-        AddLimited(messages, displays.Removed, d => string.Create(CultureInfo.InvariantCulture, $"  - ekran {d.Id} {d.Name}").TrimEnd());
-        AddLimited(messages, displays.Renamed, d => string.Create(CultureInfo.InvariantCulture, $"  ~ ekran {d.Id}: '{d.Before}' -> '{d.After}'"));
-        AddLimited(messages, displays.ElementsAdded, e => string.Create(CultureInfo.InvariantCulture, $"  + element {e.Id} ekran {e.Screen} {e.TypeName}"));
-        AddLimited(messages, displays.ElementsRemoved, e => string.Create(CultureInfo.InvariantCulture, $"  - element {e.Id} ekran {e.Screen} {e.TypeName}"));
-        AddLimited(messages, displays.ElementsChanged, e => string.Create(CultureInfo.InvariantCulture, $"  ~ element {e.Id} ekran {e.Screen}: ") + Fields(e.Fields));
+        messages.Add(
+            Msg.Format(
+                CliText.Diff_DisplaysSummary,
+                displays.Added.Count,
+                displays.Removed.Count,
+                displays.Renamed.Count,
+                displays.ElementsAdded.Count,
+                displays.ElementsRemoved.Count,
+                displays.ElementsChanged.Count));
+        AddLimited(messages, displays.Added, d => Msg.Format(CliText.Diff_ScreenAdded, d.Id, d.Name).TrimEnd());
+        AddLimited(messages, displays.Removed, d => Msg.Format(CliText.Diff_ScreenRemoved, d.Id, d.Name).TrimEnd());
+        AddLimited(messages, displays.Renamed, d => Msg.Format(CliText.Diff_ScreenRenamed, d.Id, d.Before, d.After));
+        AddLimited(messages, displays.ElementsAdded, e => Msg.Format(CliText.Diff_ScreenElementAdded, e.Id, e.Screen, e.TypeName));
+        AddLimited(messages, displays.ElementsRemoved, e => Msg.Format(CliText.Diff_ScreenElementRemoved, e.Id, e.Screen, e.TypeName));
+        AddLimited(messages, displays.ElementsChanged, e => Msg.Format(CliText.Diff_ScreenElementChanged, e.Id, e.Screen) + Fields(e.Fields));
     }
 
     private static void AddHardware(IList<string> messages, DiffHardware hardware)
     {
-        messages.Add(string.Create(
-            CultureInfo.InvariantCulture,
-            $"Sprzęt: elementy dodane {hardware.ElementsAdded.Count}, usunięte {hardware.ElementsRemoved.Count}, zmienione {hardware.ElementsChanged.Count}; przypisania dodane {hardware.AssignmentsAdded.Count}, usunięte {hardware.AssignmentsRemoved.Count}, zmienione {hardware.AssignmentsChanged.Count}"));
+        messages.Add(
+            Msg.Format(
+                CliText.Diff_HardwareSummary,
+                hardware.ElementsAdded.Count,
+                hardware.ElementsRemoved.Count,
+                hardware.ElementsChanged.Count,
+                hardware.AssignmentsAdded.Count,
+                hardware.AssignmentsRemoved.Count,
+                hardware.AssignmentsChanged.Count));
         if (hardware.PlcModel is { } plc)
         {
-            messages.Add($"  ~ model sterownika: {plc.Before ?? "-"} -> {plc.After ?? "-"}");
+            messages.Add(Msg.Format(CliText.Diff_ControllerModel, plc.Before ?? "-", plc.After ?? "-"));
         }
 
-        AddLimited(messages, hardware.ElementsAdded, e => $"  + element {e.Key} {e.Model}");
-        AddLimited(messages, hardware.ElementsRemoved, e => $"  - element {e.Key} {e.Model}");
-        AddLimited(messages, hardware.ElementsChanged, e => $"  ~ element {e.Key}: " + Fields(e.Fields));
-        AddLimited(messages, hardware.AssignmentsAdded, a => $"  + przypisanie {a.Key} {a.Mode} {a.Operands}".TrimEnd());
-        AddLimited(messages, hardware.AssignmentsRemoved, a => $"  - przypisanie {a.Key} {a.Mode} {a.Operands}".TrimEnd());
-        AddLimited(messages, hardware.AssignmentsChanged, a => $"  ~ przypisanie {a.Key}: " + Fields(a.Fields));
+        AddLimited(messages, hardware.ElementsAdded, e => Msg.Format(CliText.Diff_HwElementAdded, e.Key, e.Model));
+        AddLimited(messages, hardware.ElementsRemoved, e => Msg.Format(CliText.Diff_HwElementRemoved, e.Key, e.Model));
+        AddLimited(messages, hardware.ElementsChanged, e => Msg.Format(CliText.Diff_HwElementChanged, e.Key) + Fields(e.Fields));
+        AddLimited(messages, hardware.AssignmentsAdded, a => Msg.Format(CliText.Diff_AssignmentAdded, a.Key, a.Mode, a.Operands).TrimEnd());
+        AddLimited(messages, hardware.AssignmentsRemoved, a => Msg.Format(CliText.Diff_AssignmentRemoved, a.Key, a.Mode, a.Operands).TrimEnd());
+        AddLimited(messages, hardware.AssignmentsChanged, a => Msg.Format(CliText.Diff_AssignmentChanged, a.Key) + Fields(a.Fields));
     }
 }

@@ -1,28 +1,30 @@
 using VisiLogicGenerators.Core.DataTables;
 using VisiLogicGenerators.Core.HmiDisplays;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Czyste planowanie zmian projektu: numeracja, GUID-y, remapowanie wywołań i walidacje bez dostępu do bazy Jet.</summary>
+/// <summary>Pure planning of project changes: numbering, GUIDs, call remapping and validations without access to the Jet database.</summary>
 public static partial class ProjectPlanner
 {
-    /// <summary>Górna granica identyfikatorów 16-bitowych w bazie projektu.</summary>
+    /// <summary>Upper limit of the 16-bit identifiers in the project database.</summary>
     public const int MaxId = 65535;
 
-    /// <summary>Pierwszy numer sekwencji szczebli dopisywanych do istniejących funkcji (potem renumeracja w writerze).</summary>
+    /// <summary>The first sequence number of rungs appended to existing functions (renumbered later in the writer).</summary>
     public const int AppendSequenceBase = 30000;
 
-    /// <summary>Maksymalna liczba krzywych obsługiwana przez property bag elementu trendu.</summary>
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Szablon templates\trend_propertybag.bin z VisiLogic ma rekordy tylko dla krzywych 1..3 (color_n, curveid_n, name_n);
-    // większa liczba przeszłaby plan i wywróciła zapis w HmiPropertyBag.Rewrite.
+    /// <summary>The maximum number of curves supported by the property bag of a trend element.</summary>
+    // [WARNINGS AND CONSEQUENCES]
+    // The templates\trend_propertybag.bin template from VisiLogic has records only for curves 1..3 (color_n, curveid_n, name_n);
+    // a larger number would pass planning and break the write in HmiPropertyBag.Rewrite.
     public const int MaxBagCurves = 3;
 
-    // [ARCHITEKTURA I ADR]
-    // Planner jest czysty: dostaje manifest i snapshot, zwraca plan z ustaleniami PRJ0xx. Zapis do bazy robi wyłącznie
-    // ProjectWriter, więc wszystkie reguły da się sprawdzić testami bez Jet.
+    // [ARCHITECTURE AND ADR]
+    // The planner is pure: it receives the manifest and the snapshot and returns a plan with PRJ0xx findings. Only ProjectWriter
+    // writes to the database, so all rules can be checked by tests without Jet.
     public static ProjectPlan Plan(ResolvedProjectManifest manifest, ProjectSnapshot snapshot, ProjectPlanOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(manifest);
@@ -134,6 +136,7 @@ public static partial class ProjectPlanner
             PlanDisplayOperations();
             PlanDisplays();
             PlanTrends();
+            PlanDataTables();
             FinalizeHardware();
             CheckIdRanges();
             CheckSchemaFeatures();
@@ -176,6 +179,8 @@ public static partial class ProjectPlanner
                 operands, _functions, _displays, _elements, _hmiOperands, _jumps, _trends, _manifest.DataTables, _exports, _ladderEdits, _issues, stats, _hwPlan, _hmiEdits)
             {
                 LadderTransfers = _ladderTransfers,
+                DataTablesImage = _dataTablesImage,
+                DataTablesProjectCellsChanged = _dataTablesProjectCellsChanged,
             };
         }
 
@@ -192,13 +197,13 @@ public static partial class ProjectPlanner
         {
             if (address is < 0 or > HmiCodes.MaxOperandAddress)
             {
-                Error(ProjectIssueCodes.OperandOutOfRange, $"{what}: adres {address} poza zakresem 0..{HmiCodes.MaxOperandAddress}.", location);
+                Error(ProjectIssueCodes.OperandOutOfRange, Msg.Format(ProjectText.Planner_AddressOutOfRange, what, address, HmiCodes.MaxOperandAddress), location);
             }
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Operand istnieje w LdrOperands tylko wtedy, gdy ktoś go opisał lub użył; Touch zakłada brakujący wpis (pusty opis)
-        // i zbiera zmiany opisu oraz power-up istniejących. Nadpisanie niepustego opisu innym tekstem to ostrzeżenie PRJ012.
+        // [INTENT AND RATIONALE]
+        // An operand exists in LdrOperands only when someone has described or used it; Touch creates the missing entry (empty description)
+        // and collects changes of the description and power-up value of existing ones. Overwriting a non-empty description with another text is warning PRJ012.
         private OperandState Touch(int type, int address, string? description, decimal? powerUp, int addressingType = 1, int formatView = 3, string? location = null)
         {
             var key = (type, address);
@@ -220,7 +225,7 @@ public static partial class ProjectPlanner
             {
                 if (!string.IsNullOrEmpty(state.Current))
                 {
-                    Warning(ProjectIssueCodes.DescriptionOverwritten, $"Operand typ {type} adres {address}: opis '{state.Current}' zastąpiono opisem '{description}'.", location);
+                    Warning(ProjectIssueCodes.DescriptionOverwritten, Msg.Format(ProjectText.Planner_DescriptionOverwritten, type, address, state.Current, description), location);
                 }
 
                 state.Current = description;
@@ -274,7 +279,7 @@ public static partial class ProjectPlanner
             for (var i = 0; i < _manifest.Operands.Count; i++)
             {
                 var operand = _manifest.Operands[i];
-                var location = $"operands, pozycja {i + 1}";
+                var location = Msg.Format(CoreText.Subroutines_LocationOperand, i + 1);
                 CheckAddress(operand.Address, $"{operand.TypeName} {operand.Address}", location);
                 Touch(operand.TypeCode, operand.Address, string.IsNullOrEmpty(operand.Description) ? null : operand.Description, operand.PowerUp, location: location);
             }
@@ -286,7 +291,7 @@ public static partial class ProjectPlanner
         {
             for (var r = 0; r < spec.Rungs.Count; r++)
             {
-                var location = $"{place}, rung {r + 1}";
+                var location = Msg.Format(ProjectText.Planner_PlaceRung, place, r + 1);
                 foreach (var element in AllElements(spec.Rungs[r]))
                 {
                     foreach (var binding in element.Bindings)
@@ -297,7 +302,7 @@ public static partial class ProjectPlanner
                             continue;
                         }
 
-                        CheckAddress(value.Address, $"typ {value.TypeCode}", location);
+                        CheckAddress(value.Address, Msg.Format(ProjectText.Planner_OperandTypeLabel, value.TypeCode), location);
                     }
                 }
             }
@@ -311,7 +316,7 @@ public static partial class ProjectPlanner
                 {
                     if (!_funcIds.ContainsKey(name) && !_newNames.Contains(name))
                     {
-                        Error(ProjectIssueCodes.CallTargetMissing, $"Wywołanie nieistniejącego podprogramu '{name}'.", $"{place}, rung {r + 1}");
+                        Error(ProjectIssueCodes.CallTargetMissing, Msg.Format(ProjectText.Planner_CallMissing, name), Msg.Format(ProjectText.Planner_PlaceRung, place, r + 1));
                     }
                 }
             }
@@ -339,8 +344,8 @@ public static partial class ProjectPlanner
                         {
                             Warning(
                                 ProjectIssueCodes.MultipleWrite,
-                                $"Operand typ {value.TypeCode} adres {value.Address} jest zapisywany w więcej niż jednym miejscu programu.",
-                                $"{place}, rung {r + 1}");
+                                Msg.Format(ProjectText.Planner_MultipleWrite, value.TypeCode, value.Address),
+                                Msg.Format(ProjectText.Planner_PlaceRung, place, r + 1));
                         }
                     }
                 }
@@ -375,13 +380,13 @@ public static partial class ProjectPlanner
             {
                 if (_funcIds.ContainsKey(sub.Name))
                 {
-                    Error(ProjectIssueCodes.SubroutineExists, $"Podprogram '{sub.Name}' już istnieje w projekcie.", $"subroutines, '{sub.Name}'");
+                    Error(ProjectIssueCodes.SubroutineExists, Msg.Format(ProjectText.Planner_SubroutineExists, sub.Name), $"subroutines, '{sub.Name}'");
                     conflicted.Add(sub.Name);
                 }
             }
 
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Numery FuncID nowych podprogramów są przydzielane z góry, bo podprogramy mogą wywoływać się nawzajem.
+            // [INTENT AND RATIONALE]
+            // FuncID numbers of new subroutines are assigned up front, because subroutines can call each other.
             if (_options.CanCreateFunctions)
             {
                 foreach (var sub in _manifest.Subroutines.Where(s => !conflicted.Contains(s.Name)))
@@ -394,7 +399,7 @@ public static partial class ProjectPlanner
             {
                 var extras = _manifest.Append.Where(a => string.Equals(a.Subroutine, sub.Name, StringComparison.OrdinalIgnoreCase)).Select(a => a.Spec).ToList();
                 var merged = Merge(sub, extras);
-                var place = $"podprogram '{sub.Name}'";
+                var place = Msg.Format(ProjectText.Planner_PlaceSubroutine, sub.Name);
                 CheckBindings(merged, place);
                 CheckCalls(merged, place);
                 CheckWrites(merged, place);
@@ -413,7 +418,7 @@ public static partial class ProjectPlanner
                         _exports.Add(VlxLayoutPlanner.Plan(merged));
                         Info(
                             ProjectIssueCodes.SubroutineExported,
-                            $"Podprogram '{sub.Name}' trafi do osobnego pliku .vlx (zapis funkcji do .vlp wymaga podpisu COM).",
+                            Msg.Format(ProjectText.Planner_SubroutineToVlx, sub.Name),
                             place);
                     }
                 }
@@ -436,10 +441,10 @@ public static partial class ProjectPlanner
                     continue;
                 }
 
-                var place = $"append, podprogram '{append.Subroutine}'";
+                var place = Msg.Format(ProjectText.Planner_PlaceAppend, append.Subroutine);
                 if (!_snapshot.Functions.Any(f => string.Equals(f.Name, append.Subroutine, StringComparison.OrdinalIgnoreCase)))
                 {
-                    Error(ToolIssueCodes.InputInvalid, $"Podprogram '{append.Subroutine}' nie istnieje w projekcie ani w sekcji subroutines.", place);
+                    Error(ToolIssueCodes.InputInvalid, Msg.Format(ProjectText.Planner_AppendSubroutineMissing, append.Subroutine), place);
                     continue;
                 }
 
@@ -452,8 +457,8 @@ public static partial class ProjectPlanner
                     {
                         Warning(
                             ProjectIssueCodes.RungSkipped,
-                            "Rung wywołuje nowy podprogram zapisany poza .vlp; pominięto go (dopisz ręcznie po imporcie .vlx).",
-                            $"{place}, rung {r + 1}");
+                            ProjectText.Planner_RungCallsExternal,
+                            Msg.Format(ProjectText.Planner_PlaceRung, place, r + 1));
                         _skipped.Add($"{append.Subroutine}: rung {r + 1}");
                         continue;
                     }
@@ -498,13 +503,13 @@ public static partial class ProjectPlanner
             }
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // VisiLogic zakłada w pustym projekcie (! Main Routine) puste szczeble; szczeble dopisane sekcją append lądowałyby za nimi.
-        // W trybie szablonu usuwamy je, gdy funkcja jest procedurą główną (2) albo podprogramem (3), szczebel nie jest Return Strip,
-        // nie ma elementów, komentarza ani etykiety.
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Funkcji objętej sekcją ladder nie ruszamy, bo numery szczebli w ladder są względne wobec pliku źródłowego.
-        // _Start (typ 1) jest pomijany bez wyjątków. Writer i tak sprawdza w transakcji, że szczebel jest pusty.
+        // [INTENT AND RATIONALE]
+        // In an empty project VisiLogic creates empty rungs (! Main Routine); rungs added by the append section would land after them.
+        // In template mode we remove them when the function is the main routine (2) or a subroutine (3), the rung is not the Return Strip,
+        // and it has no elements, comment or label.
+        // [ERROR HANDLING AND EDGE CASES]
+        // A function covered by the ladder section is left alone, because rung numbers in ladder are relative to the source file.
+        // _Start (type 1) is skipped without exceptions. The writer checks in the transaction anyway that the rung is empty.
         private List<int>? PlanEmptyRungRemoval(int funcId)
         {
             if (!_options.IsTemplateMode)
@@ -535,17 +540,17 @@ public static partial class ProjectPlanner
 
             Info(
                 ProjectIssueCodes.EmptyRungsRemoved,
-                $"Usunięto {removed.Count} pustych szczebli szablonu z '{function.Name}'.",
-                $"append, podprogram '{function.Name}'");
+                Msg.Format(ProjectText.Planner_RemovedEmptyRungs, removed.Count, function.Name),
+                Msg.Format(ProjectText.Planner_PlaceAppend, function.Name));
             return removed;
         }
 
         private static bool IsBlankText(string text) => string.IsNullOrWhiteSpace(text.Replace("\0", string.Empty, StringComparison.Ordinal));
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Geometrię liczy VlxLayoutPlanner (numeracja od 1); tutaj każdy pasek, element i zbocze dostaje identyfikator
-        // z puli projektu (MAX+1...). Wywołanie (31, 32000) wskazuje po nazwie FuncID, a stałe (37, indeks) są
-        // deduplikowane po wartości także względem stałych istniejących w projekcie.
+        // [ALGORITHM AND MATH]
+        // VlxLayoutPlanner computes the geometry (numbering from 1); here every strip, element and edge gets an identifier
+        // from the project pool (MAX+1...). A call (31, 32000) points to a FuncID by name, and constants (37, index) are
+        // deduplicated by value also against the constants existing in the project.
         private List<PlannedProjectStrip> BuildStrips(VlxSubroutineSpec spec, int funcId, bool includeReturn, int firstSequence)
         {
             var plan = VlxLayoutPlanner.Plan(spec);
@@ -611,9 +616,9 @@ public static partial class ProjectPlanner
                     elements.Add(new PlannedElement(elementId, stripId, element.ElementType, element.Xs, element.Ys, element.Dx, element.Dy, moreParams, bindings, element.Flow));
                 }
 
-                // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-                // Indeks RiseFallTbl numeruje styki zboczowe rzędami (Ys, potem Xs), nie kolejnością tworzenia elementów:
-                // przy gałęziach równoległych te dwie kolejności się różnią. Dla rungu jednorzędowego wynik jest taki sam jak wcześniej.
+                // [ALGORITHM AND MATH]
+                // The RiseFallTbl index numbers edge contacts by rows (Ys, then Xs), not by element creation order:
+                // with parallel branches the two orders differ. For a single-row rung the result is the same as before.
                 var riseIndex = 0;
                 foreach (var edge in elements
                     .Where(e => e.ElementType is (int)VlxOpcode.ContactRising or (int)VlxOpcode.ContactFalling)
@@ -638,22 +643,22 @@ public static partial class ProjectPlanner
                 return;
             }
 
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Baza projektu nie przechowuje rozdzielczości, więc zgodność ekranów z panelem sprawdza się po modelu jednostki.
-            // Ekrany większe niż panel byłyby obcięte na sterowniku, dlatego plan ekranów jest wtedy przerywany.
+            // [WARNINGS AND CONSEQUENCES]
+            // The project database does not store the resolution, so screen compatibility with the panel is checked by the unit model.
+            // Screens larger than the panel would be clipped on the controller, so screen planning is then aborted.
             var panel = HmiScreen.ForModel(_options.PanelModel);
             if (panel is not { } panelScreen)
             {
                 Warning(
                     ProjectIssueCodes.PanelScreenNotChecked,
-                    $"Model sterownika '{_options.PanelModel ?? "nieznany"}' nie ma znanej rozdzielczości panelu; ekrany sprawdzone tylko względem {displays.Screen}.",
+                    Msg.Format(ProjectText.Planner_NoPanelResolution, _options.PanelModel ?? ProjectText.Planner_UnknownPanelModel, displays.Screen),
                     "displays");
             }
             else if (displays.Screen.Width > panelScreen.Width || displays.Screen.Height > panelScreen.Height)
             {
                 Error(
                     ProjectIssueCodes.PanelScreenMismatch,
-                    $"Ekrany przygotowane dla {displays.Screen}, a panel modelu '{_options.PanelModel}' ma {panelScreen}; zmień pole 'screen' i układ elementów.",
+                    Msg.Format(ProjectText.Planner_ScreenTooBig, displays.Screen, _options.PanelModel, panelScreen),
                     "displays");
                 return;
             }
@@ -661,7 +666,7 @@ public static partial class ProjectPlanner
             {
                 Warning(
                     ProjectIssueCodes.PanelScreenNotChecked,
-                    $"Ekrany przygotowane dla {displays.Screen} na panelu {panelScreen} (model '{_options.PanelModel}'); zajmą lewy górny róg ekranu. Ustaw 'screen': \"{panelScreen}\" i rozmieść elementy na całym panelu.",
+                    Msg.Format(ProjectText.Planner_ScreenSmaller, displays.Screen, panelScreen, _options.PanelModel),
                     "displays");
             }
 
@@ -670,21 +675,21 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.StartupInBase,
-                    "Ekran startowy nie może być dodany do istniejącego projektu (zmieniłby kolejność ekranów); usuń 'startup' albo użyj --template.",
+                    ProjectText.Planner_StartupNotAllowed,
                     "displays");
             }
 
             var (takeover, takeoverIndex) = FindStartupTakeover(specs);
 
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Nazwa przejmowanej strony startowej zostaje zastąpiona nazwą ekranu z manifestu, więc nie liczy się jako zajęta (PRJ023).
+            // [ERROR HANDLING AND EDGE CASES]
+            // The name of the taken-over startup page is replaced with the screen name from the manifest, so it does not count as taken (PRJ023).
             var existingNames = new HashSet<string>(
                 _snapshot.Pages.Where(p => takeover is null || p.Id != takeover.Id).Select(p => p.Description),
                 StringComparer.OrdinalIgnoreCase);
 
-            // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-            // Przejęta strona przerywa ciągłość numeracji (Id 1, potem MAX+1...), więc skoki mapują indeks ekranu z manifestu
-            // na Id strony przez tę listę, a nie przez arytmetykę firstPageId + n - 1.
+            // [ALGORITHM AND MATH]
+            // A taken-over page breaks the numbering continuity (Id 1, then MAX+1...), so jumps map the manifest screen index
+            // to the page Id through this list rather than by the arithmetic firstPageId + n - 1.
             var pageIds = new List<int>(specs.Count);
             for (var d = 0; d < specs.Count; d++)
             {
@@ -694,10 +699,10 @@ public static partial class ProjectPlanner
             for (var d = 0; d < specs.Count; d++)
             {
                 var spec = specs[d];
-                var place = $"displays, ekran {d + 1}";
+                var place = Msg.Format(ProjectText.Planner_PlaceScreen, d + 1);
                 if (existingNames.Contains(spec.Name))
                 {
-                    Error(ProjectIssueCodes.PageNameExists, $"Ekran '{spec.Name}' już istnieje w projekcie.", place);
+                    Error(ProjectIssueCodes.PageNameExists, Msg.Format(ProjectText.Planner_ScreenExists, spec.Name), place);
                 }
 
                 var pageId = pageIds[d];
@@ -714,7 +719,7 @@ public static partial class ProjectPlanner
 
                 for (var e = 0; e < spec.Elements.Count; e++)
                 {
-                    var elementPlace = $"{place}, element {e + 1}";
+                    var elementPlace = Msg.Format(ProjectText.Planner_PlaceElement, place, e + 1);
                     var element = spec.Elements[e];
                     if (element.VarType == HmiCodes.VarTrend)
                     {
@@ -727,7 +732,7 @@ public static partial class ProjectPlanner
                     {
                         if (link.Purpose == 2 && link.Type != HmiCodes.OperandMb)
                         {
-                            Error(ProjectIssueCodes.TouchNotMb, "Operand dotyku nie jest bitem MB; dotyk działa tylko na MB.", elementPlace);
+                            Error(ProjectIssueCodes.TouchNotMb, ProjectText.Planner_TouchNotMb, elementPlace);
                         }
                         else if (link.Purpose == 2)
                         {
@@ -746,24 +751,24 @@ public static partial class ProjectPlanner
                 for (var j = 0; j < spec.Jumps.Count; j++)
                 {
                     var jump = spec.Jumps[j];
-                    Touch(HmiCodes.OperandMb, jump.TouchAddress, null, null);
+                    Touch(jump.OperandType, jump.TouchAddress, null, null);
                     if (jump.TargetDisplayId < 1 || jump.TargetDisplayId > pageIds.Count)
                     {
-                        Error(ToolIssueCodes.InputInvalid, $"Skok do nieistniejącego ekranu {jump.TargetDisplayId} (dostępne 1..{pageIds.Count}).", $"{place}, skok {j + 1}");
+                        Error(ToolIssueCodes.InputInvalid, Msg.Format(ProjectText.Planner_JumpMissingScreen, jump.TargetDisplayId, pageIds.Count), Msg.Format(CoreText.HmiDisplays_JumpPlace, place, j + 1));
                         continue;
                     }
 
-                    _jumps.Add(new PlannedJump(pageId, j + 1, HmiCodes.OperandMb, jump.TouchAddress, HmiCodes.JumpDisplayType, pageIds[jump.TargetDisplayId - 1]));
+                    _jumps.Add(new PlannedJump(pageId, j + 1, jump.OperandType, jump.TouchAddress, HmiCodes.JumpDisplayType, pageIds[jump.TargetDisplayId - 1]));
                 }
             }
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Tryb szablonu: ekran ze startup przejmuje pustą stronę startową (najmniejszy Id w module 1), bo inaczej HMI startowałoby
-        // na pustym ekranie szablonu. Tryb base zgłasza PRJ032 wyżej i nie przejmuje niczego.
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Kilka ekranów startowych: PRJ033. Strona startowa z elementami: PRJ034. Brak strony startowej w snapshocie:
-        // ekran powstaje jako nowa strona, bez błędu.
+        // [INTENT AND RATIONALE]
+        // Template mode: the screen with startup takes over the empty startup page (the lowest Id in module 1), because otherwise the HMI
+        // would start on the empty template screen. Base mode reports PRJ032 above and takes over nothing.
+        // [ERROR HANDLING AND EDGE CASES]
+        // Several startup screens: PRJ033. A startup page with elements: PRJ034. No startup page in the snapshot:
+        // the screen is created as a new page, without an error.
         private (SnapshotPage? Page, int Index) FindStartupTakeover(IReadOnlyList<HmiDisplaySpec> specs)
         {
             if (!_options.IsTemplateMode)
@@ -774,7 +779,7 @@ public static partial class ProjectPlanner
             var startups = Enumerable.Range(0, specs.Count).Where(i => specs[i].IsStartUp).ToList();
             if (startups.Count > 1)
             {
-                Error(ProjectIssueCodes.MultipleStartup, $"Tylko jeden ekran może mieć 'startup' (znaleziono {startups.Count}).", "displays");
+                Error(ProjectIssueCodes.MultipleStartup, Msg.Format(ProjectText.Planner_MultipleStartup, startups.Count), "displays");
                 return (null, -1);
             }
 
@@ -788,17 +793,17 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.StartupNotEmpty,
-                    $"Ekran startowy szablonu '{page.Description}' nie jest pusty ({page.ElementCount} elementów); użyj pustego projektu albo usuń 'startup'.",
-                    $"displays, ekran {startups[0] + 1}");
+                    Msg.Format(ProjectText.Planner_StartupPageNotEmpty, page.Description, page.ElementCount),
+                    Msg.Format(ProjectText.Planner_PlaceScreen, startups[0] + 1));
                 return (null, -1);
             }
 
             return (page, startups[0]);
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Dotyk HMI ustawia bit MB; jeśli LAD (projekt lub nowe szczeble) też go zapisuje, przycisk może nadpisać logikę.
-        // Wzorzec „HMI ustawia, LAD kasuje cewką R” jest poprawny, dlatego to ostrzeżenie, raz na adres.
+        // [ERROR HANDLING AND EDGE CASES]
+        // An HMI touch sets an MB bit; if the LAD (project or new rungs) also writes it, the button may override the logic.
+        // The pattern "HMI sets, LAD resets with an R coil" is valid, so this is a warning, once per address.
         private void WarnTouchWrittenByLad(int address, string place)
         {
             var key = (HmiCodes.OperandMb, address);
@@ -806,7 +811,7 @@ public static partial class ProjectPlanner
             {
                 Warning(
                     ProjectIssueCodes.TouchWrittenByLad,
-                    $"Bit MB {address} ustawiany dotykiem HMI jest też zapisywany w LAD; zamierzone tylko, gdy LAD kasuje go po obsłużeniu.",
+                    Msg.Format(ProjectText.Planner_TouchAlsoWritten, address),
                     place);
             }
         }
@@ -818,20 +823,20 @@ public static partial class ProjectPlanner
         {
             if (string.IsNullOrEmpty(name))
             {
-                Error(ProjectIssueCodes.TrendReference, "Element typu trend nie ma pola 'trend' z nazwą trendu z sekcji trends.", place);
+                Error(ProjectIssueCodes.TrendReference, ProjectText.Planner_TrendFieldMissing, place);
                 return element;
             }
 
             var index = _manifest.Trends.ToList().FindIndex(t => string.Equals(t.Name, name, StringComparison.Ordinal));
             if (index < 0)
             {
-                Error(ProjectIssueCodes.TrendReference, $"Element odwołuje się do nieznanego trendu '{name}'.", place);
+                Error(ProjectIssueCodes.TrendReference, Msg.Format(ProjectText.Planner_TrendUnknown, name), place);
                 return element;
             }
 
             if (element.Dx < 200 || element.Dy < 140)
             {
-                Error(ProjectIssueCodes.TrendTooSmall, $"Element trendu ma {element.Dx}x{element.Dy} px; minimum to 200x140.", place);
+                Error(ProjectIssueCodes.TrendTooSmall, Msg.Format(ProjectText.Planner_TrendTooSmall, element.Dx, element.Dy), place);
             }
 
             var trend = _manifest.Trends[index];
@@ -839,7 +844,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.TrendBagTemplate,
-                    $"Trend '{name}' ma {trend.Curves.Count} krzywych; element ekranu obsługuje najwyżej {MaxBagCurves}.",
+                    Msg.Format(ProjectText.Planner_TrendTooManyCurves, name, trend.Curves.Count, MaxBagCurves),
                     place);
                 return element;
             }
@@ -851,8 +856,8 @@ public static partial class ProjectPlanner
                 ["listcount"] = trend.Curves.Count,
             };
             var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Nazwy kluczy jak w property bag VisiLogic: sufiks krzywej po podkreśleniu (color_1, curveid_1, name_1).
+            // [INTENT AND RATIONALE]
+            // Key names as in the VisiLogic property bag: the curve suffix after an underscore (color_1, curveid_1, name_1).
             for (var n = 1; n <= trend.Curves.Count; n++)
             {
                 ints[$"color_{n}"] = trend.Curves[n - 1].Color;
@@ -864,9 +869,9 @@ public static partial class ProjectPlanner
             return element with { Bag = HmiBagKind.Trend, BagInts = ints, BagTexts = texts };
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Szablon trendu jest binarny i zależny od wersji VisiLogic; brak klucza w szablonie zgłaszamy w planie (PRJ027),
-        // zamiast przerywać dopiero w trakcie zapisu bazy.
+        // [ERROR HANDLING AND EDGE CASES]
+        // The trend template is binary and depends on the VisiLogic version; a key missing in the template is reported in the plan (PRJ027)
+        // instead of failing only during the database write.
         private void ValidateBagKeys(IEnumerable<string> keys, string place)
         {
             if (_options.TrendBagTemplate is null || _bagTemplateReported)
@@ -881,13 +886,13 @@ public static partial class ProjectPlanner
                 if (missing.Length > 0)
                 {
                     _bagTemplateReported = true;
-                    Error(ProjectIssueCodes.TrendBagTemplate, $"Szablon trendu nie zawiera kluczy: {string.Join(", ", missing)}.", place);
+                    Error(ProjectIssueCodes.TrendBagTemplate, Msg.Format(ProjectText.Planner_TrendBagMissingKeys, string.Join(", ", missing)), place);
                 }
             }
             catch (InvalidDataException ex)
             {
                 _bagTemplateReported = true;
-                Error(ProjectIssueCodes.TrendBagTemplate, $"Szablon trendu jest uszkodzony: {ex.Message}", place);
+                Error(ProjectIssueCodes.TrendBagTemplate, Msg.Format(ProjectText.Planner_TrendBagDamaged, ex.Message), place);
             }
         }
 
@@ -907,7 +912,7 @@ public static partial class ProjectPlanner
                 var place = $"trends, '{trend.Name}'";
                 if (!names.Add(trend.Name))
                 {
-                    Error(ProjectIssueCodes.TrendNameExists, $"Trend '{trend.Name}' już istnieje w projekcie albo w manifeście.", place);
+                    Error(ProjectIssueCodes.TrendNameExists, Msg.Format(ProjectText.Planner_TrendExists, trend.Name), place);
                 }
 
                 var trendId = _snapshot.MaxTrendId + i + 1;
@@ -931,7 +936,7 @@ public static partial class ProjectPlanner
 
                 if (trend.UsesLegacyRunKey)
                 {
-                    Warning(ProjectIssueCodes.TrendLegacyRunKey, "Pole 'run' trendu jest przestarzałe; użyj 'eraseHistory' (bit MB kasowania historii).", place);
+                    Warning(ProjectIssueCodes.TrendLegacyRunKey, ProjectText.Planner_TrendRunDeprecated, place);
                 }
 
                 total += (long)trend.HistoryPoints * trend.Curves.Count;
@@ -950,7 +955,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.TrendHistoryLimit,
-                    $"Suma punktów historii trendów ({total}) przekracza limit {_manifest.TrendHistoryLimit}; zmniejsz 'historyPoints' albo liczbę krzywych.",
+                    Msg.Format(ProjectText.Planner_TrendHistoryLimit, total, _manifest.TrendHistoryLimit),
                     "trends");
             }
         }
@@ -971,7 +976,7 @@ public static partial class ProjectPlanner
             {
                 if (value > MaxId)
                 {
-                    Error(ProjectIssueCodes.IdRangeExceeded, $"Identyfikator {name} przekroczył {MaxId} (wartość {value}).");
+                    Error(ProjectIssueCodes.IdRangeExceeded, Msg.Format(ProjectText.Planner_IdRangeExceeded, name, MaxId, value));
                 }
             }
         }

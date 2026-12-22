@@ -1,8 +1,9 @@
-using System.Globalization;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Diff;
 
-/// <summary>Sekcje porównania wybierane opcją <c>--section</c> polecenia <c>diff</c>.</summary>
+/// <summary>Comparison sections selected with the <c>--section</c> option of the <c>diff</c> command.</summary>
 [Flags]
 public enum DiffSections
 {
@@ -14,12 +15,12 @@ public enum DiffSections
     All = 15,
 }
 
-/// <summary>Parsowanie listy sekcji <c>diff</c> z wiersza poleceń.</summary>
+/// <summary>Parsing of the <c>diff</c> section list from the command line.</summary>
 public static class DiffSectionsParser
 {
     private const string Allowed = "operands, ladder, displays, hardware, all";
 
-    /// <summary>Pusta wartość lub <c>all</c> daje wszystkie sekcje; nieznana nazwa to <see cref="ArgumentException"/> z listą dozwolonych.</summary>
+    /// <summary>An empty value or <c>all</c> gives all sections; an unknown name is an <see cref="ArgumentException"/> with the list of allowed ones.</summary>
     public static DiffSections Parse(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -38,13 +39,13 @@ public static class DiffSectionsParser
                 "displays" => DiffSections.Displays,
                 "hardware" => DiffSections.Hardware,
                 _ => throw new ArgumentException(
-                    string.Create(CultureInfo.InvariantCulture, $"Nieznana sekcja '{part}'. Dozwolone: {Allowed}."),
+                    Msg.Format(CoreText.Common_UnknownSection, part, Allowed),
                     nameof(value)),
             };
         }
 
         return result == DiffSections.None
-            ? throw new ArgumentException($"Nie podano żadnej sekcji. Dozwolone: {Allowed}.", nameof(value))
+            ? throw new ArgumentException(Msg.Format(CoreText.Common_NoSectionGiven, Allowed), nameof(value))
             : result;
     }
 }

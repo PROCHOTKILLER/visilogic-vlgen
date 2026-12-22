@@ -1,26 +1,27 @@
 using System.Data.OleDb;
-using System.Globalization;
 using VisiLogicGenerators.Core.HmiDisplays;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Zapis edycji istniejących ekranów HMI (<c>displays.operations</c>).</summary>
+/// <summary>Writing edits of existing HMI screens (<c>displays.operations</c>).</summary>
 public static partial class ProjectWriter
 {
     private const int FreeDluTopicType = -1;
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Nazwy kolumn w poleceniu UPDATE pochodzą z planu, więc przed sklejeniem SQL każda jest sprawdzana względem tej listy;
-    // wartości zawsze idą parametrami '?'.
+    // [WARNINGS AND CONSEQUENCES]
+    // The column names in the UPDATE command come from the plan, so each one is checked against this list before the SQL is concatenated;
+    // values always go as '?' parameters.
     private static readonly HashSet<string> EditableElementColumns = new(StringComparer.Ordinal)
     {
         "Xs", "Ys", "Dx", "Dy", "Text", "FontNumber", "ColorFore", "ColorBack", "ColorForeTouch", "ColorBackTouch", "Flat3D",
         "TouchOprndAddr", "VisibleOpAddr", "VarOprndType", "VarOprndAddr", "Binary",
     };
 
-    // [ARCHITEKTURA I ADR]
-    // Kolejność: usunięcia (slot DLU wraca jako wolny), klony (kopia wiersza i DLU źródła sprzed aktualizacji), aktualizacje
-    // elementów, nazwy ekranów i bity zmian ekranów. Wszystko w transakcji całego zapisu.
+    // [ARCHITECTURE AND ADR]
+    // Order: removals (the DLU slot returns as free), clones (a copy of the source row and DLU from before the update), element
+    // updates, screen names and screen change bits. All within the transaction of the whole write.
     private static void WriteHmiEdits(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, ProjectSchemaProfile profile)
     {
         var edits = plan.HmiEdits;
@@ -43,16 +44,16 @@ public static partial class ProjectWriter
             return;
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Liczba wierszy DownloadDLUs ma zostać taka sama: wiersz DLU usuwanego elementu zastępuje kopia wolnego slotu
-        // z tym samym Guid. Brak wolnego slotu zatrzymuje zapis (planner też to sprawdza).
+        // [ERROR HANDLING AND EDGE CASES]
+        // The number of DownloadDLUs rows must stay the same: the DLU row of the removed element is replaced by a copy of a free slot
+        // with the same Guid. A missing free slot stops the write (the planner checks this too).
         var freeSlot = ReadFirstRow(
             connection,
             transaction,
             "SELECT TOP 1 * FROM DownloadDLUs WHERE TopicType = ? AND InUse = ?",
             Int(FreeDluTopicType),
             new OleDbParameter { OleDbType = OleDbType.Boolean, Value = false })
-            ?? throw new InvalidDataException("Brak wolnego slotu w DownloadDLUs (TopicType -1, InUse = False) do zastąpienia usuwanego elementu HMI.");
+            ?? throw new InvalidDataException(ProjectText.Writer_NoFreeDluSlot);
 
         foreach (var removal in removals)
         {
@@ -64,10 +65,10 @@ public static partial class ProjectWriter
 
             ExpectOneRow(
                 ExecuteEdit(connection, transaction, "DELETE FROM HMI_Elements WHERE ID = ?", Int(removal.ElementId)),
-                $"usunięcie elementu HMI {removal.ElementId}");
+                Msg.Format(ProjectText.Writer_OpRemoveElement, removal.ElementId));
             ExpectOneRow(
                 ExecuteEdit(connection, transaction, "DELETE FROM DownloadDLUs WHERE [Guid] = ?", Int(removal.Guid)),
-                $"usunięcie DLU {removal.Guid} elementu HMI {removal.ElementId}");
+                Msg.Format(ProjectText.Writer_OpRemoveDlu, removal.Guid, removal.ElementId));
             InsertRowCopy(
                 connection,
                 transaction,
@@ -82,7 +83,7 @@ public static partial class ProjectWriter
         foreach (var clone in clones)
         {
             var source = ReadFirstRow(connection, transaction, "SELECT * FROM HMI_Elements WHERE ID = ?", Int(clone.SourceId))
-                ?? throw new InvalidDataException($"Element HMI {clone.SourceId} (źródło klona) nie istnieje w bazie.");
+                ?? throw new InvalidDataException(Msg.Format(ProjectText.Writer_CloneSourceMissing, clone.SourceId));
             InsertRowCopy(connection, transaction, "HMI_Elements", source, new Dictionary<string, object?>(clone.Overrides, StringComparer.OrdinalIgnoreCase));
 
             foreach (var operand in clone.Operands)
@@ -98,7 +99,7 @@ public static partial class ProjectWriter
             }
 
             var dlu = ReadFirstRow(connection, transaction, "SELECT * FROM DownloadDLUs WHERE [Guid] = ?", Int(clone.SourceGuid))
-                ?? throw new InvalidDataException($"DLU {clone.SourceGuid} elementu HMI {clone.SourceId} nie istnieje w bazie.");
+                ?? throw new InvalidDataException(Msg.Format(ProjectText.Writer_ElementDluMissing, clone.SourceGuid, clone.SourceId));
             InsertRowCopy(
                 connection,
                 transaction,
@@ -124,7 +125,7 @@ public static partial class ProjectWriter
             {
                 if (!EditableElementColumns.Contains(name))
                 {
-                    throw new InvalidDataException($"Kolumna '{name}' nie podlega edycji elementu HMI.");
+                    throw new InvalidDataException(Msg.Format(ProjectText.Writer_ColumnNotEditable, name));
                 }
 
                 assignments.Add($"[{name}] = ?");
@@ -133,7 +134,7 @@ public static partial class ProjectWriter
                     int number => Int(number),
                     string text => Text(text),
                     byte[] bytes => Binary(bytes),
-                    _ => throw new InvalidDataException($"Kolumna '{name}' ma nieobsługiwany typ wartości."),
+                    _ => throw new InvalidDataException(Msg.Format(ProjectText.Writer_UnsupportedValueType, name)),
                 });
             }
 
@@ -141,11 +142,11 @@ public static partial class ProjectWriter
             parameters.Add(Int(-1));
             parameters.Add(Int(update.ElementId));
 
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Kolumny pochodzą z listy EditableElementColumns, wartości idą parametrami.
+            // [WARNINGS AND CONSEQUENCES]
+            // Columns come from the EditableElementColumns list, values go as parameters.
             ExpectOneRow(
                 ExecuteEdit(connection, transaction, $"UPDATE HMI_Elements SET {string.Join(", ", assignments)} WHERE [ID] = ?", [.. parameters]),
-                $"aktualizacja elementu HMI {update.ElementId}");
+                Msg.Format(ProjectText.Writer_OpUpdateElement, update.ElementId));
 
             foreach (var set in update.OperandSets)
             {
@@ -173,7 +174,7 @@ public static partial class ProjectWriter
         {
             ExpectOneRow(
                 ExecuteEdit(connection, transaction, "UPDATE Pages SET Description = ? WHERE Id = ?", Text(rename.Name), Int(rename.PageId)),
-                $"zmiana nazwy ekranu {rename.PageId}");
+                Msg.Format(ProjectText.Writer_OpRenameScreen, rename.PageId));
             ExecuteEdit(
                 connection,
                 transaction,
@@ -190,7 +191,7 @@ public static partial class ProjectWriter
         {
             ExpectOneRow(
                 ExecuteEdit(connection, transaction, "UPDATE Pages SET DownLoadDirtyBit = ? WHERE Id = ?", Int(-1), Int(page.PageId)),
-                $"bit zmian ekranu {page.PageId}");
+                Msg.Format(ProjectText.Writer_OpScreenChangeBit, page.PageId));
             MarkDluForDownload(connection, transaction, page.PageGuid);
         }
     }
@@ -204,12 +205,12 @@ public static partial class ProjectWriter
                 Int(0),
                 new OleDbParameter { OleDbType = OleDbType.Boolean, Value = true },
                 Int(guid)),
-            $"oznaczenie DLU {guid} do ponownej kompilacji");
+            Msg.Format(ProjectText.Writer_OpMarkDlu, guid));
 
     private static int ExecuteEdit(OleDbConnection connection, OleDbTransaction transaction, string sql, params OleDbParameter[] parameters)
     {
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Tekst polecenia składają wywołujący ze stałych i zweryfikowanych nazw kolumn; wartości są wyłącznie parametrami.
+        // [WARNINGS AND CONSEQUENCES]
+        // The command text is composed by the callers from constants and verified column names; values are parameters only.
 #pragma warning disable CA2100
         using var command = new OleDbCommand(sql, connection, transaction);
 #pragma warning restore CA2100
@@ -221,7 +222,7 @@ public static partial class ProjectWriter
     {
         if (affected != 1)
         {
-            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"Edycja ekranu HMI: {what} zmieniła {affected} wierszy zamiast 1."));
+            throw new InvalidDataException(Msg.Format(ProjectText.Writer_UnexpectedRowCount, what, affected));
         }
     }
 }

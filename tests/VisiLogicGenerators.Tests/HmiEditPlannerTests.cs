@@ -4,7 +4,7 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Planowanie <c>displays.operations</c> na ręcznie zbudowanym snapshocie projektu (bez Jet).</summary>
+/// <summary>Planning of <c>displays.operations</c> on a hand-built project snapshot (without Jet).</summary>
 public sealed class HmiEditPlannerTests
 {
     private const string PanelModel = "V350-35-R34";
@@ -15,10 +15,10 @@ public sealed class HmiEditPlannerTests
     private static readonly int[] CloneOrderIndexes = [200, 201];
     private static readonly int[] UpdatedIds = [11, 13];
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Układ migawki: ekran 1 'Glowny' (GUID 500) z elementami 10 (tekst dwustanowy 'Pompa:0/1', zmienna MB 5), 11 (przycisk,
-    // dotyk MB 7, widoczność MB 9), 12 (etykieta), 15 (prostokąt), 16 (tekst dwustanowy bez wzorca ':0/:1'), 17 (przycisk, dotyk MB 12);
-    // ekran 2 'Drugi' (GUID 501) z elementem 13 (przycisk, dotyk MB 7, ten sam adres co 11, ale na innym ekranie).
+    // [INTENT AND RATIONALE]
+    // Snapshot layout: screen 1 'Glowny' (GUID 500) with elements 10 (two-state text 'Pompa:0/1', variable MB 5), 11 (button,
+    // touch MB 7, visibility MB 9), 12 (label), 15 (rectangle), 16 (two-state text without the ':0/:1' pattern), 17 (button, touch MB 12);
+    // screen 2 'Drugi' (GUID 501) with element 13 (button, touch MB 7, same address as 11 but on another screen).
     private static SnapshotHmiElement Element(
         int id,
         int display,
@@ -154,7 +154,7 @@ public sealed class HmiEditPlannerTests
         Assert.True(Has(plan, ProjectIssueCodes.HmiOperationUnsupported));
     }
 
-    // --- expect i cele ---
+    // --- expect and targets ---
 
     [Fact]
     public void Plan_ExpectMismatch_IsErrorListingAllDifferences()
@@ -163,9 +163,9 @@ public sealed class HmiEditPlannerTests
 
         Assert.True(plan.HasErrors);
         var issue = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.HmiExpectMismatch);
-        Assert.Contains("typ", issue.Message, StringComparison.Ordinal);
-        Assert.Contains("tekst", issue.Message, StringComparison.Ordinal);
-        Assert.Contains("x: oczekiwano 99", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("type", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("text", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("x: expected 99", issue.Message, StringComparison.Ordinal);
         Assert.Null(plan.HmiEdits);
     }
 
@@ -197,7 +197,7 @@ public sealed class HmiEditPlannerTests
         Assert.True(Has(plan, ProjectIssueCodes.HmiAliasInvalid));
     }
 
-    // --- rebind i kolumny lustrzane ---
+    // --- rebind and mirror columns ---
 
     [Fact]
     public void Plan_RebindVariable_SetsMirrorColumnsAndOperandRow()
@@ -259,8 +259,8 @@ public sealed class HmiEditPlannerTests
     [Fact]
     public void Plan_RebindTouchToAddressUsedOnOtherDisplay_IsAllowed()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // MB 12 to dotyk elementu 17 na ekranie 1; element 13 leży na ekranie 2, więc to nie jest kolizja.
+        // [INTENT AND RATIONALE]
+        // MB 12 is the touch of element 17 on screen 1; element 13 is on screen 2, so this is not a collision.
         var plan = Plan("""{"op":"rebind","element":13,"expect":{"type":"button"},"purpose":"touch","operand":"MB 12"}""");
 
         Assert.False(Has(plan, ProjectIssueCodes.HmiTouchCollision));
@@ -290,7 +290,7 @@ public sealed class HmiEditPlannerTests
         Assert.Equal(new PlannedHmiOperandSet(5, 1, 40), Assert.Single(update.OperandSets));
     }
 
-    // --- geometria i styl ---
+    // --- geometry and style ---
 
     [Fact]
     public void Plan_Move_UpdatesOnlyPositionColumns()
@@ -351,8 +351,8 @@ public sealed class HmiEditPlannerTests
     [Fact]
     public void Plan_StyleColorsOnLabel_SetsForeAndBack()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Migawka ma ColorFore 0 (= Red), więc test używa koloru różnego od stanu wyjściowego.
+        // [INTENT AND RATIONALE]
+        // The snapshot has ColorFore 0 (= Red), so the test uses a color different from the initial state.
         var plan = Plan("""{"op":"style","element":12,"expect":{"type":"label"},"color":"White","background":"Black"}""");
 
         Assert.False(plan.HasErrors);
@@ -566,7 +566,7 @@ public sealed class HmiEditPlannerTests
         Assert.True(Has(plan, ProjectIssueCodes.HmiTargetNotFound));
     }
 
-    // --- zbiorcze ---
+    // --- combined ---
 
     [Fact]
     public void Plan_EditsOnTwoDisplays_MarkBothPagesDirtyInOrder()

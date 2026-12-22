@@ -1,27 +1,29 @@
 using System.ComponentModel;
 using VisiLogicGenerators.Core.Common;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Operands;
 
-/// <summary>Pozycja wejściowa: adres operandu i jego opis.</summary>
-[Description("Opis jednego operandu: adres i tekst opisu.")]
+/// <summary>Input entry: operand address and its description.</summary>
+[Description("Description of one operand: address and description text.")]
 public sealed class OperandDefinitionEntry
 {
-    [Description("Adres operandu: typ (MB, MI, MF, ML, MDW, I, O, T, C, XB, XI, XL, XDW) i numer 0..8191, np. 'MB 22' lub 'MB22'. Typy systemowe SB, SI, SL, SDW są odrzucane.")]
+    [Description("Operand address: type (MB, MI, MF, ML, MDW, I, O, T, C, XB, XI, XL, XDW) and number 0..8191, e.g. 'MB 22' or 'MB22'. The system types SB, SI, SL, SDW are rejected.")]
     public string? Address { get; set; }
 
-    [Description("Opis operandu (wymagany, niepusty); dłuższy niż 50 znaków jest przycinany, przecinek zamieniany na '|'.")]
+    [Description("Operand description (required, not empty); longer than 50 characters is truncated, a comma is replaced with '|'.")]
     public string? Description { get; set; }
 }
 
-/// <summary>Plik wejściowy JSON: <c>{"operands":[{"address":"MB 22","description":"Pompa 1 praca"}]}</c>.</summary>
-[Description("Plik wejściowy generatora operandów: lista opisów operandów projektu.")]
+/// <summary>JSON input file: <c>{"operands":[{"address":"MB 22","description":"Pompa 1 praca"}]}</c>.</summary>
+[Description("Input file of the operand generator: list of operand descriptions of the project.")]
 public sealed class OperandsDefinition
 {
-    [Description("Niepusta lista opisów operandów; adres nie może się powtarzać.")]
+    [Description("Non-empty list of operand descriptions; an address must not be repeated.")]
     public List<OperandDefinitionEntry>? Operands { get; set; }
 
-    /// <summary>Typy, które użytkownik może opisywać; kolumny systemowe (SB/SI/SL/SDW) pochodzą wyłącznie z szablonu.</summary>
+    /// <summary>Types the user may describe; the system columns (SB/SI/SL/SDW) come from the template only.</summary>
     public static IReadOnlySet<string> UserTypes { get; } = OperandsCsvFormat.Columns
         .Skip(1)
         .Where(column => !OperandsCsvFormat.SystemColumns.Contains(column))
@@ -31,8 +33,8 @@ public sealed class OperandsDefinition
 
     public static OperandsDefinition Parse(string json) => Normalize(DefinitionJson.Parse<OperandsDefinition>(json, "operands"), "operands");
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Walidacja zbiera wszystkie błędy naraz (z numerem pozycji od 1), by użytkownik poprawił plik jednym przebiegiem.
+    // [INTENT AND RATIONALE]
+    // Validation collects all errors at once (with the 1-based entry number) so the user can fix the file in one pass.
     private static OperandsDefinition Normalize(OperandsDefinition definition, string source)
     {
         var errors = Validate(definition);
@@ -46,18 +48,18 @@ public sealed class OperandsDefinition
         var errors = new DefinitionErrors();
         if (definition.Operands is null || definition.Operands.Count == 0)
         {
-            errors.Add("operands", "brak pozycji (oczekiwano niepustej tablicy 'operands')");
+            errors.Add("operands", CoreText.Operands_NoEntries);
             return errors;
         }
 
         var seen = new HashSet<OperandAddress>();
         for (var i = 0; i < definition.Operands.Count; i++)
         {
-            var location = $"pozycja {i + 1}";
+            var location = Msg.Format(CoreText.Operands_Position, i + 1);
             var entry = definition.Operands[i];
             if (entry is null)
             {
-                errors.Add(location, "pusta pozycja");
+                errors.Add(location, CoreText.Operands_EntryEmpty);
                 continue;
             }
 
@@ -70,32 +72,32 @@ public sealed class OperandsDefinition
             if (!UserTypes.Contains(address.Type))
             {
                 errors.Add(location, OperandsCsvFormat.SystemColumns.Contains(address.Type)
-                    ? $"typ {address.Type} jest systemowy (opisy fabryczne z szablonu) i nie podlega edycji"
-                    : $"nieobsługiwany typ '{address.Type}' (dozwolone: {string.Join(", ", UserTypes)})");
+                    ? Msg.Format(CoreText.Operands_SystemType, address.Type)
+                    : Msg.Format(CoreText.Operands_UnsupportedType, address.Type, string.Join(", ", UserTypes)));
                 continue;
             }
 
             if (address.Index >= OperandsCsvFormat.AddressCount)
             {
-                errors.Add(location, $"{address}: dozwolony zakres numerów 0..{OperandsCsvFormat.AddressCount - 1}");
+                errors.Add(location, Msg.Format(CoreText.Operands_NumberRange, address, OperandsCsvFormat.AddressCount - 1));
                 continue;
             }
 
             if (string.IsNullOrWhiteSpace(entry.Description))
             {
-                errors.Add(location, $"{address}: brak opisu");
+                errors.Add(location, Msg.Format(CoreText.Operands_DescriptionMissing, address));
             }
 
             if (!seen.Add(address))
             {
-                errors.Add(location, $"{address}: adres podany więcej niż raz");
+                errors.Add(location, Msg.Format(CoreText.Operands_AddressDuplicate, address));
             }
         }
 
         return errors;
     }
 
-    /// <summary>Zapisuje opisy do arkusza; zwraca liczbę zapisanych pozycji. Wymaga uprzedniej walidacji (<see cref="Load"/> / <see cref="Parse"/>).</summary>
+    /// <summary>Writes the descriptions into the sheet; returns the number of entries written. Requires prior validation (<see cref="Load"/> / <see cref="Parse"/>).</summary>
     public int ApplyTo(OperandsSheet sheet)
     {
         ArgumentNullException.ThrowIfNull(sheet);

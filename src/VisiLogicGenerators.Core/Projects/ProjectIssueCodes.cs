@@ -1,196 +1,205 @@
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Kody ustaleń polecenia <c>vlgen project</c> (PRJ0xx: planowanie i zapis) i weryfikatora projektu (PRJ1xx).</summary>
+/// <summary>Finding codes of the <c>vlgen project</c> command (PRJ0xx: planning and writing) and of the project verifier (PRJ1xx).</summary>
 public static class ProjectIssueCodes
 {
-    /// <summary>Prefiks kodów polecenia project i weryfikatora projektu (lista w <c>capabilities</c>).</summary>
+    /// <summary>Prefix of the codes of the project command and the project verifier (list in <c>capabilities</c>).</summary>
     public const string Prefix = "PRJ";
 
-    /// <summary>Błąd: adres operandu poza zakresem typu.</summary>
+    /// <summary>Error: operand address outside the range of the type.</summary>
     public const string OperandOutOfRange = "PRJ010";
 
-    /// <summary>Ostrzeżenie: nowy szczebel zapisuje operand będący już celem zapisu w projekcie.</summary>
+    /// <summary>Warning: a new rung writes an operand that is already a write target in the project.</summary>
     public const string MultipleWrite = "PRJ011";
 
-    /// <summary>Ostrzeżenie: nadpisanie niepustego opisu operandu innym opisem.</summary>
+    /// <summary>Warning: a non-empty operand description is overwritten with a different one.</summary>
     public const string DescriptionOverwritten = "PRJ012";
 
-    /// <summary>Błąd: operand dotyku przycisku HMI nie jest bitem MB.</summary>
+    /// <summary>Error: the touch operand of an HMI button is not an MB bit.</summary>
     public const string TouchNotMb = "PRJ013";
 
-    /// <summary>Ostrzeżenie: bit MB ustawiany dotykiem HMI jest też celem zapisu w LAD (zamierzone tylko przy kasowaniu bitu po obsłużeniu).</summary>
+    /// <summary>Warning: an MB bit set by HMI touch is also a write target in LAD (intended only when the bit is reset after handling).</summary>
     public const string TouchWrittenByLad = "PRJ014";
 
-    /// <summary>Błąd: nazwa podprogramu już istnieje w projekcie.</summary>
+    /// <summary>Error: the subroutine name already exists in the project.</summary>
     public const string SubroutineExists = "PRJ020";
 
-    /// <summary>Błąd: wywołanie nieistniejącego podprogramu.</summary>
+    /// <summary>Error: call of a nonexistent subroutine.</summary>
     public const string CallTargetMissing = "PRJ021";
 
-    /// <summary>Błąd: element trend bez nazwy trendu albo z nieznaną nazwą.</summary>
+    /// <summary>Error: a trend element without a trend name or with an unknown name.</summary>
     public const string TrendReference = "PRJ022";
 
-    /// <summary>Błąd: nazwa ekranu koliduje z istniejącą stroną.</summary>
+    /// <summary>Error: the screen name collides with an existing page.</summary>
     public const string PageNameExists = "PRJ023";
 
-    /// <summary>Błąd: przekroczony limit pamięci historii trendów.</summary>
+    /// <summary>Error: the trend history memory limit is exceeded.</summary>
     public const string TrendHistoryLimit = "PRJ024";
 
-    /// <summary>Błąd: nazwa trendu już istnieje albo powtarza się w manifeście.</summary>
+    /// <summary>Error: the trend name already exists or is repeated in the manifest.</summary>
     public const string TrendNameExists = "PRJ025";
 
-    /// <summary>Błąd: przekroczony zakres identyfikatorów (65535).</summary>
+    /// <summary>Error: the identifier range (65535) is exceeded.</summary>
     public const string IdRangeExceeded = "PRJ026";
 
-    /// <summary>Błąd: szablon property bag trendu nie zawiera wymaganych kluczy albo rekordów krzywych.</summary>
+    /// <summary>Error: the trend property bag template does not contain the required keys or curve records.</summary>
     public const string TrendBagTemplate = "PRJ027";
 
-    /// <summary>Błąd: element trend mniejszy niż 200x140.</summary>
+    /// <summary>Error: a trend element smaller than 200x140.</summary>
     public const string TrendTooSmall = "PRJ028";
 
-    /// <summary>Ostrzeżenie: brak podpisu COM, nowe podprogramy wyeksportowane do osobnych plików .vlx.</summary>
+    /// <summary>Warning: no COM signature, new subroutines exported to separate .vlx files.</summary>
     public const string SubroutineExported = "PRJ030";
 
-    /// <summary>Ostrzeżenie: pominięty szczebel wywołujący nowy podprogram (brak podpisu COM).</summary>
+    /// <summary>Warning: a rung calling a new subroutine was skipped (no COM signature).</summary>
     public const string RungSkipped = "PRJ031";
 
-    /// <summary>Błąd: ekran startowy w trybie base (projekt ma już ekran startowy).</summary>
+    /// <summary>Error: a startup screen in base mode (the project already has a startup screen).</summary>
     public const string StartupInBase = "PRJ032";
 
-    /// <summary>Błąd: w trybie szablonu więcej niż jeden ekran z manifestu ma <c>startup</c>.</summary>
+    /// <summary>Error: in template mode more than one screen of the manifest has <c>startup</c>.</summary>
     public const string MultipleStartup = "PRJ033";
 
-    /// <summary>Błąd: ekran startowy szablonu ma już elementy HMI, więc nie można go przejąć.</summary>
+    /// <summary>Error: the startup screen of the template already has HMI elements, so it cannot be taken over.</summary>
     public const string StartupNotEmpty = "PRJ034";
 
-    /// <summary>Informacja: z istniejącej funkcji szablonu usunięto puste szczeble (raz na funkcję).</summary>
+    /// <summary>Information: empty rungs were removed from an existing template function (once per function).</summary>
     public const string EmptyRungsRemoved = "PRJ035";
 
-    /// <summary>Błąd: schemat paczki modelu nie zawiera tabel lub kolumn, których używa zapis manifestu (<c>project --new</c> z <c>--manifest</c>).</summary>
+    /// <summary>Error: the schema of the model package lacks tables or columns used when writing the manifest (<c>project --new</c> with <c>--manifest</c>).</summary>
     public const string ModelSchemaIncomplete = "PRJ036";
 
-    /// <summary>Ostrzeżenie: weryfikacja PRJ1xx niedostępna dla schematu modelu (pusty projekt <c>project --new</c> z modelu spoza rodzin A/B).</summary>
+    /// <summary>Warning: PRJ1xx verification is not available for the model schema (empty <c>project --new</c> project from a model outside families A/B).</summary>
     public const string VerificationUnavailable = "PRJ037";
 
-    /// <summary>Błąd: ekrany przygotowane dla większej rozdzielczości niż panel modelu sterownika.</summary>
+    /// <summary>Error: screens prepared for a higher resolution than the panel of the controller model.</summary>
     public const string PanelScreenMismatch = "PRJ038";
 
-    /// <summary>Ostrzeżenie: rozdzielczość ekranów różna od panelu (mniejsza) albo model sterownika bez znanej rozdzielczości; ekrany nie zostały porównane z panelem.</summary>
+    /// <summary>Warning: the screen resolution differs from the panel (smaller) or the controller model has no known resolution; screens were not compared with the panel.</summary>
     public const string PanelScreenNotChecked = "PRJ039";
 
-    /// <summary>Informacja: Data Tables zapisane do osobnego pliku XML.</summary>
-    public const string DataTablesExported = "PRJ040";
+    /// <summary>Information: Data Tables written into the project.</summary>
+    public const string DataTablesWritten = "PRJ040";
 
-    /// <summary>Ostrzeżenie: trend używa przestarzałego pola 'run' zamiast 'eraseHistory' (bit MB kasowania historii).</summary>
+    /// <summary>Warning: the trend uses the deprecated 'run' field instead of 'eraseHistory' (MB bit for erasing history).</summary>
     public const string TrendLegacyRunKey = "PRJ041";
 
-    /// <summary>Błąd: manifest wymaga funkcji, której schemat bazy projektu nie obsługuje (ekrany HMI i trendy w rodzinach V130 i legacy, styki zboczowe bez tabeli <c>RiseFallTbl</c>).</summary>
+    /// <summary>Error: the manifest requires a feature that the database schema of the project does not support (HMI screens and trends in the V130 and legacy families, edge contacts without the <c>RiseFallTbl</c> table).</summary>
     public const string SchemaFeatureUnsupported = "PRJ042";
 
-    /// <summary>Błąd: <c>rungExpect</c> operacji ladder nie zgadza się z szczeblem w projekcie (inny stripId albo odcisk zawartości); plan jest odrzucony, także przy <c>--dry-run</c>.</summary>
+    /// <summary>Error: the <c>rungExpect</c> of a ladder operation does not match the rung in the project (different stripId or content fingerprint); the plan is rejected, also with <c>--dry-run</c>.</summary>
     public const string RungExpectMismatch = "PRJ043";
 
-    /// <summary>Błąd: numer szczebla spoza zakresu albo komentarz-strażnik niezgodny z komentarzem szczebla w projekcie.</summary>
+    /// <summary>Error: the project already has a Data Table with this name (also twice in the manifest).</summary>
+    public const string DataTableNameExists = "PRJ044";
+
+    /// <summary>Error: the Data Tables of the manifest cannot be written (no readable <c>PLC_DB_Blocks</c>, UInt16 column, format limit, text outside the code page).</summary>
+    public const string DataTablesNotWritable = "PRJ045";
+
+    /// <summary>Warning: a Data Table setting is stored differently than given (read-only flag) or must be checked in VisiLogic (Timer values).</summary>
+    public const string DataTableSettingAdjusted = "PRJ046";
+
+    /// <summary>Error: rung number out of range or the guard comment does not match the rung comment in the project.</summary>
     public const string RungGuardMismatch = "PRJ050";
 
-    /// <summary>Błąd: sprzeczne operacje na tych samych szczeblach (usunięty i użyty ponownie, dwa replace/move, kotwica usunięta lub przenoszona).</summary>
+    /// <summary>Error: contradictory operations on the same rungs (deleted and used again, two replace/move, anchor deleted or moved).</summary>
     public const string LadderConflict = "PRJ051";
 
-    /// <summary>Błąd: Return Strip nie może być celem edycji ani kotwicą after.</summary>
+    /// <summary>Error: the Return Strip cannot be an edit target or an after anchor.</summary>
     public const string ReturnStripProtected = "PRJ052";
 
-    /// <summary>Ostrzeżenie: zmieniany szczebel ma etykietę (<c>LblName</c>); skoki do etykiety mogą wymagać poprawy.</summary>
+    /// <summary>Warning: the changed rung has a label (<c>LblName</c>); jumps to the label may need correction.</summary>
     public const string LabelledRungChanged = "PRJ053";
 
-    /// <summary>Błąd: element nie został znaleziony we wskazanych współrzędnych (brak, kilka albo inny typ lub operand niż oczekiwany).</summary>
+    /// <summary>Error: the element was not found at the given coordinates (missing, several, or a type or operand other than expected).</summary>
     public const string ElementNotFound = "PRJ054";
 
-    /// <summary>Błąd: edycja elementu jest nieobsługiwana (inna rodzina typu, brak linii do wstawienia, złączenie w miejscu wstawienia, zły pin).</summary>
+    /// <summary>Error: the element edit is not supported (different type family, no line to insert into, junction at the insertion point, wrong pin).</summary>
     public const string ElementEditUnsupported = "PRJ055";
 
-    /// <summary>Błąd: zamiana operandu między niezgodnymi klasami (bit, liczba, timer, licznik).</summary>
+    /// <summary>Error: operand replacement between incompatible classes (bit, number, timer, counter).</summary>
     public const string OperandClassMismatch = "PRJ056";
 
-    /// <summary>Błąd: rebind nie znalazł żadnego powiązania z podanym operandem.</summary>
+    /// <summary>Error: rebind found no binding to the given operand.</summary>
     public const string RebindNoMatch = "PRJ057";
 
-    /// <summary>Błąd: podprogram nie istnieje albo nie jest edytowalny (<c>_Start</c> i nowe podprogramy z manifestu).</summary>
+    /// <summary>Error: the subroutine does not exist or is not editable (<c>_Start</c> and new subroutines from the manifest).</summary>
     public const string FunctionNotEditable = "PRJ058";
 
-    /// <summary>Błąd: przeniesienie szczebla do innego podprogramu (<c>toSubroutine</c>) jest niemożliwe: cel nie istnieje, jest <c>_Start</c>, nowym podprogramem z manifestu, tym samym podprogramem albo szczebel ma etykietę.</summary>
+    /// <summary>Error: moving a rung to another subroutine (<c>toSubroutine</c>) is impossible: the target does not exist, is <c>_Start</c>, a new subroutine from the manifest, the same subroutine, or the rung has a label.</summary>
     public const string RungTransferInvalid = "PRJ059";
 
-    // Sekcja hardware manifestu (konfiguracja I/O, moduły rozszerzeń, Memory Linked IO).
+    // Hardware section of the manifest (I/O configuration, expansion modules, Memory Linked IO).
 
-    /// <summary>Błąd: model sprzętu nieznany w katalogu albo zła klasa (konfiguracja I/O musi być typu 2, moduł typu 3).</summary>
+    /// <summary>Error: hardware model unknown in the catalog or of the wrong class (the I/O configuration must be of type 2, a module of type 3).</summary>
     public const string HardwareModelUnknown = "PRJ060";
 
-    /// <summary>Błąd: model niezgodny z jednostką projektu (<c>CompatibleWith</c>).</summary>
+    /// <summary>Error: model incompatible with the project unit (<c>CompatibleWith</c>).</summary>
     public const string HardwareIncompatible = "PRJ061";
 
-    /// <summary>Błąd: pozycja modułu poza zakresem 1..8, powtórzona, usunięcie pustej pozycji albo moduł z adapterem wewnętrznym obok innych.</summary>
+    /// <summary>Error: module position outside 1..8, repeated, removal of an empty position, or a module with an internal adapter next to others.</summary>
     public const string HardwarePositionInvalid = "PRJ062";
 
-    /// <summary>Błąd: kanał Memory Linked nieznany (brak elementu w pozycji albo brak kanału o danym IOGeneralIndex).</summary>
+    /// <summary>Error: unknown Memory Linked channel (no element at the position or no channel with the given IOGeneralIndex).</summary>
     public const string HardwareChannelUnknown = "PRJ063";
 
-    /// <summary>Błąd: tryb kanału spoza opcji kanału albo nieznana nazwa trybu.</summary>
+    /// <summary>Error: channel mode outside the channel options or unknown mode name.</summary>
     public const string HardwareModeInvalid = "PRJ064";
 
-    /// <summary>Błąd: operandy, filtr albo jednostki przypisania niezgodne z kanałem.</summary>
+    /// <summary>Error: operands, filter or units of the assignment do not match the channel.</summary>
     public const string HardwareOperandsInvalid = "PRJ065";
 
-    /// <summary>Ostrzeżenie: zmiana albo usunięcie elementu skasowała jego przypisania Memory Linked.</summary>
+    /// <summary>Warning: changing or removing an element deleted its Memory Linked assignments.</summary>
     public const string HardwareAssignmentsRemoved = "PRJ066";
 
-    /// <summary>Błąd: wejścia lub wyjścia usuwanego elementu są używane w LAD albo HMI.</summary>
+    /// <summary>Error: inputs or outputs of the removed element are used in LAD or HMI.</summary>
     public const string HardwareIoInUse = "PRJ067";
 
-    /// <summary>Informacja: konfiguracja bez zmian albo zachowano opisane wiersze I/O poza nowym zakresem.</summary>
+    /// <summary>Information: configuration unchanged, or described I/O rows outside the new range were kept.</summary>
     public const string HardwareInfo = "PRJ068";
 
-    /// <summary>Błąd: projekt nie ma jednostki (GT1) albo wiersza konfiguracji I/O (GT2) w <c>HW_Elements</c>.</summary>
+    /// <summary>Error: the project has no unit (GT1) or no I/O configuration row (GT2) in <c>HW_Elements</c>.</summary>
     public const string HardwareBaseMissing = "PRJ069";
 
     /// <summary>
-    /// Błąd (ostrzeżenie, gdy konflikt jest już w pliku bazowym i manifest go nie dotyka): dwa przypisania Memory Linked
-    /// na tym samym fizycznym szybkim wejściu lub wyjściu (<c>DestOperand</c>) albo ten sam kanał przypisany dwa razy.
+    /// Error (warning when the conflict is already in the base file and the manifest does not touch it): two Memory Linked assignments
+    /// on the same physical high-speed input or output (<c>DestOperand</c>) or the same channel assigned twice.
     /// </summary>
     public const string HardwareIoConflict = "PRJ070";
 
-    // Edycja istniejących ekranów HMI (displays.operations).
+    // Editing of existing HMI screens (displays.operations).
 
-    /// <summary>Błąd: ekran albo element HMI wskazany operacją nie istnieje w projekcie (lub jest niejednoznaczny).</summary>
+    /// <summary>Error: the screen or HMI element referenced by an operation does not exist in the project (or is ambiguous).</summary>
     public const string HmiTargetNotFound = "PRJ071";
 
-    /// <summary>Błąd: wartość z pola 'expect' operacji HMI różni się od stanu projektu; plan przerwany, nic nie zapisano.</summary>
+    /// <summary>Error: a value of the 'expect' field of an HMI operation differs from the project state; the plan is aborted, nothing was written.</summary>
     public const string HmiExpectMismatch = "PRJ072";
 
-    /// <summary>Błąd: operacja HMI nie jest obsługiwana dla tego typu elementu albo ma niedozwoloną kombinację pól.</summary>
+    /// <summary>Error: the HMI operation is not supported for this element type or has a forbidden combination of fields.</summary>
     public const string HmiOperationUnsupported = "PRJ073";
 
-    /// <summary>Błąd: dwa elementy tego samego ekranu miałyby ten sam operand dotyku.</summary>
+    /// <summary>Error: two elements of the same screen would have the same touch operand.</summary>
     public const string HmiTouchCollision = "PRJ074";
 
-    /// <summary>Błąd: prostokąt elementu po operacji nie mieści się na ekranie panelu.</summary>
+    /// <summary>Error: the element rectangle after the operation does not fit on the panel screen.</summary>
     public const string HmiGeometryOutOfScreen = "PRJ075";
 
-    /// <summary>Błąd: projekt nie ma wolnego slotu DLU (TopicType -1, InUse False) potrzebnego do usunięcia elementu.</summary>
+    /// <summary>Error: the project has no free DLU slot (TopicType -1, InUse False) needed to remove an element.</summary>
     public const string HmiNoFreeDluSlot = "PRJ076";
 
-    /// <summary>Błąd: nowa nazwa ekranu jest pusta, zbyt długa, zawiera znaki sterujące albo powtarza nazwę innego ekranu.</summary>
+    /// <summary>Error: the new screen name is empty, too long, contains control characters or repeats the name of another screen.</summary>
     public const string HmiDisplayNameInvalid = "PRJ077";
 
-    /// <summary>Błąd: operacja dotyczy elementu usuniętego wcześniejszą operacją manifestu.</summary>
+    /// <summary>Error: the operation concerns an element removed by an earlier operation of the manifest.</summary>
     public const string HmiElementRemoved = "PRJ078";
 
-    /// <summary>Błąd: alias klona jest nieznany (użyty przed klonowaniem) albo powtórzony.</summary>
+    /// <summary>Error: the clone alias is unknown (used before cloning) or repeated.</summary>
     public const string HmiAliasInvalid = "PRJ079";
 
-    /// <summary>Błąd: property bag elementu nie przechodzi kontroli (round-trip, brak klucza, zły typ wartości albo niezgodny odczyt po zmianie).</summary>
+    /// <summary>Error: the element property bag fails the check (round-trip, missing key, wrong value type or mismatched read after the change).</summary>
     public const string HmiBagMismatch = "PRJ080";
 
-    // Weryfikator projektu.
+    // Project verifier.
     public const string VerifySummary = "PRJ100";
     public const string VerifyNotZip = "PRJ101";
     public const string VerifyNoDatabase = "PRJ102";
@@ -208,48 +217,51 @@ public static class ProjectIssueCodes
     public const string VerifyTrendHistory = "PRJ121";
     public const string VerifySignature = "PRJ122";
 
-    /// <summary>Informacja / ostrzeżenie: podpis sprawdzony tylko ze wzorem, bez CRC tabeli funkcji (brak COM lub jego błąd).</summary>
+    /// <summary>Information / warning: the signature was checked only against the formula, without the function table CRC (no COM or COM error).</summary>
     public const string VerifySignatureUnchecked = "PRJ123";
 
-    /// <summary>Błąd: w jednym szczeblu dwa elementy niebędące liniami mają te same współrzędne (Xs, Ys).</summary>
+    /// <summary>Error: in one rung two elements that are not lines have the same coordinates (Xs, Ys).</summary>
     public const string VerifyElementOverlap = "PRJ124";
 
-    /// <summary>Ostrzeżenie: odcinek linii pionowej (101) nie dotyka końca linii 100 ani krawędzi elementu albo linia 100 przechodzi przez punkt styku bez podziału.</summary>
+    /// <summary>Warning: a vertical line segment (101) does not touch the end of a 100 line or an element edge, or a 100 line passes through the contact point without a split.</summary>
     public const string VerifyJunctionGap = "PRJ125";
 
-    /// <summary>Informacja: schemat bazy (np. legacy, DatabaseVersion 28) nie ma rejestru DLU lub kolumn GUID, więc zależne od nich kontrole pominięto.</summary>
+    /// <summary>Information: the database schema (e.g. legacy, DatabaseVersion 28) has no DLU registry or GUID columns, so the dependent checks were skipped.</summary>
     public const string VerifySchemaLimited = "PRJ126";
 
-    /// <summary>Błąd: ten sam kanał Memory Linked ma kilka przypisań albo kilka kanałów dzieli fizyczne szybkie wejście lub wyjście (VisiLogic zgłosi duplicate definition).</summary>
+    /// <summary>Error: the same Memory Linked channel has several assignments or several channels share a physical high-speed input or output (VisiLogic reports duplicate definition).</summary>
     public const string VerifyHardwareIoConflict = "PRJ127";
 
-    /// <summary>Ostrzeżenie: operand wejścia (I) lub wyjścia (O) użyty w LAD albo HMI nie ma wiersza prostego I/O (IOID -1) w <c>HW_Elements_Operands</c>.</summary>
+    /// <summary>Warning: an input (I) or output (O) operand used in LAD or HMI has no plain I/O row (IOID -1) in <c>HW_Elements_Operands</c>.</summary>
     public const string VerifyIoWithoutHardware = "PRJ128";
 
-    /// <summary>Ostrzeżenie: ten sam operand jest przypisany do dwóch różnych przypisań Memory Linked.</summary>
+    /// <summary>Warning: the same operand is assigned to two different Memory Linked assignments.</summary>
     public const string VerifyHardwareOperandShared = "PRJ129";
 
-    /// <summary>Błąd: przypisanie Memory Linked jest sprzeczne z plikiem ini elementu (nieznany kanał, tryb poza opcjami, zła liczba lub typ operandów).</summary>
+    /// <summary>Error: a Memory Linked assignment contradicts the element ini file (unknown channel, mode outside the options, wrong number or type of operands).</summary>
     public const string VerifyHardwareChannelInvalid = "PRJ130";
 
-    /// <summary>Błąd lub ostrzeżenie: niepoprawny układ sprzętu (liczba jednostek i konfiguracji I/O, pozycje modułów, osierocone operandy, moduł niezgodny z jednostką).</summary>
+    /// <summary>Error or warning: invalid hardware layout (number of units and I/O configurations, module positions, orphaned operands, module incompatible with the unit).</summary>
     public const string VerifyHardwareLayout = "PRJ131";
 
-    /// <summary>Informacja: kontrole sprzętu wymagające katalogu pominięto (brak katalogu, katalog z błędem albo modele spoza katalogu).</summary>
+    /// <summary>Information: hardware checks that need the catalog were skipped (no catalog, faulty catalog or models outside the catalog).</summary>
     public const string VerifyHardwareUnchecked = "PRJ132";
 
-    /// <summary>Ostrzeżenie: tekst elementu HMI (typ 4, 5 albo 11) nie mieści się w polu według metryk czcionki projektu; etykieta wskaźnika jest liczona jako szerszy z tekstów stanów.</summary>
+    /// <summary>Warning: the text of an HMI element (type 4, 5 or 11) does not fit in its field according to the project font metrics; an indicator label is measured as the wider of the state texts.</summary>
     public const string VerifyHmiTextOverflow = "PRJ133";
 
-    /// <summary>Ostrzeżenie: czcionka elementu HMI nie występuje w <c>tblFonts</c> projektu, więc dopasowania tekstu nie sprawdzono.</summary>
+    /// <summary>Warning: the font of an HMI element is not in <c>tblFonts</c> of the project, so the text fit was not checked.</summary>
     public const string VerifyHmiFontUnknown = "PRJ134";
 
-    /// <summary>Ostrzeżenie: elementy tekstowe, zmienne i przyciski (typy 4, 5, 11) nakładają się na tym samym ekranie.</summary>
+    /// <summary>Warning: text, variable and button elements (types 4, 5, 11) overlap on the same screen.</summary>
     public const string VerifyHmiOverlap = "PRJ135";
 
-    /// <summary>Błąd: kolumna lustrzana elementu HMI (<c>TouchOprndAddr</c> albo <c>VisibleOpAddr</c>) różni się od operandu w <c>HMI_Operands</c>.</summary>
+    /// <summary>Error: a mirror column of an HMI element (<c>TouchOprndAddr</c> or <c>VisibleOpAddr</c>) differs from the operand in <c>HMI_Operands</c>.</summary>
     public const string VerifyHmiMirrorMismatch = "PRJ136";
 
-    /// <summary>Błąd: ten sam operand dotyku MB występuje w dwóch elementach jednego ekranu (Build All: same touch operand address).</summary>
+    /// <summary>Error: the same MB touch operand occurs in two elements of one screen (Build All: same touch operand address).</summary>
     public const string VerifyHmiDuplicateTouch = "PRJ137";
+
+    /// <summary>Error: the Data Tables block is damaged (unreadable, wrong checksum, cell data of a wrong size).</summary>
+    public const string VerifyDataTables = "PRJ138";
 }

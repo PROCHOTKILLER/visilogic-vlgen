@@ -1,11 +1,11 @@
 namespace VisiLogicGenerators.Core.Hardware;
 
-/// <summary>Kierunek fizycznego punktu szybkiego wejścia lub wyjścia kanału Memory Linked IO.</summary>
+/// <summary>Direction of the physical high speed input or output point of a Memory Linked IO channel.</summary>
 public enum HardwareIoDirection
 {
-    /// <summary>Szybkie wejście (HSC, HSC z przeładowaniem).</summary>
+    /// <summary>High speed input (HSC, HSC with reload).</summary>
     Input,
 
-    /// <summary>Szybkie wyjście (PWM, sterowanie krokowe).</summary>
+    /// <summary>High speed output (PWM, stepper control).</summary>
     Output,
 }

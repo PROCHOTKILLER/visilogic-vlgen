@@ -2,16 +2,18 @@ using System.IO.Compression;
 using VisiLogicGenerators.Core.Common;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Pakowanie projektu .vlp: kopia archiwum źródłowego z podmienioną bazą <c>Current_OPLC.udb</c>.</summary>
+/// <summary>Packing of a .vlp project: a copy of the source archive with the <c>Current_OPLC.udb</c> database replaced.</summary>
 public static class ProjectArchive
 {
-    // [ARCHITEKTURA I ADR]
-    // Pozostałe wpisy archiwum (np. dodatkowe pliki projektu) są przenoszone bez zmian i w oryginalnej kolejności,
-    // żeby VisiLogic otworzył wynik tak samo jak źródło; podmieniany jest wyłącznie wpis bazy.
-    /// <summary>Tworzy <paramref name="outputPath"/> z <paramref name="sourcePath"/>, zastępując bazę plikiem <paramref name="databasePath"/>.</summary>
+    // [ARCHITECTURE AND ADR]
+    // The other archive entries (e.g. additional project files) are carried over unchanged and in their original order,
+    // so that VisiLogic opens the result the same way as the source; only the database entry is replaced.
+    /// <summary>Creates <paramref name="outputPath"/> from <paramref name="sourcePath"/>, replacing the database with the file <paramref name="databasePath"/>.</summary>
     public static void Repack(string sourcePath, string databasePath, string outputPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
@@ -33,16 +35,16 @@ public static class ProjectArchive
             using (var input = new ZipArchive(source, ZipArchiveMode.Read))
             using (var output = new ZipArchive(target, ZipArchiveMode.Create))
             {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Projekt VisiLogic ma kilka wpisów; tysiące wpisów albo gigabajty po rozpakowaniu to archiwum spreparowane
-                // (bomba ZIP), które zapełniłoby dysk przy przepakowaniu.
+                // [ERROR HANDLING AND EDGE CASES]
+                // A VisiLogic project has a few entries; thousands of entries or gigabytes after decompression mean a crafted
+                // archive (ZIP bomb) that would fill the disk during repacking.
                 if (input.Entries.Count > MaxArchiveEntries)
                 {
-                    throw new InvalidDataException($"Archiwum źródłowe ma {input.Entries.Count} wpisów; dozwolone jest najwyżej {MaxArchiveEntries}.");
+                    throw new InvalidDataException(Msg.Format(ProjectText.Archive_TooManyEntries, input.Entries.Count, MaxArchiveEntries));
                 }
 
                 var databaseEntry = VisiLogicContainer.SelectEntryName(input.Entries.Select(e => e.FullName), VisiLogicFileKind.Project)
-                    ?? throw new InvalidDataException("Archiwum źródłowe nie zawiera bazy .udb (oczekiwano wpisu w katalogu głównym).");
+                    ?? throw new InvalidDataException(ProjectText.Archive_NoDatabase);
 
                 var budget = MaxArchiveCopiedBytes;
                 foreach (var entry in input.Entries)
@@ -77,17 +79,17 @@ public static class ProjectArchive
         }
     }
 
-    /// <summary>Najwięcej wpisów archiwum źródłowego przyjmowanych przy przepakowaniu.</summary>
+    /// <summary>The maximum number of source archive entries accepted when repacking.</summary>
     public const int MaxArchiveEntries = 1024;
 
-    /// <summary>Najwięcej bajtów po rozpakowaniu, łącznie dla wpisów przenoszonych ze źródła (bez podmienianej bazy).</summary>
+    /// <summary>The maximum number of bytes after decompression, in total for the entries carried over from the source (without the replaced database).</summary>
     public const long MaxArchiveCopiedBytes = 1024L * 1024 * 1024;
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Projekt zbudowany od zera nie ma archiwum źródłowego do skopiowania: powstaje ZIP z jednym wpisem bazy.
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Zapis przez plik .tmp i File.Move, żeby przerwany zapis nie zostawił uszkodzonego .vlp.
-    /// <summary>Tworzy archiwum <paramref name="outputPath"/> z jednym wpisem <paramref name="entryName"/> zawierającym bazę <paramref name="databasePath"/>.</summary>
+    // [INTENT AND RATIONALE]
+    // A project built from scratch has no source archive to copy: a ZIP with a single database entry is created.
+    // [WARNINGS AND CONSEQUENCES]
+    // Writing through a .tmp file and File.Move, so that an interrupted write does not leave a damaged .vlp.
+    /// <summary>Creates the archive <paramref name="outputPath"/> with a single entry <paramref name="entryName"/> containing the database <paramref name="databasePath"/>.</summary>
     public static void Create(string databasePath, string outputPath, string entryName = VisiLogicContainer.ProjectEntryName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
@@ -122,9 +124,9 @@ public static class ProjectArchive
         }
     }
 
-    // [OPTYMALIZACJA WYDAJNOŚCI (PERFORMANCE)]
-    // Kopiowanie strumieniowe z limitem liczonym w trakcie (nagłówek ZIP może kłamać o rozmiarze).
-    // Limit wpisu to mniejsza z wartości: limit pojedynczej bazy i pozostały budżet całego archiwum.
+    // [PERFORMANCE]
+    // Streaming copy with a limit counted on the fly (the ZIP header can lie about the size).
+    // The entry limit is the smaller of: the limit of a single database and the remaining budget of the whole archive.
     private static long CopyLimited(Stream source, Stream destination, string name, long budget)
     {
         var limit = Math.Min(HmiVldArchive.MaxDatabaseBytes, budget);
@@ -137,8 +139,8 @@ public static class ProjectArchive
             if (copied > limit)
             {
                 throw new InvalidDataException(limit < HmiVldArchive.MaxDatabaseBytes
-                    ? $"Wpisy archiwum źródłowego przekraczają łącznie dozwolone {MaxArchiveCopiedBytes} bajtów po rozpakowaniu (przerwano na '{name}')."
-                    : $"Wpis archiwum '{name}' przekracza dozwolone {HmiVldArchive.MaxDatabaseBytes} bajtów.");
+                    ? Msg.Format(ProjectText.Archive_TotalLimit, MaxArchiveCopiedBytes, name)
+                    : Msg.Format(ProjectText.Archive_EntryLimit, name, HmiVldArchive.MaxDatabaseBytes));
             }
 
             destination.Write(buffer, 0, read);

@@ -55,9 +55,9 @@ public sealed class HmiDisplayTests
         Assert.Equal(8 - lastStart, BinaryPrimitives.ReadInt32LittleEndian(bag.AsSpan(lastStart + 8)));
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Wartości natywnego binarytext z projektu VisiLogic (124 pola): CRC czcionki zamiast 0, Flat3D 0,
-    // ColorForeTouch 98, kolory kolumn i drawingtext_* = stan 0. FontNumber 0 / Flat3D 3 dawały niewidoczny napis.
+    // [INTENT AND RATIONALE]
+    // Native binarytext values from a VisiLogic project (124 fields): font CRC instead of 0, Flat3D 0,
+    // ColorForeTouch 98, column colors and drawingtext_* = state 0. FontNumber 0 / Flat3D 3 produced invisible text.
     [Fact]
     public void BinaryText_WritesNativeFontFlat3DTouchColorsAndState0()
     {
@@ -192,7 +192,7 @@ public sealed class HmiDisplayTests
 
         Assert.Contains("Fioletowy", ex.Message, StringComparison.Ordinal);
         Assert.Contains("hologram", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("poza ekranem", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("outside screen", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -210,12 +210,12 @@ public sealed class HmiDisplayTests
 
         var ex = Assert.Throws<DefinitionException>(() => HmiDisplayDefinition.Parse(json).Resolve());
 
-        Assert.Contains("wysokość 12 px", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("wymaga ok.", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("wymagane pole 'operand'", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("height 12 px", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("requires about", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("field 'operand' is required", ex.Message, StringComparison.Ordinal);
         Assert.Contains("Komiks", ex.Message, StringComparison.Ordinal);
         Assert.Contains("99,9", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("bitu MB 7", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("bit MB 7", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -226,8 +226,8 @@ public sealed class HmiDisplayTests
 
         var ex = Assert.Throws<DefinitionException>(() => HmiPlanner.Plan(displays));
 
-        Assert.Contains("maksymalnie", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("nieistniejącego ekranu 9", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("at most", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("nonexistent screen 9", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -291,8 +291,8 @@ public sealed class HmiDisplayTests
         Assert.True(report.Has("VLD022"));
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Szablony .bin leżą w projekcie Cli; szukamy ich w górę drzewa katalogów, tak jak plików przykładów.
+    // [INTENT AND RATIONALE]
+    // The .bin templates live in the Cli project; they are searched for up the directory tree, like the sample files.
     internal static string TemplatePath(string fileName)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -307,6 +307,6 @@ public sealed class HmiDisplayTests
             directory = directory.Parent;
         }
 
-        throw new FileNotFoundException($"Nie znaleziono szablonu {fileName} w drzewie katalogów.", fileName);
+        throw new FileNotFoundException($"Template {fileName} not found in the directory tree.", fileName);
     }
 }

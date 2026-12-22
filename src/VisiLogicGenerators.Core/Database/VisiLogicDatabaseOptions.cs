@@ -2,45 +2,46 @@ using System.Data;
 using System.Data.OleDb;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Database;
 
-/// <summary>Dostęp do baz Jet 4.0 wewnątrz plików VisiLogic (sekcja <c>VisiLogicDatabase</c>).</summary>
+/// <summary>Access to the Jet 4.0 databases inside VisiLogic files (<c>VisiLogicDatabase</c> section).</summary>
 public sealed class VisiLogicDatabaseOptions
 {
     public const string SectionName = "VisiLogicDatabase";
     public const string JetProvider = "Microsoft.Jet.OLEDB.4.0";
 
-    // [ARCHITEKTURA I ADR]
-    // Stałe hasło dostawcy: VisiLogic zabezpiecza nim bazy Jet w każdej instalacji, więc nie jest sekretem
-    // konkretnego projektu (decyzja użytkownika 2026-11-25). Konfiguracja może je nadpisać.
+    // [ARCHITECTURE AND ADR]
+    // Fixed vendor password: VisiLogic protects the Jet databases with it in every installation, so it is not a secret
+    // of a particular project (user decision 2026-11-25). Configuration can override it.
     public const string DefaultPassword = "UniOpenSesame";
 
-    /// <summary>Nadpisanie hasła (appsettings.Local.json / VisiLogicDatabase__Password); puste = <see cref="DefaultPassword"/>.</summary>
+    /// <summary>Password override (appsettings.Local.json / VisiLogicDatabase__Password); empty = <see cref="DefaultPassword"/>.</summary>
     public string? Password { get; set; }
 
     public bool IsPasswordOverridden => !string.IsNullOrEmpty(Password);
 
     public string EffectivePassword => IsPasswordOverridden ? Password! : DefaultPassword;
 
-    /// <summary>Nazwa providera OLE DB; puste = <see cref="JetProvider"/>, jedyna dozwolona wartość (proces tylko x86).</summary>
+    /// <summary>OLE DB provider name; empty = <see cref="JetProvider"/>, the only allowed value (x86 process only).</summary>
     public string? Provider { get; set; }
 
     public string ResolveProvider() => ResolveProvider(Provider, Environment.Is64BitProcess);
 
-    // [ARCHITEKTURA I ADR]
-    // Decyzja 2026-12-07: obsługa ACE (proces x64) usunięta. Zapis plików .vlp przez Microsoft.ACE.OLEDB.16.0
-    // daje plik, który przechodzi kontrole vlgen, ale VisiLogic Build All zgłasza "Compile 34 -2147217887"
-    // (duplikat w indeksie Jet). Ten sam zapis przez Jet 4.0 (proces x86) jest poprawny, więc vlgen działa
-    // wyłącznie jako proces x86, a jedynym dozwolonym providerem jest Microsoft.Jet.OLEDB.4.0.
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Jet 4.0 jest wbudowany w Windows tylko jako 32-bit; w procesie 64-bit metoda rzuca PlatformNotSupportedException.
+    // [ARCHITECTURE AND ADR]
+    // Decision 2026-12-07: ACE support (x64 process) removed. Writing .vlp files through Microsoft.ACE.OLEDB.16.0
+    // produces a file that passes the vlgen checks, but VisiLogic Build All reports "Compile 34 -2147217887"
+    // (duplicate in a Jet index). The same write through Jet 4.0 (x86 process) is correct, so vlgen runs
+    // only as an x86 process and the only allowed provider is Microsoft.Jet.OLEDB.4.0.
+    // [WARNINGS AND CONSEQUENCES]
+    // Jet 4.0 is built into Windows only as 32-bit; in a 64-bit process the method throws PlatformNotSupportedException.
     public static string ResolveProvider(string? configured, bool is64BitProcess)
     {
         if (is64BitProcess)
         {
-            throw new PlatformNotSupportedException(
-                "vlgen działa tylko jako proces x86 (Jet 4.0); użyj vlgen-x86-portable\\vlgen.exe.");
+            throw new PlatformNotSupportedException(CoreText.Database_X86Only);
         }
 
         if (string.IsNullOrWhiteSpace(configured))
@@ -51,15 +52,13 @@ public sealed class VisiLogicDatabaseOptions
         var provider = configured.Trim();
         if (!string.Equals(provider, JetProvider, StringComparison.OrdinalIgnoreCase))
         {
-            throw new NotSupportedException(
-                $"Provider '{provider}' nie jest obsługiwany: zapis przez ACE psuje projekty VisiLogic (Compile 34), " +
-                $"dozwolony jest tylko {JetProvider}.");
+            throw new NotSupportedException(Msg.Format(CoreText.Database_ProviderNotSupported, provider, JetProvider));
         }
 
         return JetProvider;
     }
 
-    /// <summary>Sprawdza, czy provider OLE DB jest zarejestrowany dla architektury bieżącego procesu.</summary>
+    /// <summary>Checks whether the OLE DB provider is registered for the architecture of the current process.</summary>
     public static bool IsProviderRegistered(string provider)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(provider);
@@ -75,15 +74,15 @@ public sealed class VisiLogicDatabaseOptions
         }
         catch (Exception ex) when (ex is OleDbException or InvalidOperationException or COMException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Uszkodzony rejestr providerów: traktujemy jak brak; właściwy błąd pokaże próba otwarcia bazy.
+            // [ERROR HANDLING AND EDGE CASES]
+            // A damaged provider registry is treated as missing; opening the database will show the real error.
             return false;
         }
     }
 
     /// <summary>
-    /// Buduje connection string dla podanego providera; <paramref name="password"/> równe null pomija hasło bazy.
-    /// Metoda nie zależy od architektury procesu, więc da się ją sprawdzić testami w hoście x64.
+    /// Builds the connection string for the given provider; a null <paramref name="password"/> omits the database password.
+    /// The method does not depend on the process architecture, so it can be tested in an x64 host.
     /// </summary>
     public static string BuildConnectionString(string provider, string databasePath, bool readOnly, string? password)
     {
@@ -105,12 +104,12 @@ public sealed class VisiLogicDatabaseOptions
         return builder.ConnectionString;
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Szablon ekranów HMI (.udb) nie ma hasła, a pliki .vlx je mają; parametr usePassword=false otwiera bazę bez hasła.
+    // [WARNINGS AND CONSEQUENCES]
+    // The HMI screen template (.udb) has no password while .vlx files do; usePassword=false opens the database without one.
     public OleDbConnection CreateConnection(string databasePath, bool readOnly, bool usePassword = true) =>
         new(BuildConnectionString(ResolveProvider(), databasePath, readOnly, usePassword ? EffectivePassword : null));
 
-    /// <summary>Tworzy i otwiera połączenie; brak providera zamienia na czytelny <see cref="PlatformNotSupportedException"/>.</summary>
+    /// <summary>Creates and opens a connection; a missing provider becomes a readable <see cref="PlatformNotSupportedException"/>.</summary>
     public OleDbConnection OpenConnection(string databasePath, bool readOnly, bool usePassword = true)
     {
         var connection = CreateConnection(databasePath, readOnly, usePassword);
@@ -121,14 +120,11 @@ public sealed class VisiLogicDatabaseOptions
         }
         catch (InvalidOperationException ex)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // OleDbConnection.Open() rzuca InvalidOperationException, gdy provider nie jest zarejestrowany
-            // dla architektury procesu.
+            // [ERROR HANDLING AND EDGE CASES]
+            // OleDbConnection.Open() throws InvalidOperationException when the provider is not registered
+            // for the process architecture.
             connection.Dispose();
-            throw new PlatformNotSupportedException(
-                $"Provider '{ResolveProvider()}' nie jest zarejestrowany dla tego procesu. " +
-                "Jet 4.0 jest wbudowany w Windows tylko jako 32-bit; uruchom wersję x86 programu (vlgen-x86-portable\\vlgen.exe).",
-                ex);
+            throw new PlatformNotSupportedException(Msg.Format(CoreText.Database_ProviderNotRegistered, ResolveProvider()), ex);
         }
         catch
         {

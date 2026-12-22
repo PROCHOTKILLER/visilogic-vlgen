@@ -3,9 +3,9 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Tests;
 
-// [INTENCJA I POWÓD DZIAŁANIA]
-// Testy bramki funkcji schematu (PRJ042): planer odrzuca ekrany, trendy i styki zboczowe, których nie obsługuje
-// rodzina Compact lub Legacy, a snapshot bez profilu schematu zachowuje się jak dotąd.
+// [INTENT AND RATIONALE]
+// Tests of the schema feature gate (PRJ042): the planner rejects screens, trends and edge contacts not supported
+// by the Compact or Legacy family, and a snapshot without a schema profile behaves as before.
 public sealed class ProjectPlannerSchemaTests
 {
     private const string EdgeContactManifest = """
@@ -76,7 +76,7 @@ public sealed class ProjectPlannerSchemaTests
         Assert.True(plan.HasErrors);
         var issue = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.SchemaFeatureUnsupported);
         Assert.Equal(ToolIssueSeverity.Error, issue.Severity);
-        Assert.Contains("Ekrany HMI", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("HMI screens", issue.Message, StringComparison.Ordinal);
         Assert.Equal("displays", issue.Location);
     }
 

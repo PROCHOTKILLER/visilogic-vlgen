@@ -1,0 +1,9 @@
+{
+  "operands": [
+    { "address": "MB 1", "description": "Open settings screen" },
+    { "address": "MB 22", "description": "Pump running" },
+    { "address": "MI 10", "description": "Tank level [%]", "powerUp": "0" },
+    { "address": "MI 11", "description": "Minimum level [%]", "powerUp": "10" }
+  ],
+  "displays": { "file": "ekran-v130.json" }
+}

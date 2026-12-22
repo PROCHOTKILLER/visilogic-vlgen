@@ -1,14 +1,16 @@
 using VisiLogicGenerators.Core.Database;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection.Xref;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Fasada poleceń <c>inspect</c> i <c>xref</c>: wydobycie bazy do katalogu roboczego, odczyt i agregacja (plik źródłowy nie jest zmieniany).</summary>
+/// <summary>Facade of the <c>inspect</c> and <c>xref</c> commands: extracts the database to a work directory, reads and aggregates it (the source file is not modified).</summary>
 public static class ProjectInspector
 {
-    /// <param name="subroutine">Opcjonalna nazwa funkcji ograniczająca sekcję <c>ladder</c>.</param>
-    /// <param name="displays">Opcjonalna lista ekranów (Id albo nazwa) ze szczegółami elementów w sekcji <c>displays</c>.</param>
+    /// <param name="subroutine">Optional function name limiting the <c>ladder</c> section.</param>
+    /// <param name="displays">Optional list of screens (Id or name) with element details in the <c>displays</c> section.</param>
     public static InspectionResult Inspect(
         VisiLogicDatabaseOptions database,
         string path,
@@ -36,7 +38,7 @@ public static class ProjectInspector
         }
     }
 
-    /// <summary>Wyszukuje użycia operandów (drabinka, HMI, trendy) w pliku projektu (tylko odczyt).</summary>
+    /// <summary>Finds operand uses (ladder, HMI, trends) in a project file (read-only).</summary>
     public static XrefResult CrossReference(VisiLogicDatabaseOptions database, string path, IReadOnlyList<XrefOperandSpec> queries)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -66,7 +68,7 @@ public static class ProjectInspector
     {
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException($"Brak pliku: {path}", path);
+            throw new FileNotFoundException(Msg.Format(CoreText.Common_FileMissing, path), path);
         }
     }
 }

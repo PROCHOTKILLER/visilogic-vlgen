@@ -2,12 +2,12 @@ namespace VisiLogicGenerators.Core.Projects;
 
 public static partial class ProjectPlanner
 {
-    /// <summary>Pierwszy tymczasowy numer sekwencji nowych szczebli z sekcji <c>ladder</c> (potem <c>ApplyOrder</c> w writerze).</summary>
+    /// <summary>First temporary sequence number of new rungs from the <c>ladder</c> section (later <c>ApplyOrder</c> in the writer).</summary>
     public const int LadderSequenceBase = 31000;
 
-    // [ARCHITEKTURA I ADR]
-    // Model w pamięci jednego edytowanego szczebla. Operacje element/rebind działają na nim po kolei (kolejna widzi wynik
-    // poprzedniej), a dopiero na końcu różnica względem stanu początkowego zamieniana jest na rekordy planu.
+    // [ARCHITECTURE AND ADR]
+    // In-memory model of one edited rung. The element/rebind operations act on it one after another (each sees the result
+    // of the previous one), and only at the end the difference from the initial state is turned into plan records.
     private sealed class LadderBinding
     {
         public int Type { get; set; }
@@ -37,7 +37,7 @@ public static partial class ProjectPlanner
 
         public int Dy { get; set; }
 
-        /// <summary>Kierunek przepływu (<c>LineFlowDirection</c>) zapisywany dla nowych linii 101; dla pozostałych 0 (linia 100 dostaje flow w writerze).</summary>
+        /// <summary>Flow direction (<c>LineFlowDirection</c>) written for new 101 lines; 0 for the others (a 100 line gets its flow in the writer).</summary>
         public int Flow { get; init; }
 
         public int OriginalType { get; init; }
@@ -63,15 +63,15 @@ public static partial class ProjectPlanner
     {
         public int StripId { get; } = stripId;
 
-        /// <summary><c>LdrStrips.Height</c> ze snapshotu.</summary>
+        /// <summary><c>LdrStrips.Height</c> from the snapshot.</summary>
         public int OriginalHeight { get; } = originalHeight;
 
-        /// <summary>Nowa wysokość szczebla po edycji geometrii (null = bez zmiany).</summary>
+        /// <summary>New rung height after a geometry edit (null = no change).</summary>
         public int? NewHeight { get; set; }
 
         public List<LadderElement> Elements { get; } = [];
 
-        /// <summary>Zmieniła się liczba lub typ styków zboczowych: indeksy <c>RiseFallTbl</c> trzeba przeliczyć.</summary>
+        /// <summary>The number or type of edge contacts changed: the <c>RiseFallTbl</c> indexes must be recalculated.</summary>
         public bool RiseDirty { get; set; }
     }
 
@@ -89,15 +89,15 @@ public static partial class ProjectPlanner
 
         public int CommentsChanged { get; set; }
 
-        /// <summary>Szczeble przeniesione do innego podprogramu (<c>move</c> z <c>toSubroutine</c>).</summary>
+        /// <summary>Rungs moved to another subroutine (<c>move</c> with <c>toSubroutine</c>).</summary>
         public int Transferred { get; set; }
     }
 
-    /// <summary>Operacja rozwiązana względem szczebli pliku źródłowego (odwołania sprawdzone, kotwica Return zamieniona na koniec).</summary>
-    /// <param name="Target">Przeniesienie między podprogramami: kontekst podprogramu docelowego, względem którego rozwiązano kotwicę (null = operacja lokalna).</param>
+    /// <summary>Operation resolved against the rungs of the source file (references checked, a Return anchor turned into the end).</summary>
+    /// <param name="Target">Transfer between subroutines: context of the target subroutine against which the anchor was resolved (null = local operation).</param>
     private sealed record LadderStep(ResolvedLadderOperation Op, string Place, SnapshotStrip? Strip, SnapshotStrip? Anchor, LadderPlacement Placement, LadderContext? Target = null);
 
-    /// <summary>Podprogram edytowany sekcją <c>ladder</c>: szczeble źródła w kolejności pliku (numer = indeks + 1) i kroki.</summary>
+    /// <summary>Subroutine edited by the <c>ladder</c> section: source rungs in file order (number = index + 1) and the steps.</summary>
     private sealed class LadderContext(ResolvedLadderEntry entry, SnapshotFunction function, List<SnapshotStrip> strips)
     {
         public ResolvedLadderEntry Entry { get; } = entry;
@@ -116,16 +116,16 @@ public static partial class ProjectPlanner
 
         public bool Valid { get; set; } = true;
 
-        /// <summary>Zmienny stan planowania tego podprogramu; wypełniany także przez kroki przeniesienia z innych podprogramów.</summary>
+        /// <summary>Mutable planning state of this subroutine; also filled by transfer steps from other subroutines.</summary>
         public LadderWork Work { get; } = new();
 
-        /// <summary>Kontekst utworzony wyłącznie jako cel przeniesień (podprogram bez własnej pozycji <c>ladder</c>).</summary>
+        /// <summary>Context created only as a transfer target (a subroutine without its own <c>ladder</c> entry).</summary>
         public bool IsImplicit { get; init; }
 
-        /// <summary>Liczba szczebli przeniesionych do tego podprogramu z innych podprogramów.</summary>
+        /// <summary>Number of rungs moved to this subroutine from other subroutines.</summary>
         public int InboundTransfers { get; set; }
 
-        /// <summary>Konteksty źródłowe, które przenoszą szczeble do tego podprogramu.</summary>
+        /// <summary>Source contexts that move rungs to this subroutine.</summary>
         public HashSet<LadderContext> Sources { get; } = [];
 
         public int NumberOf(SnapshotStrip strip) => Strips.IndexOf(strip) + 1;

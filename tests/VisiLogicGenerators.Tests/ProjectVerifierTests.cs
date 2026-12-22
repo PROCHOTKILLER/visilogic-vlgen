@@ -73,8 +73,8 @@ public sealed class ProjectVerifierTests
     [Fact]
     public void Verify_OrJunctionWithTightVerticalLine_HasNoPrj125()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Układ jak w K9 i w planie vlgen: dwa styki jeden pod drugim, linia 101 w kolumnie styku (6) między rzędami 4 i 11.
+        // [INTENT AND RATIONALE]
+        // Layout as in K9 and in the vlgen plan: two contacts one below the other, line 101 in the contact column (6) between rows 4 and 11.
         var report = ProjectVerifier.Verify(WithElements(
             new VerifyLdrElementRow(100, 10, ContactNo, 0, 4, 0, 0),
             new VerifyLdrElementRow(101, 10, ContactNo, 0, 11, 0, 0),
@@ -381,8 +381,8 @@ public sealed class ProjectVerifierTests
         HmiElementGuids: false,
         SchemaDescription: "legacy (DatabaseVersion 28)");
 
-    // Układ pustego projektu legacy (V530): _Start z 5 szczeblami bez Return Strip, Main z Return Strip na końcu, jeden ekran,
-    // bez DownloadDLUs i bez kolumn GUID (wartość -1 jak w czytniku).
+    // Layout of an empty legacy project (V530): _Start with 5 rungs and no Return Strip, Main with a Return Strip at the end, one screen,
+    // no DownloadDLUs and no GUID columns (value -1 as in the reader).
     private static ProjectVerifySnapshot Legacy() => new()
     {
         Functions = [new VerifyFunctionRow(1, -1, -1, VerifyFunctionRow.ModuleStartType), new VerifyFunctionRow(2, -1, -1, 2)],

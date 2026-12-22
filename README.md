@@ -4,19 +4,19 @@
 
 - operand sheets (`.csv`, CP1250, 8192 rows),
 - ladder subroutines (`.vlx`), including OR branches and parallel outputs,
-- Data Tables (`.xml`),
+- Data Tables (`.xml` definitions for import into VisiLogic, or tables with values written directly into a project, see [Data Tables](#data-tables)),
 - HMI displays (`.vld`),
 - full projects (`.vlp`): adding operands, subroutines, rungs, displays and trends, and editing existing ladder rungs in a copy of the project.
 
 Every generator has a matching `verify` command, and `inspect` reads an existing project without modifying it. The source project is never overwritten: results always go to a new file.
 
-> CLI messages and code comments are in Polish. The JSON result envelope (`--json`) uses stable ASCII codes.
+> CLI texts are available in English, German and Polish (see [Language](#language)). The JSON result envelope (`--json`) uses stable ASCII codes.
 
 ## Branches
 
 | Branch | Content |
 | :--- | :--- |
-| `main` | Accepted release (currently `2.0.0-beta.14`) |
+| `main` | Accepted release (currently `2.0.0-beta.15`) |
 | `test` | Working version; changes land here first |
 | `legacy` | Previous PowerShell generators (`v1.0.0`), no longer developed |
 
@@ -62,6 +62,12 @@ vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --jso
 - `diff --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware] --json` is read-only and compares two projects (neither file is modified; `--dry-run` is a usage error). Operands are matched by type and address (added, removed, changed description, power-up value, reference counts, hardware I/O). Subroutines are matched by name and rungs by `stripId`: a rung is `changed` when its fingerprint differs (with the canonical `E|type|x|y|dx|dy|flow|pin=operand;...` lines present only on one side), `commentChanged` when only the comment differs, and `moved` when its number differs. Screens are matched by Id (renames) and elements by element Id with a list of changed fields; hardware elements by type/rail/position and Memory Linked IO by element, kind and index. The summary carries per-section counters and `differences` (total); finding differences is not an error (exit code 0).
 - `verify project` also checks HMI element layout: `PRJ133` (warning) a text, variable or button whose Dx/Dy is smaller than the text in the element font needs (3D elements need `+8`/`+7` px, flat static text `+2` px), `PRJ134` (warning) a font missing from `tblFonts`, `PRJ135` (warning) overlapping elements of one screen (pairs with different visibility operands are alternatives and are skipped), `PRJ136` (error) mirror columns `TouchOprndAddr`/`VisibleOpAddr` that differ from `HMI_Operands`, `PRJ137` (error) one touch bit used by two elements of the same screen (VisiLogic rejects it on Build All). Schemas without the needed columns skip these checks and report `PRJ126`.
 
+### Data Tables
+
+- `project` writes the tables of the `dataTables` manifest section, with their cell values, into the `.vlp` file (`PRJ040`, info). Existing tables are kept and new tables are added after them. A name already used in the project or in the manifest is rejected (`PRJ044`). A project whose Data Tables cannot be read or extended, or a column of type UInt16 (the project format has none, use Integer or UInt32), is rejected with `PRJ045`. `PRJ046` (warning) reports a setting that was adjusted or needs a check in VisiLogic: the read-only flag follows `partOfProject`, and only the setpoint of a Timer value is stored.
+- `datatable` writes a `<PLC_DB>` XML file for the VisiLogic Data Tables import. It holds definitions only, without cell values (warning `DATATABLE_XML_NO_DATA`), and accepts no Float, Timer, UInt16 or array columns (VisiLogic imports an array column but cannot open the tables afterwards, `DT016` in `verify datatable`). VisiLogic imports non-ASCII names as `?` (warning `DATATABLE_XML_NON_ASCII`). XML files in the old `<DataTables>` format must be generated again.
+- `inspect` lists the tables of a project with their columns and row counts, and `verify project` checks the stored block, its CRC and the size of the cell data (`PRJ138`).
+
 ### Projects from scratch (`project --new`)
 
 `vlgen` can create a project for any PLC model without a hand-made template project. A **model pack** (`<Id>.vlmodel.json.gz`, the Jet schema and starter data of an empty project) is imported once from an empty project created in VisiLogic with `model import`, then `project --new <model>` rebuilds the project database from it. `<model>` is the pack `Id`, or its CPU or I/O name (case-insensitive); an ambiguous name lists the candidate `Id` values.
@@ -72,9 +78,9 @@ vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --jso
 - `verify project` reads the database schema first. On the legacy schema (DatabaseVersion 28, no `DownloadDLUs` registry and no GUID columns) it runs the ladder, operand, call, geometry and signature checks, skips `PRJ114` and `PRJ116`-`PRJ119`, and reports info `PRJ126`.
 - `--io <I/O configuration model>` works only with `--new` and is merged into `hardware.ioConfiguration` of the manifest (a different value in both places is a usage error); the same section drives modules and Memory Linked IO (example: `examples/project-new-hardware.json`). A project without a GeneralType 2 row (for example V-570 with `--new V-570 --io V200-18-E3B`) gets the I/O configuration inserted the same way as a replacement; `PRJ069` is reported only when the project has no unit row. Trends in the manifest take the history-erase bit in `eraseHistory` (`Trends.EraseHistoryOpAddress`, for example `MB 120`); the old key `run` is a deprecated alias (warning `PRJ041`), and the optional `descriptionOperand` (`MI n`) sets the trend description operand.
 - `--dry-run` with `--new` validates the pack and the schema gate. Without a manifest and `--io` it does not build the database; with them it builds the database in memory, plans the changes and writes nothing.
-- **Schema families.** The manifest scope depends on the database schema: Current (DatabaseVersion 154/156) supports everything; Compact (313, V130) and Legacy (28, V120/V230/V260/V280/V290-B20/V530) support operands, subroutines, `append` with CALL and the `ladder` section. HMI screens and trends are not supported there yet and fail with `PRJ042`; on Legacy, edge contacts (rising/falling) also fail with `PRJ042` and a `hardware` section with `PRJ036`. Example: `examples/project-legacy-ladder.json`.
+- **Schema families.** The manifest scope depends on the database schema: Current (DatabaseVersion 154/156) supports everything; Compact (313, V130) and Legacy (28, V120/V230/V260/V280/V290-B20/V530) support operands, subroutines, `append` with CALL, the `ladder` section and new monochrome HMI screens. Editing existing screens (`displays.operations`) and trends are not supported there and fail with `PRJ042`; on Legacy, edge contacts (rising/falling) also fail with `PRJ042` and a `hardware` section with `PRJ036`. Example: `examples/project-legacy-ladder.json`.
 - The result is always verified (`verify project`). Open it in VisiLogic and run **Build All** before downloading to a PLC.
-- HMI screen resolution depends on the model: the display file has a `screen` field (default `320x240`): 320x240 V350/V560/V570/SM35/V-Color, 480x272 V430/SM43, 800x480 V700/SM70, 800x600 V1040/V1210. `project` compares it with the panel of the controller model (`PRJ038` error when the screens are larger than the panel, `PRJ039` warning when smaller or the model is unknown), `verify display --screen WxH` checks element bounds against that resolution, and `model list` shows the screen of each model.
+- HMI screen resolution depends on the model: the display file has a `screen` field (default `320x240`): 320x240 V350/V560/V570/SM35/V-Color, 480x272 V430/SM43, 800x480 V700/SM70, 800x600 V1040/V1210. `project` compares it with the panel of the controller model (`PRJ038` error when the screens are larger than the panel, `PRJ039` warning when smaller or the model is unknown), `verify display --screen WxH` checks element bounds against that resolution, and `model list` shows the screen of each model. Monochrome panels (`project` command only) use 128x64 (V120/V130/V230), 240x64 (V260) or 320x240 (V280/V290/V530); they support `label`, `line`, `rectangle`, `numeric`, `binarytext` and, with touch, `button`, without colors. Examples: `examples/manifest-ekran-v130.json` and `examples/manifest-ekran-v280.json`.
 
 ### Editing existing HMI screens (`displays.operations`)
 
@@ -126,9 +132,15 @@ When the project has the `HW_Elements` and `HW_Elements_Operands` tables, `verif
 
 Global options: `--json` (result envelope for scripts and AI agents), `--dry-run` (plan only, nothing is written). Exit codes: `0` success, `1` usage error, `3` invalid input or verification errors.
 
-Input examples and schemas: [`examples/`](examples/) (`PRZYKLADY.md`).
+Input examples and schemas: [`examples/`](examples/) ([`EXAMPLES.md`](examples/EXAMPLES.md)).
 
 Always open the generated project in VisiLogic and run **Build All** before downloading it to a PLC.
+
+## Language
+
+English is the base language; the console texts (help, errors, messages) are available in English, German and Polish (`en`, `de`, `pl`). The language is chosen in this order: the global option `--lang <en|de|pl>`, then the environment variable `VLGEN_LANG`, then the system UI language, then English. An unsupported `--lang` value is a usage error (exit code `1`); an unsupported `VLGEN_LANG` value is ignored.
+
+The JSON envelope carries the active language in the `language` field, and `capabilities` lists the supported ones in `languages`. Command names, option names, finding codes, exit codes and JSON property names are never translated, so scripts and AI agents should rely on codes and JSON fields, not on message text.
 
 ## Build
 
@@ -155,10 +167,10 @@ examples/                      neutral input examples
 
 MIT
 
-Szczegóły: [LICENSE](LICENSE).
+See [LICENSE](LICENSE).
 
-## Współtworzenie i bezpieczeństwo
+## Contributing and security
 
-- [Współtworzenie](CONTRIBUTING.md)
-- [Zgłaszanie podatności](SECURITY.md)
-- [Kodeks postępowania](CODE_OF_CONDUCT.md)
+- [Contributing](CONTRIBUTING.md)
+- [Reporting vulnerabilities](SECURITY.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)

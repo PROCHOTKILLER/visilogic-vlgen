@@ -1,11 +1,11 @@
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Dodatkowe, droższe odczyty bazy poza podstawowym zestawem sekcji <c>inspect</c>.</summary>
+/// <summary>Additional, more expensive database reads beyond the basic set of <c>inspect</c> sections.</summary>
 public sealed record InspectionReadOptions
 {
-    /// <summary>Szczegóły elementów HMI (pozycja, kolory, tekst, blob Binary); potrzebne dla <c>--display</c>.</summary>
+    /// <summary>HMI element details (position, colors, text, Binary blob); needed for <c>--display</c>.</summary>
     public bool DisplayDetails { get; init; }
 
-    /// <summary>Operandy z kolumn HMI, trendów i krzywych oraz typ elementów HMI; potrzebne dla <c>xref</c>.</summary>
+    /// <summary>Operands from the HMI, trend and curve columns and the HMI element type; needed for <c>xref</c>.</summary>
     public bool OperandRefs { get; init; }
 }

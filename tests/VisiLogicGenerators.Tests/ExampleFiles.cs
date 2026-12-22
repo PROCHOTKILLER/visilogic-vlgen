@@ -1,11 +1,11 @@
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Lokalizuje pliki przykładowe <c>examples/*.json</c> względem katalogu uruchomienia testów.</summary>
+/// <summary>Locates the sample files <c>examples/*.json</c> relative to the test run directory.</summary>
 internal static class ExampleFiles
 {
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Pliki przykładowe nie są kopiowane do katalogu wyjściowego; szukamy ich w górę drzewa katalogów,
-    // dzięki czemu testy działają zarówno z Visual Studio, jak i z wiersza poleceń.
+    // [INTENT AND RATIONALE]
+    // Sample files are not copied to the output directory; they are searched for up the directory tree,
+    // so the tests work both from Visual Studio and from the command line.
     public static string Path(string fileName)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -20,6 +20,6 @@ internal static class ExampleFiles
             directory = directory.Parent;
         }
 
-        throw new FileNotFoundException($"Nie znaleziono pliku przykładowego examples/{fileName} powyżej {AppContext.BaseDirectory}.");
+        throw new FileNotFoundException($"Sample file examples/{fileName} not found above {AppContext.BaseDirectory}.");
     }
 }

@@ -3,7 +3,7 @@ using VisiLogicGenerators.Core.Inspection.Xref;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Zestawienie użyć operandów (xref) z migawki bazy, bez Jet.</summary>
+/// <summary>Operand usage listing (xref) from a database snapshot, without Jet.</summary>
 public sealed class XrefBuilderTests
 {
     private static readonly int[] ExpectedRangeAddresses = [20, 21];

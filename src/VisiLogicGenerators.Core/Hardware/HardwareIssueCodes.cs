@@ -1,23 +1,23 @@
 namespace VisiLogicGenerators.Core.Hardware;
 
-/// <summary>Kody problemów katalogu sprzętu i polecenia <c>vlgen hardware</c> (prefiks HWC).</summary>
+/// <summary>Problem codes of the hardware catalog and of the <c>vlgen hardware</c> command (prefix HWC).</summary>
 public static class HardwareIssueCodes
 {
-    /// <summary>Błąd: katalog z plikami <c>*.ini</c> nie istnieje.</summary>
+    /// <summary>Error: the directory with <c>*.ini</c> files does not exist.</summary>
     public const string CatalogMissing = "HWC001";
 
-    /// <summary>Ostrzeżenie: plik ini nieczytelny albo z błędem parsowania (nieparsowalna liczba, uszkodzony nagłówek sekcji).</summary>
+    /// <summary>Warning: an ini file is unreadable or has a parse error (unparsable number, damaged section header).</summary>
     public const string FileUnreadable = "HWC002";
 
-    /// <summary>Ostrzeżenie: ten sam <c>ElementModel</c> w więcej niż jednym pliku (zostaje pierwszy w kolejności nazw).</summary>
+    /// <summary>Warning: the same <c>ElementModel</c> in more than one file (the first one in name order stays).</summary>
     public const string DuplicateModel = "HWC003";
 
-    /// <summary>Ostrzeżenie: <c>MemoryLinkedIOsCount</c> różni się od liczby sekcji Memory Linked IO w pliku.</summary>
+    /// <summary>Warning: <c>MemoryLinkedIOsCount</c> differs from the number of Memory Linked IO sections in the file.</summary>
     public const string MemoryLinkedCountMismatch = "HWC004";
 
-    /// <summary>Błąd: model nie został znaleziony w katalogu.</summary>
+    /// <summary>Error: the model was not found in the catalog.</summary>
     public const string ModelNotFound = "HWC010";
 
-    /// <summary>Błąd: nieprawidłowa wartość opcji <c>--type</c>.</summary>
+    /// <summary>Error: invalid value of the <c>--type</c> option.</summary>
     public const string InvalidType = "HWC011";
 }
