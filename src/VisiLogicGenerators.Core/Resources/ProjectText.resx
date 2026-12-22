@@ -205,7 +205,7 @@
     <value>The startup screen of the template '{0}' is not empty ({1} elements); use an empty project or remove 'startup'.</value>
   </data>
   <data name="Planner_TouchAlsoWritten" xml:space="preserve">
-    <value>MB bit {0} set by HMI touch is also written in the LAD; this is intended only when the LAD resets it after handling.</value>
+    <value>Bit MB {0} set by HMI touch is also written in the LAD; this is intended only when the LAD resets it after handling.</value>
   </data>
   <data name="Planner_TrendFieldMissing" xml:space="preserve">
     <value>An element of type trend has no 'trend' field with the name of a trend from the trends section.</value>

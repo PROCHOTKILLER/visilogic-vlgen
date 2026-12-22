@@ -1036,7 +1036,7 @@
     <value>jump MB address {0} is outside the range 0..{1}</value>
   </data>
   <data name="HmiDisplays_JumpWithoutButton" xml:space="preserve">
-    <value>the jump from MB bit {0} has no button with this operand on this screen</value>
+    <value>the jump from bit MB {0} has no button with this operand on this screen</value>
   </data>
   <data name="HmiDisplays_JumpUnknownScreen" xml:space="preserve">
     <value>jump to nonexistent screen {0} (available 1..{1})</value>
