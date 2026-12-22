@@ -136,7 +136,7 @@
     <value>{0} (DatabaseVersion {1})</value>
   </data>
   <data name="Schema_HmiUnsupported" xml:space="preserve">
-    <value>HMI-Bilder werden in der Familie {0} noch nicht unterstützt.</value>
+    <value>HMI-Bilder dieser Art werden in der Familie {0} nicht unterstützt: Es können nur neue monochrome Bilder auf V120, V130, V230, V260, V280, V290 (monochrom) und V530 geschrieben werden (mit Schriftarten im Projekt); die Bearbeitung vorhandener Bilder wird nicht unterstützt.</value>
   </data>
   <data name="Schema_TrendsOtherLayout" xml:space="preserve">
     <value>Trends werden in der Familie {0} nicht unterstützt (Datenbankschema: anderer Aufbau der Trends).</value>

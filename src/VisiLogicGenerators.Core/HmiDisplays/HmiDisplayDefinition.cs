@@ -7,7 +7,7 @@ using VisiLogicGenerators.Core.Resources;
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
 /// <summary>Screen element in the JSON file; the meaning of the fields depends on <c>type</c>.</summary>
-[Description("HMI screen element; the meaning of the fields depends on 'type'. A color is a name (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) or a palette index -1..255.")]
+[Description("HMI screen element; the meaning of the fields depends on 'type'. Monochrome panels (V120-V530, project command) support only label, line, rectangle, numeric, binarytext and button (touch panels) and reject colors. A color is a name (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) or a palette index -1..255.")]
 public sealed class HmiElementDefinition
 {
     /// <summary>rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.</summary>
@@ -48,10 +48,10 @@ public sealed class HmiElementDefinition
     [Description("Operand address 0..8191. Required for button (MB bit), numeric, bargraph, tank, gauge, trend and binarytext.")]
     public int? Operand { get; set; }
 
-    [Description("Operand type: MB (default), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; case insensitive.")]
+    [Description("Operand type: MB (default), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; case insensitive. On monochrome panels: numeric MI (default), SI, ML, SL, MDW; binarytext MB (default), SB, I, O, T; button MB only.")]
     public string? OperandType { get; set; }
 
-    [Description("numeric: whether the operator can enter the value on the on-screen keypad; default false.")]
+    [Description("numeric: whether the operator can enter the value on the on-screen keypad (on monochrome panels without touch: with the panel keys); default false.")]
     public bool Keypad { get; set; }
 
     [Description("label: the Flat3D parameter of the label (integer passed to the element); default 0.")]
@@ -59,7 +59,7 @@ public sealed class HmiElementDefinition
 
     /// <summary>Font name (Small, Medium, MediumBold, Large, XLarge, ArialSmall, ArialLarge) or its number from tblFonts.</summary>
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Font (label, button, numeric, binarytext): Small (default; cell 13 px, 6 px per character), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) or a number from the template tblFonts.")]
+    [Description("Font (label, button, numeric, binarytext): Small (default; cell 13 px, 6 px per character), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) or a number from the template tblFonts. On monochrome panels only a number existing in the project font table is accepted.")]
     public string? Font { get; set; }
 
     /// <summary>Numeric variable format in VisiLogic notation, e.g. <c>9999</c> or <c>999.9</c>.</summary>
@@ -98,12 +98,16 @@ public sealed class HmiElementDefinition
 }
 
 /// <summary>Jump between screens triggered by an MB bit.</summary>
-[Description("Jump to another screen; requires a button with the same MB bit on the same screen.")]
+[Description("Jump to another screen. On color panels it requires a button with the same MB bit on the same screen; on monochrome panels (V120-V530) no button is needed and the bit may be MB or SB.")]
 public sealed class HmiJumpDefinition
 {
     /// <summary>Address of the MB bit whose setting triggers the jump.</summary>
-    [Description("Address of the MB bit 0..8191 whose setting triggers the jump (required).")]
+    [Description("Address of the bit whose setting triggers the jump (required): MB 0..8191, or SB 0..511 on monochrome panels.")]
     public int? Touch { get; set; }
+
+    /// <summary>MB (default) or, on monochrome panels, SB.</summary>
+    [Description("Operand type of the touch bit: MB (default) or SB (monochrome panels only); case insensitive.")]
+    public string? OperandType { get; set; }
 
     /// <summary>Target screen number (1 = first screen in the file).</summary>
     [Description("Target screen number, 1 = first screen in the file (required).")]
@@ -123,7 +127,7 @@ public sealed class HmiScreenDefinition
     [Description("Screen elements (optional).")]
     public List<HmiElementDefinition>? Elements { get; set; }
 
-    [Description("Jumps to other screens; max. 4 per screen (V350).")]
+    [Description("Jumps to other screens; max. 4 per screen (V350), max. 10 on monochrome panels.")]
     public List<HmiJumpDefinition>? Jumps { get; set; }
 }
 
@@ -131,7 +135,7 @@ public sealed class HmiScreenDefinition
 [Description("Input file of the HMI screen generator (.vld); resolution in the 'screen' field (default 320x240).")]
 public sealed class HmiDisplayDefinition
 {
-    [Description("Panel resolution 'WIDTHxHEIGHT' (optional, default 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Elements must fit on this screen; in the project command the resolution must match the controller model.")]
+    [Description("Panel resolution 'WIDTHxHEIGHT' (optional, default 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Elements must fit on this screen; in the project command the resolution must match the controller model. For projects of monochrome panels (project command only) the resolution is 128x64 (V120, V130, V230), 240x64 (V260) or 320x240 (V280, V290, V530) and defaults to the panel.")]
     public string? Screen { get; set; }
 
     /// <summary>Whether the file specifies a resolution (non-empty <c>screen</c> field).</summary>
@@ -206,6 +210,13 @@ public sealed class HmiDisplayDefinition
             if (jump?.Touch is null || jump.Target is null)
             {
                 errors.Add(Msg.Format(CoreText.HmiDisplays_JumpPlace, place, j + 1), CoreText.HmiDisplays_JumpFieldsRequired);
+                continue;
+            }
+
+            var jumpType = jump.OperandType?.Trim();
+            if (!string.IsNullOrEmpty(jumpType) && !string.Equals(jumpType, "MB", StringComparison.OrdinalIgnoreCase))
+            {
+                errors.Add(Msg.Format(CoreText.HmiDisplays_JumpPlace, place, j + 1), Msg.Format(CoreText.HmiDisplays_JumpOperandTypeColor, jumpType));
                 continue;
             }
 
@@ -352,7 +363,7 @@ public sealed class HmiDisplayDefinition
     // [ERROR HANDLING AND EDGE CASES]
     // The format consists of digits '9' with an optional single decimal dot; the digit count limits the displayed value
     // (format "99" shows at most two digits, so a temperature of 120 would be truncated).
-    private static string? NumericFormat(string? format, string place, DefinitionErrors errors)
+    internal static string? NumericFormat(string? format, string place, DefinitionErrors errors)
     {
         if (format is null)
         {
@@ -370,7 +381,8 @@ public sealed class HmiDisplayDefinition
         return trimmed;
     }
 
-    private static (int Type, int Address)? Operand(HmiElementDefinition d, string place, DefinitionErrors errors, bool required)
+    internal static (int Type, int Address)? Operand(
+        HmiElementDefinition d, string place, DefinitionErrors errors, bool required, string defaultType = "MB")
     {
         if (d.Operand is null)
         {
@@ -383,7 +395,7 @@ public sealed class HmiDisplayDefinition
             return (HmiCodes.OperandMb, -1);
         }
 
-        var typeName = d.OperandType ?? "MB";
+        var typeName = d.OperandType ?? defaultType;
         if (!HmiCodes.TryGetOperandType(typeName, out var code))
         {
             errors.Add(place, Msg.Format(CoreText.HmiDisplays_UnknownOperandType, typeName, string.Join(", ", HmiCodes.OperandTypeNames)));

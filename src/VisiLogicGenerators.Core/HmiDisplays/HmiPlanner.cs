@@ -1,3 +1,4 @@
+using System.Globalization;
 using VisiLogicGenerators.Core.Common;
 using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Resources;
@@ -66,14 +67,18 @@ public static class HmiPlanner
             for (var j = 0; j < displays[d].Jumps.Count; j++)
             {
                 var jump = displays[d].Jumps[j];
-                jumps.Add(new PlannedJump(id, j + 1, HmiCodes.OperandMb, jump.TouchAddress, HmiCodes.JumpDisplayType, jump.TargetDisplayId));
+                jumps.Add(new PlannedJump(id, j + 1, jump.OperandType, jump.TouchAddress, HmiCodes.JumpDisplayType, jump.TargetDisplayId));
             }
         }
 
         return new HmiPlan(plannedDisplays, elements, operands, jumps);
     }
 
-    public static void Validate(IReadOnlyList<HmiDisplaySpec> displays, DefinitionErrors errors, HmiScreen? screen = null)
+    // [ARCHITECTURE AND ADR]
+    // With a monochrome panel the rules differ: more jumps, no button required for a jump, operand ranges by type and
+    // text metrics taken from the project fonts. Without a panel the color panel rules apply unchanged.
+    public static void Validate(
+        IReadOnlyList<HmiDisplaySpec> displays, DefinitionErrors errors, HmiScreen? screen = null, HmiPanel? panel = null)
     {
         ArgumentNullException.ThrowIfNull(displays);
         ArgumentNullException.ThrowIfNull(errors);
@@ -104,9 +109,11 @@ public static class HmiPlanner
                 errors.Add(place, Msg.Format(CoreText.HmiDisplays_DuplicateName, display.Name));
             }
 
-            if (display.Jumps.Count > HmiCodes.MaxJumpsPerDisplay)
+            var jumpLimit = panel is null ? HmiCodes.MaxJumpsPerDisplay : HmiCodes.MaxMonoJumpsPerDisplay;
+            if (display.Jumps.Count > jumpLimit)
             {
-                errors.Add(place, Msg.Format(CoreText.HmiDisplays_TooManyJumps, display.Jumps.Count, HmiCodes.MaxJumpsPerDisplay));
+                var tooMany = panel is null ? CoreText.HmiDisplays_TooManyJumps : CoreText.HmiDisplays_MonoTooManyJumps;
+                errors.Add(place, Msg.Format(tooMany, display.Jumps.Count, jumpLimit));
             }
 
             // [INTENT AND RATIONALE]
@@ -114,11 +121,12 @@ public static class HmiPlanner
             var buttonBits = display.Elements.Where(e => e.Type == HmiCodes.Button && e.TouchOprndAddr >= 0).Select(e => e.TouchOprndAddr).ToHashSet();
             foreach (var jump in display.Jumps)
             {
-                if (jump.TouchAddress is < 0 or > HmiCodes.MaxOperandAddress)
+                var maxAddress = jump.OperandType == HmiCodes.OperandSb ? HmiCodes.MaxSystemBitAddress : HmiCodes.MaxOperandAddress;
+                if (jump.TouchAddress < 0 || jump.TouchAddress > maxAddress)
                 {
-                    errors.Add(place, Msg.Format(CoreText.HmiDisplays_JumpAddressOutOfRange, jump.TouchAddress, HmiCodes.MaxOperandAddress));
+                    errors.Add(place, Msg.Format(CoreText.HmiDisplays_JumpAddressOutOfRange, jump.TouchAddress, maxAddress));
                 }
-                else if (!buttonBits.Contains(jump.TouchAddress))
+                else if (panel is null && !buttonBits.Contains(jump.TouchAddress))
                 {
                     errors.Add(place, Msg.Format(CoreText.HmiDisplays_JumpWithoutButton, jump.TouchAddress));
                 }
@@ -131,12 +139,12 @@ public static class HmiPlanner
 
             for (var e = 0; e < display.Elements.Count; e++)
             {
-                ValidateElement(display.Elements[e], Msg.Format(CoreText.HmiDisplays_ElementPlace, place, e + 1), errors, effectiveScreen);
+                ValidateElement(display.Elements[e], Msg.Format(CoreText.HmiDisplays_ElementPlace, place, e + 1), errors, effectiveScreen, panel);
             }
         }
     }
 
-    private static void ValidateElement(HmiElementSpec element, string place, DefinitionErrors errors, HmiScreen screen)
+    private static void ValidateElement(HmiElementSpec element, string place, DefinitionErrors errors, HmiScreen screen, HmiPanel? panel)
     {
         var minSize = element.Type == HmiCodes.Line ? 0 : 1;
         if (element.Dx < minSize || element.Dy < minSize)
@@ -156,10 +164,17 @@ public static class HmiPlanner
 
         foreach (var operand in element.Operands)
         {
-            if (operand.Address is < 0 or > HmiCodes.MaxOperandAddress)
+            var maxAddress = panel is not null && IsSystemType(operand.Type) ? HmiCodes.MaxSystemBitAddress : HmiCodes.MaxOperandAddress;
+            if (operand.Address < 0 || operand.Address > maxAddress)
             {
-                errors.Add(place, Msg.Format(CoreText.HmiDisplays_OperandAddressOutOfRange, operand.Address, HmiCodes.MaxOperandAddress));
+                errors.Add(place, Msg.Format(CoreText.HmiDisplays_OperandAddressOutOfRange, operand.Address, maxAddress));
             }
+        }
+
+        if (panel is not null)
+        {
+            ValidateMonoTextFit(element, place, errors, panel);
+            return;
         }
 
         if (element.Type == HmiCodes.Button && element.TouchOprndAddr < 0)
@@ -173,6 +188,35 @@ public static class HmiPlanner
         }
 
         ValidateTextFit(element, place, errors);
+    }
+
+    private static bool IsSystemType(int operandType) =>
+        operandType == HmiCodes.OperandSb || (HmiCodes.TryGetOperandType("SI", out var si) && operandType == si);
+
+    // [ERROR HANDLING AND EDGE CASES]
+    // Monochrome panels draw text without a margin; the font number was already checked against the project fonts.
+    private static void ValidateMonoTextFit(HmiElementSpec element, string place, DefinitionErrors errors, HmiPanel panel)
+    {
+        var texts = element.FitTexts.Where(t => t.Length > 0).ToArray();
+        if (texts.Length == 0 || !panel.Fonts.TryGetValue(element.FitFont, out var font))
+        {
+            return;
+        }
+
+        var name = element.FitFont.ToString(CultureInfo.InvariantCulture);
+        if (element.Dy < font.Height)
+        {
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_HeightTooSmall, element.Dy, name, font.Height));
+        }
+
+        foreach (var text in texts)
+        {
+            var needed = font.Measure(text);
+            if (needed > element.Dx)
+            {
+                errors.Add(place, Msg.Format(CoreText.HmiDisplays_TextTooWide, text, needed, name, element.Dx));
+            }
+        }
     }
 
     // [ERROR HANDLING AND EDGE CASES]

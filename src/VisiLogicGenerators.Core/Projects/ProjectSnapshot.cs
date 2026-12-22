@@ -96,6 +96,12 @@ public sealed class ProjectSnapshot
     /// </summary>
     public ProjectSchemaProfile? Schema { get; init; }
 
+    /// <summary>
+    /// Raw font data by font number, read only for Compact (<c>tblFonts.FontHeader</c>) and legacy
+    /// (<c>Fonts.FontBitmaps</c>) projects; empty otherwise.
+    /// </summary>
+    public IReadOnlyDictionary<int, byte[]> HmiFonts { get; init; } = new Dictionary<int, byte[]>();
+
     public int MaxStripId { get; init; }
 
     public int MaxElementId { get; init; }

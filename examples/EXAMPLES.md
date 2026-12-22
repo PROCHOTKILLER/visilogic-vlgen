@@ -257,8 +257,14 @@ vlgen project --manifest examples\demo-zbiornik\manifest-480x272.json --new SM43
 The manifest scope depends on the database schema of the project (`DatabaseVersion`):
 
 - **Current** (154/156, e.g. V350, V430, V570): full manifest scope.
-- **C, Compact** (313, V130): operands, subroutines, `append` with CALL calls and the `ladder` section; HMI screens and trends are not supported yet (`PRJ042`).
-- **D, Legacy** (28, V120, V230, V260, V280, V290-B20, V530): operands, subroutines, `append` with CALL and the `ladder` section; screens and trends give `PRJ042`, edge contacts (rising/falling) also `PRJ042` (no `RiseFallTbl` table), and the `hardware` section ends with `PRJ036` (no hardware tables). Example: `examples\project-legacy-ladder.json`.
+- **C, Compact** (313, V130): operands, subroutines, `append` with CALL calls, the `ladder` section and new monochrome HMI screens; editing existing screens (`displays.operations`) and trends are not supported (`PRJ042`).
+- **D, Legacy** (28, V120, V230, V260, V280, V290-B20, V530): operands, subroutines, `append` with CALL, the `ladder` section and new monochrome HMI screens; screen edits and trends give `PRJ042`, edge contacts (rising/falling) also `PRJ042` (no `RiseFallTbl` table), and the `hardware` section ends with `PRJ036` (no hardware tables). Example: `examples\project-legacy-ladder.json`.
+- **Monochrome screens (C and D):** 128x64 (V120, V130, V230), 240x64 (V260), 320x240 (V280, V290, V530; touch). Elements: `label`, `line`, `rectangle`, `numeric`, `binarytext` and, on touch panels, `button`; no colors. `font` is a number from the project font table. Jumps (max. 10 per screen) need no button and may use an MB bit or an SB bit (`"operandType": "SB"`). Examples: `manifest-ekran-v130.json` with `ekran-v130.json`, `manifest-ekran-v280.json` with `ekran-v280.json` (with buttons).
+
+```powershell
+vlgen project --manifest examples\manifest-ekran-v130.json --new V130-33-RA22 --output out\demo_V130.vlp --json
+vlgen project --manifest examples\manifest-ekran-v280.json --new V280-18-B20 --output out\demo_V280.vlp --json
+```
 - `PRJ042` (error): a manifest feature is not available in the project schema; the message names the element (`displays`, `trends`) or the subroutine and rung number of the edge contact. Nothing was written.
 
 ### Project verification (`verify project`)

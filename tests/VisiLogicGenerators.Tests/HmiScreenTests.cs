@@ -71,14 +71,36 @@ public sealed class HmiScreenTests
     }
 
     [Theory]
-    [InlineData("V120-22-R2C")]
-    [InlineData("V130-33-RA22")]
-    [InlineData("V290-19-B20")]
+    [InlineData("XYZ-100")]
     [InlineData("")]
     [InlineData(null)]
-    public void ForModel_LegacyOrEmptyModel_ReturnsNull(string? model)
+    public void ForModel_UnknownOrEmptyModel_ReturnsNull(string? model)
     {
         Assert.Null(HmiScreen.ForModel(model));
+    }
+
+    [Theory]
+    [InlineData("V120-22-R2C", 128, 64)]
+    [InlineData("V130-33-RA22", 128, 64)]
+    [InlineData("V230-13-B20", 128, 64)]
+    [InlineData("V260-18-B20", 240, 64)]
+    [InlineData("V280-18-B20", 320, 240)]
+    [InlineData("V290-19-B20", 320, 240)]
+    [InlineData("V530-53-B20", 320, 240)]
+    public void ForModel_MonochromeModel_ReturnsPanelResolution(string model, int width, int height)
+    {
+        Assert.Equal(new HmiScreen(width, height), HmiScreen.ForModel(model));
+    }
+
+    [Fact]
+    public void TryParseMono_AcceptsOnlyMonochromeResolutions()
+    {
+        Assert.True(HmiScreen.TryParseMono("128x64", out var small));
+        Assert.Equal(new HmiScreen(128, 64), small);
+        Assert.True(HmiScreen.TryParseMono("240x64", out _));
+        Assert.True(HmiScreen.TryParseMono("320x240", out _));
+        Assert.False(HmiScreen.TryParseMono("800x480", out _));
+        Assert.False(HmiScreen.TryParse("128x64", out _));
     }
 
     [Theory]

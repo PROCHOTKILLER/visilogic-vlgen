@@ -13,7 +13,6 @@ public static partial class ProjectVerifier
     private const int PurposeTouch = 2;
     private const int PurposeVisibility = 5;
     private const int TouchKeypadEntry = -2;
-    private const int FlatTextMargin = 2;
     private const int Flat3DWidthMargin = 8;
     private const int Flat3DHeightMargin = 7;
     private const int MaxTextInMessage = 30;
@@ -31,7 +30,7 @@ public static partial class ProjectVerifier
 
     // [ALGORITHM AND MATH]
     // The required element size is the text size in the element font plus the frame: Flat3D != 0 gives Dx >= w + 8 and Dy >= h + 7,
-    // flat static text (type 4) Dx >= w + 2, other flat elements Dx >= w; the height of a flat element requires Dy >= h.
+    // flat static text (type 4) Dx >= w + 2 (w + 0 on monochrome panels), other flat elements Dx >= w; a flat element requires Dy >= h.
     // The text of a binary variable (VarType 2) is measured with the wider of the states txt_1 and txt_2 in the drawingtext_fontnumber font,
     // a numeric variable (VarType 8) with the text format + postfix in the fontnumber font; other variables are skipped.
     private static void CheckHmiText(ProjectVerifySnapshot snapshot, VerificationReport report)
@@ -60,7 +59,9 @@ public static partial class ProjectVerifier
 
             if (!metricsCache.TryGetValue(source.FontNumber, out var metrics))
             {
-                metrics = fonts.TryGetValue(source.FontNumber, out var row) && row.Header is { } header ? HmiFontMetrics.Parse(header) : null;
+                metrics = fonts.TryGetValue(source.FontNumber, out var row) && row.Header is { } header
+                    ? (row.IsLegacy ? HmiFontMetrics.ParseLegacy(header) : HmiFontMetrics.Parse(header))
+                    : null;
                 metricsCache[source.FontNumber] = metrics;
             }
 
@@ -78,7 +79,7 @@ public static partial class ProjectVerifier
 
             var widest = source.Texts.OrderByDescending(metrics.Measure).First();
             var width = metrics.Measure(widest);
-            var requiredDx = element.Flat3D != 0 ? width + Flat3DWidthMargin : element.Type == HmiCodes.Label ? width + FlatTextMargin : width;
+            var requiredDx = element.Flat3D != 0 ? width + Flat3DWidthMargin : element.Type == HmiCodes.Label ? width + snapshot.Scope.FlatTextMargin : width;
             var requiredDy = element.Flat3D != 0 ? metrics.Height + Flat3DHeightMargin : metrics.Height;
             if (element.Dx >= requiredDx && element.Dy >= requiredDy)
             {
@@ -405,14 +406,22 @@ public static partial class ProjectVerifier
 
     private static List<VerifyFontRow> ReadFonts(OleDbConnection connection, ProjectSchemaProfile profile)
     {
-        if (!profile.HasColumn("tblFonts", "FontCRC") || !profile.HasColumn("tblFonts", "FontHeader"))
+        if (profile.HasColumn("tblFonts", "FontCRC") && profile.HasColumn("tblFonts", "FontHeader"))
         {
-            return [];
+            return ProjectDb.Query(
+                connection,
+                "SELECT FontCRC, FontHeader FROM tblFonts",
+                r => new VerifyFontRow(ProjectDb.ToInt(r[0]), r[1] as byte[]));
         }
 
-        return ProjectDb.Query(
-            connection,
-            "SELECT FontCRC, FontHeader FROM tblFonts",
-            r => new VerifyFontRow(ProjectDb.ToInt(r[0]), r[1] as byte[]));
+        if (profile.HasColumn("Fonts", "Id") && profile.HasColumn("Fonts", "FontBitmaps"))
+        {
+            return ProjectDb.Query(
+                connection,
+                "SELECT Id, FontBitmaps FROM Fonts",
+                r => new VerifyFontRow(ProjectDb.ToInt(r[0]), r[1] as byte[], IsLegacy: true));
+        }
+
+        return [];
     }
 }

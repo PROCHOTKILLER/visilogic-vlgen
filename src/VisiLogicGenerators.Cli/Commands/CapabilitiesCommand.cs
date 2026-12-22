@@ -115,6 +115,15 @@ internal static class CapabilitiesCommand
             screenNodes.Add(screen.ToString());
         }
 
+        // [INTENT AND RATIONALE]
+        // Monochrome panels (Compact and legacy projects) accept other resolutions and element types than the color ones.
+        var monoScreenNodes = new JsonArray
+        {
+            MonoScreen("128x64", false, "V120", "V130", "V230"),
+            MonoScreen("240x64", false, "V260"),
+            MonoScreen("320x240", true, "V280", "V290 (mono)", "V530"),
+        };
+
         var languageNodes = new JsonArray();
         foreach (var language in UiLanguage.Supported)
         {
@@ -190,6 +199,7 @@ internal static class CapabilitiesCommand
             ["commands"] = commandNodes,
             ["schemas"] = schemaNodes,
             ["hmiScreens"] = screenNodes,
+            ["hmiMonoScreens"] = monoScreenNodes,
             ["exitCodes"] = new JsonObject
             {
                 ["0"] = CliText.Capabilities_ExitCode0,
@@ -255,6 +265,28 @@ internal static class CapabilitiesCommand
         new("schema", CliText.Capabilities_Usage_Schema, CliText.Capabilities_Desc_Schema, false, null),
         new("capabilities", "capabilities", CliText.Capabilities_Desc_Capabilities, false, null),
     ];
+
+    private static JsonObject MonoScreen(string screen, bool touch, params string[] models)
+    {
+        var modelNodes = new JsonArray();
+        foreach (var model in models)
+        {
+            modelNodes.Add(model);
+        }
+
+        var typeNodes = new JsonArray { "label", "line", "rectangle", "numeric", "binarytext" };
+        if (touch)
+        {
+            typeNodes.Add("button");
+        }
+
+        return new JsonObject
+        {
+            ["screen"] = screen,
+            ["models"] = modelNodes,
+            ["elementTypes"] = typeNodes,
+        };
+    }
 
     // The general codes are public constants of ToolIssueCodes (read by reflection so that the list cannot drift from Core).
     private static IEnumerable<string> GeneralIssueCodes() =>

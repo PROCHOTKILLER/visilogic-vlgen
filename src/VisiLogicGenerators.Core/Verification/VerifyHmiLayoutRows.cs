@@ -24,5 +24,8 @@ public sealed record VerifyHmiLayoutRow(
 /// <summary>A <c>HMI_Operands</c> row with the operand purpose (<c>OprndPurpose</c>: 1 = variable, 2 = touch, 5 = visibility).</summary>
 public sealed record VerifyHmiPurposeRow(int ElementId, int Purpose, int Type, int Address);
 
-/// <summary>A <c>tblFonts</c> row: <see cref="FontCrc"/> is the key used in <c>HMI_Elements.FontNumber</c>, <see cref="Header"/> is <c>FontHeader</c>.</summary>
-public sealed record VerifyFontRow(int FontCrc, byte[]? Header);
+/// <summary>
+/// A project font: <see cref="FontCrc"/> is the key used in <c>HMI_Elements.FontNumber</c>, <see cref="Header"/> is
+/// <c>tblFonts.FontHeader</c>, or <c>Fonts.FontBitmaps</c> when <see cref="IsLegacy"/>.
+/// </summary>
+public sealed record VerifyFontRow(int FontCrc, byte[]? Header, bool IsLegacy = false);

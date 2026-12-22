@@ -56,8 +56,12 @@ public sealed record ProjectVerifyScope(
     string? SchemaDescription = null,
     bool HmiLayout = true,
     bool HmiText = true,
-    bool HmiMirror = true)
+    bool HmiMirror = true,
+    int FlatTextMargin = ProjectVerifyScope.ColorTextMargin)
 {
+    /// <summary>Horizontal margin of flat static text on color panels; monochrome panels need none.</summary>
+    public const int ColorTextMargin = 2;
+
     public static ProjectVerifyScope Full { get; } = new();
 
     public bool IsLimited => !(DluRegistry && FunctionGuids && PageGuids && HmiElementGuids);
@@ -77,17 +81,19 @@ public sealed record ProjectVerifyScope(
             profile.Describe(),
             HmiLayout: LayoutColumns.All(c => profile.HasColumn("HMI_Elements", c)),
             HmiText: TextColumns.All(c => profile.HasColumn("HMI_Elements", c))
-                && profile.HasColumn("tblFonts", "FontCRC")
-                && profile.HasColumn("tblFonts", "FontHeader"),
+                && ((profile.HasColumn("tblFonts", "FontCRC") && profile.HasColumn("tblFonts", "FontHeader"))
+                    || (profile.HasColumn("Fonts", "Id") && profile.HasColumn("Fonts", "FontBitmaps"))),
             HmiMirror: profile.HasColumn("HMI_Elements", "TouchOprndAddr")
                 && profile.HasColumn("HMI_Elements", "VisibleOpAddr")
                 && profile.HasColumn("HMI_Operands", "ElementID")
-                && profile.HasColumn("HMI_Operands", "OprndPurpose"));
+                && profile.HasColumn("HMI_Operands", "OprndPurpose"),
+            FlatTextMargin: profile.Family is ProjectSchemaFamily.Compact or ProjectSchemaFamily.Legacy ? 0 : ColorTextMargin);
     }
 
     private static readonly string[] LayoutColumns = ["ID", "DisplayID", "Type", "Xs", "Ys", "Dx", "Dy"];
 
-    private static readonly string[] TextColumns = ["VarType", "Flat3D", "FontNumber", "Binary", "Text"];
+    // [ERROR HANDLING AND EDGE CASES] Flat3D is optional: legacy projects do not have it (read as 0).
+    private static readonly string[] TextColumns = ["VarType", "FontNumber", "Binary", "Text"];
 }
 
 /// <summary>Content of the project database needed for verification (plain data, no OleDb types).</summary>
@@ -133,7 +139,7 @@ public sealed class ProjectVerifySnapshot
     /// <summary><c>HMI_Operands</c> rows with the operand purpose (touch, visibility) for PRJ136.</summary>
     public IReadOnlyList<VerifyHmiPurposeRow> HmiPurposes { get; init; } = [];
 
-    /// <summary>Project fonts (<c>tblFonts</c>) for PRJ133 and PRJ134.</summary>
+    /// <summary>Project fonts (<c>tblFonts</c>, or <c>Fonts</c> in legacy projects) for PRJ133 and PRJ134.</summary>
     public IReadOnlyList<VerifyFontRow> Fonts { get; init; } = [];
 
     /// <summary>Data Tables rows of <c>PLC_DB_Blocks</c> for PRJ138; null when the schema has no such table.</summary>

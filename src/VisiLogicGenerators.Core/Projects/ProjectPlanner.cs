@@ -751,14 +751,14 @@ public static partial class ProjectPlanner
                 for (var j = 0; j < spec.Jumps.Count; j++)
                 {
                     var jump = spec.Jumps[j];
-                    Touch(HmiCodes.OperandMb, jump.TouchAddress, null, null);
+                    Touch(jump.OperandType, jump.TouchAddress, null, null);
                     if (jump.TargetDisplayId < 1 || jump.TargetDisplayId > pageIds.Count)
                     {
                         Error(ToolIssueCodes.InputInvalid, Msg.Format(ProjectText.Planner_JumpMissingScreen, jump.TargetDisplayId, pageIds.Count), Msg.Format(CoreText.HmiDisplays_JumpPlace, place, j + 1));
                         continue;
                     }
 
-                    _jumps.Add(new PlannedJump(pageId, j + 1, HmiCodes.OperandMb, jump.TouchAddress, HmiCodes.JumpDisplayType, pageIds[jump.TargetDisplayId - 1]));
+                    _jumps.Add(new PlannedJump(pageId, j + 1, jump.OperandType, jump.TouchAddress, HmiCodes.JumpDisplayType, pageIds[jump.TargetDisplayId - 1]));
                 }
             }
         }

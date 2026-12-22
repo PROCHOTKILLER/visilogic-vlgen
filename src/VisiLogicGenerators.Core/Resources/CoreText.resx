@@ -1056,6 +1056,30 @@
   <data name="HmiDisplays_BinaryTextColorsUnused" xml:space="preserve">
     <value>binarytext: fields 'color' and 'background' are not used (element colors = state 0); use colorOff/backgroundOff and colorOn/backgroundOn</value>
   </data>
+  <data name="HmiDisplays_JumpOperandTypeColor" xml:space="preserve">
+    <value>jump operand type '{0}' is not supported on color panels; only MB</value>
+  </data>
+  <data name="HmiDisplays_MonoJumpOperandType" xml:space="preserve">
+    <value>jump operand type '{0}' is not supported; allowed: MB, SB</value>
+  </data>
+  <data name="HmiDisplays_MonoTooManyJumps" xml:space="preserve">
+    <value>{0} jumps; monochrome panels support at most {1} per screen</value>
+  </data>
+  <data name="HmiDisplays_MonoUnsupportedType" xml:space="preserve">
+    <value>element type '{0}' is not supported on monochrome panels (label, line, rectangle, numeric, binarytext, button)</value>
+  </data>
+  <data name="HmiDisplays_MonoButtonNeedsTouch" xml:space="preserve">
+    <value>the panel has no touch screen, so a button is not possible; use a screen jump or ladder logic on the SB key bits</value>
+  </data>
+  <data name="HmiDisplays_MonoRemoveFields" xml:space="preserve">
+    <value>monochrome panel, remove the field(s): {0}</value>
+  </data>
+  <data name="HmiDisplays_MonoOperandType" xml:space="preserve">
+    <value>{0}: operand type '{1}' is not supported on monochrome panels; allowed: {2}</value>
+  </data>
+  <data name="HmiDisplays_MonoUnknownFont" xml:space="preserve">
+    <value>unknown font '{0}'; the project font table has: {1}</value>
+  </data>
   <data name="HmiDisplays_UnknownFont" xml:space="preserve">
     <value>unknown font '{0}' ({1} or a number from the template tblFonts)</value>
   </data>

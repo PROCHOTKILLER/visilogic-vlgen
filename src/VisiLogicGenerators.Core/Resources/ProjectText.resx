@@ -136,7 +136,7 @@
     <value>{0} (DatabaseVersion {1})</value>
   </data>
   <data name="Schema_HmiUnsupported" xml:space="preserve">
-    <value>HMI screens are not yet supported in the family {0}.</value>
+    <value>HMI screens of this kind are not supported in the family {0}: only new monochrome screens on V120, V130, V230, V260, V280, V290 (mono) and V530 (with fonts in the project) can be written; editing existing screens is not supported.</value>
   </data>
   <data name="Schema_TrendsOtherLayout" xml:space="preserve">
     <value>Trends are not supported in the family {0} (database schema: different trend layout).</value>

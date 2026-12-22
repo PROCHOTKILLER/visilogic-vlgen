@@ -102,10 +102,16 @@ internal static class ProjectCommand
         }
 
         ResolvedProjectManifest? manifest = null;
+        var manifestSource = "manifest";
         if (manifestPath is not null)
         {
             var fullManifest = Path.GetFullPath(manifestPath);
-            manifest = ProjectManifest.Load(fullManifest).Resolve(Path.GetDirectoryName(fullManifest) ?? ".", Path.GetFileName(fullManifest));
+            manifestSource = Path.GetFileName(fullManifest);
+
+            // [INTENT AND RATIONALE]
+            // Screen errors are deferred: whether the color or the monochrome rules apply is known only after the project is read.
+            manifest = ProjectManifest.Load(fullManifest)
+                .Resolve(Path.GetDirectoryName(fullManifest) ?? ".", manifestSource, deferDisplayErrors: true);
         }
 
         if (ioModel is not null)
@@ -267,6 +273,7 @@ internal static class ProjectCommand
                 }
             }
 
+            manifest = ProjectDisplayTargeting.Apply(manifest, snapshot, panelModel, manifestSource);
             var plan = ProjectPlanner.Plan(manifest, snapshot, new ProjectPlanOptions(useCom, isTemplateMode, trendBag, panelModel, hardwareCatalog));
             result.Summary["panelModel"] = panelModel;
             result.Summary["panelScreen"] = HmiScreen.ForModel(panelModel)?.ToString();

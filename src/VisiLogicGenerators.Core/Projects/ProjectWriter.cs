@@ -87,7 +87,7 @@ public static partial class ProjectWriter
             WriteFunctions(connection, transaction, plan, profile);
             WriteLadderEdits(connection, transaction, plan, profile);
             WriteHmiEdits(connection, transaction, plan, profile);
-            WriteHmi(connection, transaction, plan, bags);
+            WriteHmi(connection, transaction, plan, bags, profile);
             WriteTrends(connection, transaction, plan, profile);
             WriteDataTables(connection, transaction, plan);
             WriteHardware(connection, transaction, plan);
@@ -451,12 +451,20 @@ public static partial class ProjectWriter
 
     // ---------------------------------------------------------------- HMI
 
-    private static void WriteHmi(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, HmiTemplateBags bags)
+    private static void WriteHmi(
+        OleDbConnection connection,
+        OleDbTransaction transaction,
+        ProjectPlan plan,
+        HmiTemplateBags bags,
+        ProjectSchemaProfile profile)
     {
+        // [ERROR HANDLING AND EDGE CASES] The legacy family has no DLU registry and no page GUIDs.
+        var hasDlu = profile.HasDluRegistry && profile.HasPageGuids;
+
         if (plan.Displays.Count > 0)
         {
             var source = ReadSourcePage(connection, transaction);
-            var sourceDlu = source is null
+            var sourceDlu = source is null || !hasDlu
                 ? null
                 : ReadFirstRow(
                     connection,
@@ -468,11 +476,16 @@ public static partial class ProjectWriter
             {
                 if (display.ReplacesExisting)
                 {
-                    TakeOverPage(connection, transaction, display);
+                    TakeOverPage(connection, transaction, display, profile, hasDlu);
                     continue;
                 }
 
-                InsertPage(connection, transaction, display, source);
+                InsertPage(connection, transaction, display, source, profile);
+                if (!hasDlu)
+                {
+                    continue;
+                }
+
                 if (sourceDlu is not null)
                 {
                     InsertRowCopy(
@@ -497,10 +510,15 @@ public static partial class ProjectWriter
 
         if (plan.Elements.Count > 0)
         {
-            var elementDlu = ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM DownloadDLUs WHERE TopicType = 8");
+            var elementDlu = hasDlu ? ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM DownloadDLUs WHERE TopicType = 8") : null;
             foreach (var element in plan.Elements)
             {
-                InsertHmiElement(connection, transaction, element, bags);
+                InsertHmiElement(connection, transaction, element, bags, profile);
+                if (!hasDlu)
+                {
+                    continue;
+                }
+
                 if (elementDlu is not null)
                 {
                     InsertRowCopy(
@@ -550,12 +568,29 @@ public static partial class ProjectWriter
     // (TopicType 3, DLU_Type 1). No new Pages or DownloadDLUs row is created, so the page Id and Guid remain.
     // [WARNINGS AND CONSEQUENCES]
     // All parameter values go through '?'; Boolean columns (InUse, NeedToDownload) as in InsertDlu, IsCompiled is an Integer.
-    private static void TakeOverPage(OleDbConnection connection, OleDbTransaction transaction, PlannedDisplay display)
+    private static void TakeOverPage(
+        OleDbConnection connection,
+        OleDbTransaction transaction,
+        PlannedDisplay display,
+        ProjectSchemaProfile profile,
+        bool hasDlu)
     {
-        using (var page = new OleDbCommand("UPDATE Pages SET Description = ?, DownLoadDirtyBit = ? WHERE Id = ?", connection, transaction))
+        if (profile.HasColumn("Pages", "DownLoadDirtyBit"))
         {
+            using var page = new OleDbCommand("UPDATE Pages SET Description = ?, DownLoadDirtyBit = ? WHERE Id = ?", connection, transaction);
             Add(page, Text(display.Name), Int(-1), Int(display.Id));
             page.ExecuteNonQuery();
+        }
+        else
+        {
+            using var page = new OleDbCommand("UPDATE Pages SET Description = ? WHERE Id = ?", connection, transaction);
+            Add(page, Text(display.Name), Int(display.Id));
+            page.ExecuteNonQuery();
+        }
+
+        if (!hasDlu)
+        {
+            return;
         }
 
         using var dlu = new OleDbCommand(
@@ -579,22 +614,32 @@ public static partial class ProjectWriter
         ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM Pages WHERE ModuleID = 2 ORDER BY Id DESC")
         ?? ReadFirstRow(connection, transaction, "SELECT TOP 1 * FROM Pages ORDER BY Id DESC");
 
-    private static void InsertPage(OleDbConnection connection, OleDbTransaction transaction, PlannedDisplay display, RowData? source)
+    private static void InsertPage(
+        OleDbConnection connection,
+        OleDbTransaction transaction,
+        PlannedDisplay display,
+        RowData? source,
+        ProjectSchemaProfile profile)
     {
+        var compact = profile.Family == ProjectSchemaFamily.Compact;
         if (source is not null)
         {
-            InsertRowCopy(
-                connection,
-                transaction,
-                "Pages",
-                source,
-                new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ["Id"] = display.Id,
-                    ["Description"] = display.Name,
-                    ["GUID"] = display.Guid,
-                    ["DownLoadDirtyBit"] = -1,
-                });
+            var overrides = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Id"] = display.Id,
+                ["Description"] = display.Name,
+                ["GUID"] = display.Guid,
+                ["DownLoadDirtyBit"] = -1,
+            };
+            if (compact)
+            {
+                overrides["ColorDisabledGradient"] = 0;
+                overrides["ColorDisabledText"] = 0;
+                overrides["ColorFocusGradient"] = 0;
+                overrides["ColorFocusText"] = 0;
+            }
+
+            InsertRowCopy(connection, transaction, "Pages", source, overrides);
             return;
         }
 
@@ -602,11 +647,8 @@ public static partial class ProjectWriter
         // A project without any page: the row is built from the values used by the .vld file generator.
         // [TODO]
         // Confirm in VisiLogic that a project in which the page was created without a template opens.
-#pragma warning disable CA2100
-        using var command = new OleDbCommand(BuildInsert("Pages", PagesColumns), connection, transaction);
-#pragma warning restore CA2100
-        Add(
-            command,
+        var values = new List<OleDbParameter>
+        {
             Int(display.Id),
             Text(display.Name),
             Int(0),
@@ -618,29 +660,51 @@ public static partial class ProjectWriter
             Int(1),
             Int(display.Guid),
             Int(-1),
-            Int(PageColorDisabledGradient),
-            Int(PageColorDisabledText),
-            Int(PageColorFocusGradient),
-            Int(PageColorFocusText),
+            Int(compact ? 0 : PageColorDisabledGradient),
+            Int(compact ? 0 : PageColorDisabledText),
+            Int(compact ? 0 : PageColorFocusGradient),
+            Int(compact ? 0 : PageColorFocusText),
             Int(PageColorFocusGradient),
             Int(PageColorFocusText),
             Int(0),
-            Int(0));
+            Int(0),
+        };
+
+        var columns = new List<string>(PagesColumns);
+        if (IsMonochromeFamily(profile))
+        {
+            for (var i = columns.Count - 1; i >= 0; i--)
+            {
+                if (!profile.HasColumn("Pages", columns[i].Trim('[', ']')))
+                {
+                    columns.RemoveAt(i);
+                    values.RemoveAt(i);
+                }
+            }
+        }
+
+#pragma warning disable CA2100
+        using var command = new OleDbCommand(BuildInsert("Pages", [.. columns]), connection, transaction);
+#pragma warning restore CA2100
+        Add(command, [.. values]);
         command.ExecuteNonQuery();
     }
 
-    private static void InsertHmiElement(OleDbConnection connection, OleDbTransaction transaction, PlannedHmiElement planned, HmiTemplateBags bags)
+    private static void InsertHmiElement(
+        OleDbConnection connection,
+        OleDbTransaction transaction,
+        PlannedHmiElement planned,
+        HmiTemplateBags bags,
+        ProjectSchemaProfile profile)
     {
         var spec = planned.Spec;
         var binary = spec.Binary ?? (spec.Bag == HmiBagKind.None ? null : HmiPropertyBag.Rewrite(bags.Get(spec.Bag), spec.BagInts, spec.BagTexts));
 
         // [WARNINGS AND CONSEQUENCES]
         // The parameter order matches the order in ElementColumns; the table name is constant, values go as parameters.
-#pragma warning disable CA2100
-        using var command = new OleDbCommand(BuildInsert("HMI_Elements", ElementColumns), connection, transaction);
-#pragma warning restore CA2100
-        Add(
-            command,
+        using var command = new OleDbCommand();
+        var values = new List<OleDbParameter>
+        {
             Int(planned.Id),
             Int(planned.DisplayId),
             Int(-1),
@@ -683,9 +747,41 @@ public static partial class ProjectWriter
             Int(0),
             Int(0),
             Int(spec.StrStorageOprndAddr),
-            Int(spec.StrStorageFont));
+            Int(spec.StrStorageFont),
+        };
+
+        var columns = new List<string>(ElementColumns);
+        if (profile.Family == ProjectSchemaFamily.Compact)
+        {
+            columns.Add("KeypadActiveOpAddr");
+            values.Add(Int(spec.KeypadActiveOprndAddr));
+        }
+
+        // [ARCHITECTURE AND ADR]
+        // Compact and legacy HMI_Elements have only a part of the columns; the current family always writes the full list.
+        if (IsMonochromeFamily(profile))
+        {
+            for (var i = columns.Count - 1; i >= 0; i--)
+            {
+                if (!profile.HasColumn("HMI_Elements", columns[i].Trim('[', ']')))
+                {
+                    columns.RemoveAt(i);
+                    values.RemoveAt(i);
+                }
+            }
+        }
+
+#pragma warning disable CA2100
+        command.CommandText = BuildInsert("HMI_Elements", [.. columns]);
+#pragma warning restore CA2100
+        command.Connection = connection;
+        command.Transaction = transaction;
+        Add(command, [.. values]);
         command.ExecuteNonQuery();
     }
+
+    private static bool IsMonochromeFamily(ProjectSchemaProfile profile) =>
+        profile.Family is ProjectSchemaFamily.Compact or ProjectSchemaFamily.Legacy;
 
     // ---------------------------------------------------------------- trends
 

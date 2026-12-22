@@ -63,6 +63,41 @@ public sealed class HmiFontMetrics
         return new HmiFontMetrics(Math.Max(0, (int)height), widths);
     }
 
+    private const int LegacyHeightOffset = 0;
+    private const int LegacyFirstCode = 32;
+    private const int LegacyEntryLength = 5;
+    private const int LegacyWidthOffsetInEntry = 4;
+
+    /// <summary>Smallest length of a valid legacy <c>FontBitmaps</c> (height byte and 224 entries).</summary>
+    public const int LegacyMinimumLength = 1 + ((CharCount - LegacyFirstCode) * LegacyEntryLength);
+
+    /// <summary>
+    /// Reads metrics of a legacy font from <c>Fonts.FontBitmaps</c>. Returns null when the data is shorter than
+    /// <see cref="LegacyMinimumLength"/>.
+    /// </summary>
+    /// <remarks>
+    /// [ALGORITHM AND MATH]
+    /// Byte 0 is the cell height, followed by 224 entries of 5 bytes {uint16 LE offset, uint16 LE size, uint8 width}
+    /// for the CP1250 codes 32..255. Codes below 32 have width 0.
+    /// </remarks>
+    public static HmiFontMetrics? ParseLegacy(byte[] fontBitmaps)
+    {
+        ArgumentNullException.ThrowIfNull(fontBitmaps);
+        if (fontBitmaps.Length < LegacyMinimumLength)
+        {
+            return null;
+        }
+
+        var widths = new int[CharCount];
+        for (var code = LegacyFirstCode; code < CharCount; code++)
+        {
+            var offset = 1 + (LegacyEntryLength * (code - LegacyFirstCode)) + LegacyWidthOffsetInEntry;
+            widths[code] = fontBitmaps[offset];
+        }
+
+        return new HmiFontMetrics(fontBitmaps[LegacyHeightOffset], widths);
+    }
+
     /// <summary>
     /// Text width in pixels (sum of the widths of the CP1250 bytes). A character outside CP1250 is encoded by the default replacement of the encoding (usually '?').
     /// </summary>

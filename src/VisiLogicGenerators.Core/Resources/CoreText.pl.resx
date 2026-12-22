@@ -1056,6 +1056,30 @@
   <data name="HmiDisplays_BinaryTextColorsUnused" xml:space="preserve">
     <value>binarytext: pola 'color' i 'background' nie są używane (kolory elementu = stan 0); użyj colorOff/backgroundOff i colorOn/backgroundOn</value>
   </data>
+  <data name="HmiDisplays_JumpOperandTypeColor" xml:space="preserve">
+    <value>typ operandu skoku '{0}' nie jest obsługiwany na panelach kolorowych; tylko MB</value>
+  </data>
+  <data name="HmiDisplays_MonoJumpOperandType" xml:space="preserve">
+    <value>typ operandu skoku '{0}' nie jest obsługiwany; dozwolone: MB, SB</value>
+  </data>
+  <data name="HmiDisplays_MonoTooManyJumps" xml:space="preserve">
+    <value>{0} skoków; panele mono obsługują maksymalnie {1} na ekran</value>
+  </data>
+  <data name="HmiDisplays_MonoUnsupportedType" xml:space="preserve">
+    <value>typ elementu '{0}' nie jest obsługiwany na panelach mono (label, line, rectangle, numeric, binarytext, button)</value>
+  </data>
+  <data name="HmiDisplays_MonoButtonNeedsTouch" xml:space="preserve">
+    <value>panel nie ma ekranu dotykowego, więc przycisk nie jest możliwy; użyj skoku ekranu lub logiki drabinkowej na bitach SB klawiszy</value>
+  </data>
+  <data name="HmiDisplays_MonoRemoveFields" xml:space="preserve">
+    <value>panel mono, usuń pole(a): {0}</value>
+  </data>
+  <data name="HmiDisplays_MonoOperandType" xml:space="preserve">
+    <value>{0}: typ operandu '{1}' nie jest obsługiwany na panelach mono; dozwolone: {2}</value>
+  </data>
+  <data name="HmiDisplays_MonoUnknownFont" xml:space="preserve">
+    <value>nieznana czcionka '{0}'; tabela czcionek projektu zawiera: {1}</value>
+  </data>
   <data name="HmiDisplays_UnknownFont" xml:space="preserve">
     <value>nieznana czcionka '{0}' ({1} lub numer z tblFonts szablonu)</value>
   </data>

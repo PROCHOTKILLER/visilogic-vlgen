@@ -225,13 +225,20 @@ public sealed record ResolvedOperand(int TypeCode, int Address, string TypeName,
 public sealed record ResolvedAppend(string Subroutine, VlxSubroutineSpec Spec);
 
 /// <summary>Screens from the manifest; <see cref="TrendNames"/> has as many lists as there are screens, each with as many entries as the screen has elements.</summary>
-/// <remarks>A manifest with edit operations only has empty <see cref="Specs"/> and <see cref="TrendNames"/>.</remarks>
+/// <remarks>
+/// A manifest with edit operations only has empty <see cref="Specs"/> and <see cref="TrendNames"/>.
+/// <see cref="Definition"/> is kept so that <see cref="ProjectDisplayTargeting"/> can resolve it again for a monochrome
+/// panel; <see cref="Deferred"/> holds the color-panel errors until the schema family of the project is known.
+/// </remarks>
 public sealed record ResolvedDisplays(
     IReadOnlyList<HmiDisplaySpec> Specs,
     IReadOnlyList<IReadOnlyList<string?>> TrendNames,
     HmiScreen Screen,
     bool ScreenDeclared,
-    IReadOnlyList<ResolvedHmiOperation>? Operations = null);
+    IReadOnlyList<ResolvedHmiOperation>? Operations = null,
+    HmiDisplayDefinition? Definition = null,
+    DefinitionException? Deferred = null,
+    HmiFlavor Flavor = HmiFlavor.Color);
 
 /// <summary>Validated manifest, ready for <see cref="ProjectPlanner"/>.</summary>
 public sealed record ResolvedProjectManifest(
@@ -288,6 +295,7 @@ public sealed class ProjectManifest
     public const int MaxNameLength = 50;
     public const int MaxCurves = 8;
     public const int MaxSamplingInterval = 36000;
+    internal const string DisplaysLocation = "displays";
     public const int MinHistoryPoints = 50;
 
     [Description("Operands to add or complete (description, power-up).")]
@@ -322,7 +330,11 @@ public sealed class ProjectManifest
     public static ProjectManifest Parse(string json) => DefinitionJson.Parse<ProjectManifest>(json, "manifest");
 
     /// <summary>Validates the manifest (errors collected with their location) and loads the referenced files relative to <paramref name="baseDirectory"/>.</summary>
-    public ResolvedProjectManifest Resolve(string baseDirectory, string source = "manifest")
+    /// <remarks>
+    /// With <paramref name="deferDisplayErrors"/> the screen definition errors are not thrown but stored in
+    /// <see cref="ResolvedDisplays.Deferred"/>; the caller must then pass the result to <see cref="ProjectDisplayTargeting.Apply"/>.
+    /// </remarks>
+    public ResolvedProjectManifest Resolve(string baseDirectory, string source = "manifest", bool deferDisplayErrors = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(baseDirectory);
         var errors = new DefinitionErrors();
@@ -331,7 +343,7 @@ public sealed class ProjectManifest
         var subroutines = ResolveSubroutines(baseDirectory, errors);
         var append = ResolveAppend(errors);
         var ladder = LadderManifestResolver.Resolve(Ladder, errors);
-        var displays = ResolveDisplays(baseDirectory, errors);
+        var displays = ResolveDisplays(baseDirectory, errors, deferDisplayErrors);
         var trends = ResolveTrends(errors);
         var dataTables = ResolveDataTables(baseDirectory, errors);
         var hardware = ResolveHardware(errors);
@@ -345,6 +357,13 @@ public sealed class ProjectManifest
         if (operands.Count == 0 && subroutines.Count == 0 && append.Count == 0 && ladder.Count == 0 && displays is null && trends.Count == 0 && dataTables.Count == 0 && hardware is null)
         {
             errors.Add("manifest", ManifestText.ManifestEmpty);
+        }
+
+        // [ERROR HANDLING AND EDGE CASES]
+        // Deferred screen errors are thrown here only together with other errors, so that all remarks arrive at once.
+        if (errors.Count > 0 && displays?.Deferred is { } deferred)
+        {
+            Merge(errors, DisplaysLocation, deferred);
         }
 
         errors.ThrowIfAny(source);
@@ -508,14 +527,14 @@ public sealed class ProjectManifest
         return result;
     }
 
-    private ResolvedDisplays? ResolveDisplays(string baseDirectory, DefinitionErrors errors)
+    private ResolvedDisplays? ResolveDisplays(string baseDirectory, DefinitionErrors errors, bool deferDisplayErrors)
     {
         if (Displays is null)
         {
             return null;
         }
 
-        const string location = "displays";
+        const string location = DisplaysLocation;
         var operations = HmiEditManifestResolver.Resolve(Displays.Operations, errors);
         var hasSource = !string.IsNullOrWhiteSpace(Displays.File) || Displays.Definition is not null;
         if (!hasSource)
@@ -536,9 +555,19 @@ public sealed class ProjectManifest
             return null;
         }
 
+        HmiDisplayDefinition definition;
         try
         {
-            var definition = Displays.Definition ?? HmiDisplayDefinition.Load(FullPath(baseDirectory, Displays.File!));
+            definition = Displays.Definition ?? HmiDisplayDefinition.Load(FullPath(baseDirectory, Displays.File!));
+        }
+        catch (DefinitionException ex)
+        {
+            Merge(errors, location, ex);
+            return null;
+        }
+
+        try
+        {
             var specs = definition.Resolve(location);
 
             // [INTENT AND RATIONALE]
@@ -547,7 +576,13 @@ public sealed class ProjectManifest
             var trendNames = definition.Displays!
                 .Select(d => (IReadOnlyList<string?>)(d?.Elements ?? []).Select(e => string.IsNullOrWhiteSpace(e?.Trend) ? null : e!.Trend!.Trim()).ToList())
                 .ToList();
-            return new ResolvedDisplays(specs, trendNames, definition.EffectiveScreen, definition.HasScreen, operations);
+            return new ResolvedDisplays(specs, trendNames, definition.EffectiveScreen, definition.HasScreen, operations, definition);
+        }
+        catch (DefinitionException ex) when (deferDisplayErrors)
+        {
+            // [ARCHITECTURE AND ADR]
+            // A definition for a monochrome panel does not pass the color rules; the decision waits for the project.
+            return new ResolvedDisplays([], [], definition.EffectiveScreen, definition.HasScreen, operations, definition, ex);
         }
         catch (DefinitionException ex)
         {

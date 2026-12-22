@@ -1056,6 +1056,30 @@
   <data name="HmiDisplays_BinaryTextColorsUnused" xml:space="preserve">
     <value>binarytext: Die Felder 'color' und 'background' werden nicht verwendet (Elementfarben = Zustand 0); verwenden Sie colorOff/backgroundOff und colorOn/backgroundOn</value>
   </data>
+  <data name="HmiDisplays_JumpOperandTypeColor" xml:space="preserve">
+    <value>Operandentyp '{0}' für Sprünge wird auf Farbpanels nicht unterstützt; nur MB</value>
+  </data>
+  <data name="HmiDisplays_MonoJumpOperandType" xml:space="preserve">
+    <value>Operandentyp '{0}' für Sprünge wird nicht unterstützt; erlaubt: MB, SB</value>
+  </data>
+  <data name="HmiDisplays_MonoTooManyJumps" xml:space="preserve">
+    <value>{0} Sprünge; monochrome Panels unterstützen höchstens {1} pro Bild</value>
+  </data>
+  <data name="HmiDisplays_MonoUnsupportedType" xml:space="preserve">
+    <value>Elementtyp '{0}' wird auf monochromen Panels nicht unterstützt (label, line, rectangle, numeric, binarytext, button)</value>
+  </data>
+  <data name="HmiDisplays_MonoButtonNeedsTouch" xml:space="preserve">
+    <value>das Panel hat keinen Touchscreen, eine Schaltfläche ist nicht möglich; verwenden Sie einen Bildsprung oder Kontaktplan-Logik mit den SB-Tastenbits</value>
+  </data>
+  <data name="HmiDisplays_MonoRemoveFields" xml:space="preserve">
+    <value>monochromes Panel, entfernen Sie die Felder: {0}</value>
+  </data>
+  <data name="HmiDisplays_MonoOperandType" xml:space="preserve">
+    <value>{0}: Operandentyp '{1}' wird auf monochromen Panels nicht unterstützt; erlaubt: {2}</value>
+  </data>
+  <data name="HmiDisplays_MonoUnknownFont" xml:space="preserve">
+    <value>unbekannte Schriftart '{0}'; die Schrifttabelle des Projekts enthält: {1}</value>
+  </data>
   <data name="HmiDisplays_UnknownFont" xml:space="preserve">
     <value>unbekannte Schriftart '{0}' ({1} oder eine Nummer aus tblFonts der Vorlage)</value>
   </data>

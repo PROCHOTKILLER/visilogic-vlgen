@@ -1,3 +1,4 @@
+using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
 using VisiLogicGenerators.Core.Resources;
@@ -10,8 +11,8 @@ public static partial class ProjectPlanner
     private sealed partial class Builder
     {
         // [ARCHITECTURE AND ADR]
-        // The V130 (Compact) and legacy (DatabaseVersion 28) families support operands, subroutines, calls and the ladder section,
-        // but HMI screens and trends have a different schema that the writer does not write yet. The check is a single pass
+        // The V130 (Compact) and legacy (DatabaseVersion 28) families support operands, subroutines, calls, the ladder section and
+        // new monochrome screens; editing existing screens and trends is not supported there. The check is a single pass
         // at the end of planning, so it does not change the order or the result of earlier checks. A snapshot without a profile
         // (Schema = null) means the full schema of the current family and is not subject to restrictions.
         private void CheckSchemaFeatures()
@@ -24,7 +25,14 @@ public static partial class ProjectPlanner
 
             var limitedFamily = schema.Family is ProjectSchemaFamily.Compact or ProjectSchemaFamily.Legacy;
 
-            if (_manifest.Displays is not null && limitedFamily)
+            // [INTENT AND RATIONALE]
+            // New screens already resolved for the monochrome panel (flavor Compact or Legacy) are writable; screens still in the
+            // color form and edits of existing screens are not. An edit refused by PlanDisplayOperations is not reported twice.
+            var displays = _manifest.Displays;
+            var colorScreens = displays is { Flavor: HmiFlavor.Color } && (displays.Specs.Count > 0 || displays.Definition is not null);
+            var edits = displays?.Operations is { Count: > 0 };
+
+            if (limitedFamily && (colorScreens || (edits && ProjectHmiEditSchema.IsSupported(schema))))
             {
                 Error(
                     ProjectIssueCodes.SchemaFeatureUnsupported,

@@ -160,7 +160,7 @@
     <value>Niepusta lista rungów (numerowanych od 1 w komunikatach błędów).</value>
   </data>
   <data name="HmiElementDefinition" xml:space="preserve">
-    <value>Element ekranu HMI; znaczenie pól zależy od 'type'. Kolor to nazwa (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) albo indeks palety -1..255.</value>
+    <value>Element ekranu HMI; znaczenie pól zależy od 'type'. Panele monochromatyczne (V120-V530, polecenie project) obsługują tylko label, line, rectangle, numeric, binarytext i button (panele dotykowe) i odrzucają kolory. Kolor to nazwa (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) albo indeks palety -1..255.</value>
   </data>
   <data name="HmiElementDefinition_Type" xml:space="preserve">
     <value>Typ elementu: rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.</value>
@@ -196,16 +196,16 @@
     <value>Adres operandu 0..8191. Wymagane dla button (bit MB), numeric, bargraph, tank, gauge, trend i binarytext.</value>
   </data>
   <data name="HmiElementDefinition_OperandType" xml:space="preserve">
-    <value>Typ operandu: MB (domyślnie), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; bez względu na wielkość liter.</value>
+    <value>Typ operandu: MB (domyślnie), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; bez względu na wielkość liter. Na panelach monochromatycznych: numeric MI (domyślnie), SI, ML, SL, MDW; binarytext MB (domyślnie), SB, I, O, T; button tylko MB.</value>
   </data>
   <data name="HmiElementDefinition_Keypad" xml:space="preserve">
-    <value>numeric: czy operator może wpisać wartość z klawiatury ekranowej; domyślnie false.</value>
+    <value>numeric: czy operator może wpisać wartość z klawiatury ekranowej (na panelach monochromatycznych bez dotyku: klawiszami panelu); domyślnie false.</value>
   </data>
   <data name="HmiElementDefinition_Flat3D" xml:space="preserve">
     <value>label: parametr Flat3D etykiety (liczba całkowita przekazywana do elementu); domyślnie 0.</value>
   </data>
   <data name="HmiElementDefinition_Font" xml:space="preserve">
-    <value>Czcionka (label, button, numeric, binarytext): Small (domyślnie; komórka 13 px, 6 px na znak), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) albo numer z tblFonts szablonu.</value>
+    <value>Czcionka (label, button, numeric, binarytext): Small (domyślnie; komórka 13 px, 6 px na znak), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) albo numer z tblFonts szablonu. Na panelach monochromatycznych przyjmowany jest tylko numer istniejący w tablicy czcionek projektu.</value>
   </data>
   <data name="HmiElementDefinition_Format" xml:space="preserve">
     <value>numeric: format liczby; same cyfry '9' z opcjonalną jedną kropką, maks. 10 znaków, np. 9999 (domyślnie) lub 999.9.</value>
@@ -235,10 +235,13 @@
     <value>Nazwa trendu z sekcji trends manifestu (tylko vlgen project, typ trend).</value>
   </data>
   <data name="HmiJumpDefinition" xml:space="preserve">
-    <value>Skok do innego ekranu; wymaga na tym samym ekranie przycisku z tym samym bitem MB.</value>
+    <value>Skok do innego ekranu. Na panelach kolorowych wymaga na tym samym ekranie przycisku z tym samym bitem MB; na panelach monochromatycznych (V120-V530) przycisk nie jest potrzebny, a bit może być MB lub SB.</value>
+  </data>
+  <data name="HmiJumpDefinition_OperandType" xml:space="preserve">
+    <value>Typ operandu bitu skoku: MB (domyślnie) lub SB (tylko panele monochromatyczne); bez względu na wielkość liter.</value>
   </data>
   <data name="HmiJumpDefinition_Touch" xml:space="preserve">
-    <value>Adres bitu MB 0..8191, którego ustawienie wywołuje skok (wymagany).</value>
+    <value>Adres bitu, którego ustawienie wywołuje skok (wymagany): MB 0..8191, na panelach monochromatycznych także SB 0..511.</value>
   </data>
   <data name="HmiJumpDefinition_Target" xml:space="preserve">
     <value>Numer ekranu docelowego, 1 = pierwszy ekran w pliku (wymagany).</value>
@@ -256,13 +259,13 @@
     <value>Elementy ekranu (opcjonalne).</value>
   </data>
   <data name="HmiScreenDefinition_Jumps" xml:space="preserve">
-    <value>Skoki do innych ekranów; maks. 4 na ekran (V350).</value>
+    <value>Skoki do innych ekranów; maks. 4 na ekran (V350), maks. 10 na panelach monochromatycznych.</value>
   </data>
   <data name="HmiDisplayDefinition" xml:space="preserve">
     <value>Plik wejściowy generatora ekranów HMI (.vld); rozdzielczość w polu 'screen' (domyślnie 320x240).</value>
   </data>
   <data name="HmiDisplayDefinition_Screen" xml:space="preserve">
-    <value>Rozdzielczość panelu 'SZERxWYS' (opcjonalna, domyślnie 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Elementy muszą mieścić się w tym ekranie; w poleceniu project rozdzielczość musi odpowiadać modelowi sterownika.</value>
+    <value>Rozdzielczość panelu 'SZERxWYS' (opcjonalna, domyślnie 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Elementy muszą mieścić się w tym ekranie; w poleceniu project rozdzielczość musi odpowiadać modelowi sterownika. Dla projektów paneli monochromatycznych (tylko polecenie project) rozdzielczość to 128x64 (V120, V130, V230), 240x64 (V260) lub 320x240 (V280, V290, V530), a domyślnie jest przyjmowana z panelu.</value>
   </data>
   <data name="HmiDisplayDefinition_Displays" xml:space="preserve">
     <value>Niepusta lista ekranów; numery ekranów (dla skoków) liczone od 1 w kolejności listy.</value>

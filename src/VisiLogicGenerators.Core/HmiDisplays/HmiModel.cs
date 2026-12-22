@@ -169,7 +169,10 @@ public static class HmiCodes
 
     public const int OperandMb = 1;
     public const int OperandMi = 3;
+    public const int OperandSb = 2;
     public const int JumpDisplayType = 30;
+    public const int MaxSystemBitAddress = 511;
+    public const int MaxMonoJumpsPerDisplay = 10;
 
     public const int ScreenWidth = 320;
     public const int ScreenHeight = 240;
@@ -277,6 +280,9 @@ public sealed record HmiElementSpec
 
     public int StrStorageFont { get; init; }
 
+    /// <summary>Column <c>KeypadActiveOpAddr</c>; written only to Compact projects.</summary>
+    public int KeypadActiveOprndAddr { get; init; } = -1;
+
     public HmiBagKind Bag { get; init; }
 
     /// <summary>Ready property bag (BinaryText); when null and <see cref="Bag"/> != None, the bag comes from a .bin template.</summary>
@@ -296,8 +302,10 @@ public sealed record HmiElementSpec
     public IReadOnlyList<HmiOperandLink> Operands { get; init; } = [];
 }
 
-/// <summary>Screen jump: touching the MB bit switches to the screen with the given number (1-based).</summary>
-public sealed record HmiJumpSpec(int TouchAddress, int TargetDisplayId);
+/// <summary>
+/// Screen jump: when the MB bit (or, on monochrome panels, the SB bit) is set, the screen with the given number (1-based) is shown.
+/// </summary>
+public sealed record HmiJumpSpec(int TouchAddress, int TargetDisplayId, int OperandType = HmiCodes.OperandMb);
 
 public sealed record HmiDisplaySpec(string Name, bool IsStartUp, IReadOnlyList<HmiElementSpec> Elements, IReadOnlyList<HmiJumpSpec> Jumps);
 

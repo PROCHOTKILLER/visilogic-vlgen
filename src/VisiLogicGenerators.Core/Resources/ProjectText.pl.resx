@@ -136,7 +136,7 @@
     <value>{0} (DatabaseVersion {1})</value>
   </data>
   <data name="Schema_HmiUnsupported" xml:space="preserve">
-    <value>Ekrany HMI w rodzinie {0} nie są jeszcze obsługiwane.</value>
+    <value>Tego rodzaju ekrany HMI w rodzinie {0} nie są obsługiwane: można zapisać tylko nowe ekrany mono na V120, V130, V230, V260, V280, V290 (mono) i V530 (z czcionkami w projekcie); edycja istniejących ekranów nie jest obsługiwana.</value>
   </data>
   <data name="Schema_TrendsOtherLayout" xml:space="preserve">
     <value>Trendy w rodzinie {0} nie są obsługiwane (schemat bazy: inny układ trendów).</value>

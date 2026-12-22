@@ -366,8 +366,11 @@ public static class ProjectSnapshotReader
             dataTablesProblem = problem;
         }
 
+        var hmiFonts = ReadHmiFonts(connection, profile);
+
         return new ProjectSnapshot
         {
+            HmiFonts = hmiFonts,
             DataTables = dataTables,
             DataTablesProblem = dataTables is null ? dataTablesProblem : null,
             HmiElements = hmiElements,
@@ -398,6 +401,36 @@ public static class ProjectSnapshotReader
             IoUsedInHmi = new HashSet<(int Type, int Address)>(ioInHmi),
             Pt58Length = pt58Length,
         };
+    }
+
+    // [INTENT AND RATIONALE]
+    // Monochrome panels use the fonts of the project; they are needed to check whether a text fits its element.
+    private static Dictionary<int, byte[]> ReadHmiFonts(OleDbConnection connection, ProjectSchemaProfile profile)
+    {
+        var sql = profile.Family switch
+        {
+            ProjectSchemaFamily.Compact when profile.HasColumn("tblFonts", "FontCRC") && profile.HasColumn("tblFonts", "FontHeader")
+                => "SELECT FontCRC, FontHeader FROM tblFonts",
+            ProjectSchemaFamily.Legacy when profile.HasColumn("Fonts", "Id") && profile.HasColumn("Fonts", "FontBitmaps")
+                => "SELECT Id, FontBitmaps FROM Fonts",
+            _ => null,
+        };
+
+        var fonts = new Dictionary<int, byte[]>();
+        if (sql is null)
+        {
+            return fonts;
+        }
+
+        foreach (var (id, data) in ProjectDb.Query(connection, sql, r => (Id: ProjectDb.ToInt(r[0]), Data: r[1] as byte[]), optional: true))
+        {
+            if (data is not null)
+            {
+                fonts[id] = data;
+            }
+        }
+
+        return fonts;
     }
 }
 

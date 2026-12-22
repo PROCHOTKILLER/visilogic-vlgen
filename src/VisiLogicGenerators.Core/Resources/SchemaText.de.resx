@@ -160,7 +160,7 @@
     <value>Nicht leere Liste der Strompfade (in Fehlermeldungen ab 1 nummeriert).</value>
   </data>
   <data name="HmiElementDefinition" xml:space="preserve">
-    <value>Element eines HMI-Bildes; die Bedeutung der Felder hängt von 'type' ab. Eine Farbe ist ein Name (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) oder ein Palettenindex -1..255.</value>
+    <value>Element eines HMI-Bildes; die Bedeutung der Felder hängt von 'type' ab. Monochrome Panels (V120-V530, Befehl project) unterstützen nur label, line, rectangle, numeric, binarytext und button (Touch-Panels) und lehnen Farben ab. Eine Farbe ist ein Name (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) oder ein Palettenindex -1..255.</value>
   </data>
   <data name="HmiElementDefinition_Type" xml:space="preserve">
     <value>Elementtyp: rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.</value>
@@ -196,16 +196,16 @@
     <value>Operandenadresse 0..8191. Erforderlich für button (MB-Bit), numeric, bargraph, tank, gauge, trend und binarytext.</value>
   </data>
   <data name="HmiElementDefinition_OperandType" xml:space="preserve">
-    <value>Operandentyp: MB (Standard), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; Groß- und Kleinschreibung wird nicht unterschieden.</value>
+    <value>Operandentyp: MB (Standard), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; Groß- und Kleinschreibung wird nicht unterschieden. Auf monochromen Panels: numeric MI (Standard), SI, ML, SL, MDW; binarytext MB (Standard), SB, I, O, T; button nur MB.</value>
   </data>
   <data name="HmiElementDefinition_Keypad" xml:space="preserve">
-    <value>numeric: ob der Bediener den Wert über die Bildschirmtastatur eingeben kann; Standard false.</value>
+    <value>numeric: ob der Bediener den Wert über die Bildschirmtastatur eingeben kann (auf monochromen Panels ohne Touch: über die Gerätetasten); Standard false.</value>
   </data>
   <data name="HmiElementDefinition_Flat3D" xml:space="preserve">
     <value>label: Parameter Flat3D des Labels (an das Element übergebene Ganzzahl); Standard 0.</value>
   </data>
   <data name="HmiElementDefinition_Font" xml:space="preserve">
-    <value>Schriftart (label, button, numeric, binarytext): Small (Standard; Zelle 13 px, 6 px pro Zeichen), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) oder eine Nummer aus tblFonts der Vorlage.</value>
+    <value>Schriftart (label, button, numeric, binarytext): Small (Standard; Zelle 13 px, 6 px pro Zeichen), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) oder eine Nummer aus tblFonts der Vorlage. Auf monochromen Panels wird nur eine in der Schrifttabelle des Projekts vorhandene Nummer akzeptiert.</value>
   </data>
   <data name="HmiElementDefinition_Format" xml:space="preserve">
     <value>numeric: Zahlenformat; nur Ziffern '9' mit optional einem Punkt, max. 10 Zeichen, z. B. 9999 (Standard) oder 999.9.</value>
@@ -235,10 +235,13 @@
     <value>Name eines Trends aus dem Abschnitt trends des Manifests (nur vlgen project, Typ trend).</value>
   </data>
   <data name="HmiJumpDefinition" xml:space="preserve">
-    <value>Sprung zu einem anderen Bild; erfordert auf demselben Bild eine Taste mit demselben MB-Bit.</value>
+    <value>Sprung zu einem anderen Bild. Auf Farbpanels erfordert er auf demselben Bild eine Taste mit demselben MB-Bit; auf monochromen Panels (V120-V530) ist keine Taste nötig und das Bit darf MB oder SB sein.</value>
   </data>
   <data name="HmiJumpDefinition_Touch" xml:space="preserve">
-    <value>Adresse des MB-Bits 0..8191, dessen Setzen den Sprung auslöst (erforderlich).</value>
+    <value>Adresse des Bits, dessen Setzen den Sprung auslöst (erforderlich): MB 0..8191, auf monochromen Panels auch SB 0..511.</value>
+  </data>
+  <data name="HmiJumpDefinition_OperandType" xml:space="preserve">
+    <value>Operandentyp des Sprungbits: MB (Standard) oder SB (nur monochrome Panels); Groß- und Kleinschreibung wird nicht unterschieden.</value>
   </data>
   <data name="HmiJumpDefinition_Target" xml:space="preserve">
     <value>Nummer des Zielbildes, 1 = erstes Bild in der Datei (erforderlich).</value>
@@ -256,13 +259,13 @@
     <value>Elemente des Bildes (optional).</value>
   </data>
   <data name="HmiScreenDefinition_Jumps" xml:space="preserve">
-    <value>Sprünge zu anderen Bildern; max. 4 pro Bild (V350).</value>
+    <value>Sprünge zu anderen Bildern; max. 4 pro Bild (V350), max. 10 auf monochromen Panels.</value>
   </data>
   <data name="HmiDisplayDefinition" xml:space="preserve">
     <value>Eingabedatei des Generators für HMI-Bilder (.vld); Auflösung im Feld 'screen' (Standard 320x240).</value>
   </data>
   <data name="HmiDisplayDefinition_Screen" xml:space="preserve">
-    <value>Panel-Auflösung 'BREITExHÖHE' (optional, Standard 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Die Elemente müssen auf dieses Bild passen; im Befehl project muss die Auflösung zum Steuerungsmodell passen.</value>
+    <value>Panel-Auflösung 'BREITExHÖHE' (optional, Standard 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Die Elemente müssen auf dieses Bild passen; im Befehl project muss die Auflösung zum Steuerungsmodell passen. Für Projekte monochromer Panels (nur Befehl project) ist die Auflösung 128x64 (V120, V130, V230), 240x64 (V260) oder 320x240 (V280, V290, V530); Standard ist die des Panels.</value>
   </data>
   <data name="HmiDisplayDefinition_Displays" xml:space="preserve">
     <value>Nicht leere Liste der Bilder; die Bildnummern (für Sprünge) werden ab 1 in Listenreihenfolge gezählt.</value>
