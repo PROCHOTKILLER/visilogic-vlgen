@@ -192,7 +192,7 @@ public sealed class HmiDisplayTests
 
         Assert.Contains("Fioletowy", ex.Message, StringComparison.Ordinal);
         Assert.Contains("hologram", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("poza ekranem", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("outside screen", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -210,12 +210,12 @@ public sealed class HmiDisplayTests
 
         var ex = Assert.Throws<DefinitionException>(() => HmiDisplayDefinition.Parse(json).Resolve());
 
-        Assert.Contains("wysokość 12 px", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("wymaga ok.", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("wymagane pole 'operand'", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("height 12 px", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("requires about", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("field 'operand' is required", ex.Message, StringComparison.Ordinal);
         Assert.Contains("Komiks", ex.Message, StringComparison.Ordinal);
         Assert.Contains("99,9", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("bitu MB 7", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("MB bit 7", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -226,8 +226,8 @@ public sealed class HmiDisplayTests
 
         var ex = Assert.Throws<DefinitionException>(() => HmiPlanner.Plan(displays));
 
-        Assert.Contains("maksymalnie", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("nieistniejącego ekranu 9", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("at most", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("nonexistent screen 9", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

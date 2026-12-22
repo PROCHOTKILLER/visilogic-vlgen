@@ -1,15 +1,17 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Inspection.Xref;
 
-/// <summary>Zapytanie xref: typ operandu i zakres adresów (obustronnie włącznie; jeden adres to <c>From == To</c>).</summary>
-/// <param name="Text">Postać kanoniczna zapytania, np. <c>MB 257</c> albo <c>MI 10-14</c>.</param>
-/// <param name="TypeCode">Kod typu operandu w bazie (<c>Elmnt_Oprnd_Type</c>).</param>
-/// <param name="TypeName">Nazwa typu wielkimi literami (MB, MI, ...).</param>
+/// <summary>An xref query: operand type and address range (inclusive at both ends; a single address is <c>From == To</c>).</summary>
+/// <param name="Text">Canonical form of the query, e.g. <c>MB 257</c> or <c>MI 10-14</c>.</param>
+/// <param name="TypeCode">Operand type code in the database (<c>Elmnt_Oprnd_Type</c>).</param>
+/// <param name="TypeName">Type name in upper case (MB, MI, ...).</param>
 public sealed record XrefOperandSpec(string Text, int TypeCode, string TypeName, int From, int To)
 {
-    /// <summary>Największa dozwolona liczba adresów w jednym zapytaniu (ochrona przed zapytaniem o cały zakres pamięci).</summary>
+    /// <summary>Largest allowed number of addresses in one query (protection against querying the whole memory range).</summary>
     public const int MaxRange = 8192;
 
     private const int MaxAddress = 65535;
@@ -32,16 +34,16 @@ public sealed record XrefOperandSpec(string Text, int TypeCode, string TypeName,
         ["SDW"] = OperandTypeCodes.Sdw,
     };
 
-    /// <summary>Liczba adresów w zapytaniu.</summary>
+    /// <summary>Number of addresses in the query.</summary>
     public int Count => To - From + 1;
 
     /// <summary>
-    /// Parsuje <c>&lt;typ&gt; &lt;adres&gt;[-&lt;adres&gt;]</c>, np. <c>MB 257</c>, <c>mi 10-14</c>, <c>MB257</c>.
+    /// Parses <c>&lt;type&gt; &lt;address&gt;[-&lt;address&gt;]</c>, e.g. <c>MB 257</c>, <c>mi 10-14</c>, <c>MB257</c>.
     /// </summary>
     /// <remarks>
-    /// [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    /// Typ spoza listy (np. stała 37, strona HMI 30), adres ujemny, odwrócony zakres i zakres większy niż <see cref="MaxRange"/> są odrzucane
-    /// z komunikatem; metoda nie rzuca wyjątków dla złego tekstu.
+    /// [ERROR HANDLING AND EDGE CASES]
+    /// A type outside the list (e.g. constant 37, HMI page 30), a negative address, a reversed range and a range larger than <see cref="MaxRange"/>
+    /// are rejected with a message; the method does not throw for bad text.
     /// </remarks>
     public static bool TryParse(string? text, [NotNullWhen(true)] out XrefOperandSpec? spec, [NotNullWhen(false)] out string? error)
     {
@@ -50,7 +52,7 @@ public sealed record XrefOperandSpec(string Text, int TypeCode, string TypeName,
         var trimmed = text?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
-            error = "pusty operand (oczekiwano np. 'MB 257' albo 'MI 10-14')";
+            error = CoreText.Xref_EmptyOperand;
             return false;
         }
 
@@ -63,14 +65,14 @@ public sealed record XrefOperandSpec(string Text, int TypeCode, string TypeName,
         var typeText = trimmed[..split];
         if (typeText.Length == 0 || !TypeCodes.TryGetValue(typeText, out var typeCode))
         {
-            error = $"nieznany typ operandu w '{trimmed}' (dozwolone: {string.Join(", ", TypeCodes.Keys)})";
+            error = Msg.Format(CoreText.Xref_UnknownOperandType, trimmed, string.Join(", ", TypeCodes.Keys));
             return false;
         }
 
         var rest = string.Concat(trimmed[split..].Where(c => !char.IsWhiteSpace(c)));
         if (rest.Length == 0)
         {
-            error = $"brak adresu w '{trimmed}' (oczekiwano np. 'MB 257' albo 'MB 257-260')";
+            error = Msg.Format(CoreText.Xref_MissingAddress, trimmed);
             return false;
         }
 
@@ -78,7 +80,7 @@ public sealed record XrefOperandSpec(string Text, int TypeCode, string TypeName,
         var last = 0;
         if (parts.Length > 2 || !TryParseAddress(parts[0], out var first) || (parts.Length == 2 && !TryParseAddress(parts[1], out last)))
         {
-            error = $"zły adres w '{trimmed}' (oczekiwano liczby 0..{MaxAddress.ToString(CultureInfo.InvariantCulture)} albo zakresu od-do)";
+            error = Msg.Format(CoreText.Xref_BadAddress, trimmed, MaxAddress.ToString(CultureInfo.InvariantCulture));
             return false;
         }
 
@@ -89,13 +91,13 @@ public sealed record XrefOperandSpec(string Text, int TypeCode, string TypeName,
 
         if (last < first)
         {
-            error = $"zakres w '{trimmed}' jest odwrócony (pierwszy adres większy od drugiego)";
+            error = Msg.Format(CoreText.Xref_ReversedRange, trimmed);
             return false;
         }
 
         if (last - first + 1 > MaxRange)
         {
-            error = $"zakres w '{trimmed}' obejmuje więcej niż {MaxRange.ToString(CultureInfo.InvariantCulture)} adresów";
+            error = Msg.Format(CoreText.Xref_RangeTooLarge, trimmed, MaxRange.ToString(CultureInfo.InvariantCulture));
             return false;
         }
 

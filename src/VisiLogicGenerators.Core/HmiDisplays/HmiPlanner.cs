@@ -1,8 +1,10 @@
 using VisiLogicGenerators.Core.Common;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
-/// <param name="ReplacesExisting">Ekran przejmuje istniejącą pustą stronę (Id i Guid strony szablonu): writer aktualizuje wiersze zamiast je wstawiać.</param>
+/// <param name="ReplacesExisting">The screen takes over an existing empty page (Id and Guid of the template page): the writer updates the rows instead of inserting them.</param>
 public sealed record PlannedDisplay(int Id, string Name, bool IsStartUp, int ModuleId, int ColorBack, int Guid, bool ReplacesExisting = false);
 
 public sealed record PlannedHmiElement(int Id, int DisplayId, int Guid, int OrderIndex, HmiElementSpec Spec);
@@ -17,20 +19,20 @@ public sealed record HmiPlan(
     IReadOnlyList<PlannedHmiOperand> Operands,
     IReadOnlyList<PlannedJump> Jumps);
 
-/// <summary>Czyste planowanie ekranów: numeracja, GUID-y, skoki i walidacja; bez dostępu do bazy Jet.</summary>
+/// <summary>Pure screen planning: numbering, GUIDs, jumps and validation; no access to the Jet database.</summary>
 public static class HmiPlanner
 {
     public const int MaxTextLength = 255;
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // ID ekranu = indeks + 1, GUID ekranu = 10 * ID, GUID elementu = 100 * ID ekranu + numer w ekranie,
-    // ID elementów globalne i rosnące. Ekran startowy ma ModuleID 1, pozostałe 2.
+    // [INTENT AND RATIONALE]
+    // Screen ID = index + 1, screen GUID = 10 * ID, element GUID = 100 * screen ID + number within the screen,
+    // element IDs are global and increasing. The startup screen has ModuleID 1, the others 2.
     public static HmiPlan Plan(IReadOnlyList<HmiDisplaySpec> displays, HmiScreen? screen = null)
     {
         ArgumentNullException.ThrowIfNull(displays);
         var errors = new DefinitionErrors();
         Validate(displays, errors, screen);
-        errors.ThrowIfAny("ekrany HMI");
+        errors.ThrowIfAny(CoreText.HmiDisplays_Context);
 
         var startIndex = 0;
         for (var i = 0; i < displays.Count; i++)
@@ -79,57 +81,57 @@ public static class HmiPlanner
 
         if (displays.Count == 0)
         {
-            errors.Add("displays", "brak ekranów");
+            errors.Add("displays", CoreText.HmiDisplays_NoScreens);
             return;
         }
 
         if (displays.Count(d => d.IsStartUp) > 1)
         {
-            errors.Add("displays", "tylko jeden ekran może być startowy");
+            errors.Add("displays", CoreText.HmiDisplays_OnlyOneStartup);
         }
 
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var d = 0; d < displays.Count; d++)
         {
             var display = displays[d];
-            var place = $"ekran {d + 1}";
+            var place = Msg.Format(CoreText.HmiDisplays_ScreenPlace, d + 1);
             if (string.IsNullOrWhiteSpace(display.Name) || display.Name.Length > MaxTextLength)
             {
-                errors.Add(place, "brak nazwy ekranu albo nazwa dłuższa niż 255 znaków");
+                errors.Add(place, CoreText.HmiDisplays_ScreenNameMissingOrTooLong);
             }
             else if (!names.Add(display.Name))
             {
-                errors.Add(place, $"nazwa '{display.Name}' powtarza się");
+                errors.Add(place, Msg.Format(CoreText.HmiDisplays_DuplicateName, display.Name));
             }
 
             if (display.Jumps.Count > HmiCodes.MaxJumpsPerDisplay)
             {
-                errors.Add(place, $"{display.Jumps.Count} skoków; V350 obsługuje maksymalnie {HmiCodes.MaxJumpsPerDisplay} na ekran");
+                errors.Add(place, Msg.Format(CoreText.HmiDisplays_TooManyJumps, display.Jumps.Count, HmiCodes.MaxJumpsPerDisplay));
             }
 
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Skok reaguje na bit MB; bez przycisku z tym bitem na tym samym ekranie operator nie ma jak go wywołać.
+            // [INTENT AND RATIONALE]
+            // A jump reacts to an MB bit; without a button with this bit on the same screen the operator cannot trigger it.
             var buttonBits = display.Elements.Where(e => e.Type == HmiCodes.Button && e.TouchOprndAddr >= 0).Select(e => e.TouchOprndAddr).ToHashSet();
             foreach (var jump in display.Jumps)
             {
                 if (jump.TouchAddress is < 0 or > HmiCodes.MaxOperandAddress)
                 {
-                    errors.Add(place, $"adres MB skoku {jump.TouchAddress} poza zakresem 0..{HmiCodes.MaxOperandAddress}");
+                    errors.Add(place, Msg.Format(CoreText.HmiDisplays_JumpAddressOutOfRange, jump.TouchAddress, HmiCodes.MaxOperandAddress));
                 }
                 else if (!buttonBits.Contains(jump.TouchAddress))
                 {
-                    errors.Add(place, $"skok z bitu MB {jump.TouchAddress} nie ma na tym ekranie przycisku z tym operandem");
+                    errors.Add(place, Msg.Format(CoreText.HmiDisplays_JumpWithoutButton, jump.TouchAddress));
                 }
 
                 if (jump.TargetDisplayId < 1 || jump.TargetDisplayId > displays.Count)
                 {
-                    errors.Add(place, $"skok do nieistniejącego ekranu {jump.TargetDisplayId} (dostępne 1..{displays.Count})");
+                    errors.Add(place, Msg.Format(CoreText.HmiDisplays_JumpUnknownScreen, jump.TargetDisplayId, displays.Count));
                 }
             }
 
             for (var e = 0; e < display.Elements.Count; e++)
             {
-                ValidateElement(display.Elements[e], $"{place}, element {e + 1}", errors, effectiveScreen);
+                ValidateElement(display.Elements[e], Msg.Format(CoreText.HmiDisplays_ElementPlace, place, e + 1), errors, effectiveScreen);
             }
         }
     }
@@ -139,43 +141,43 @@ public static class HmiPlanner
         var minSize = element.Type == HmiCodes.Line ? 0 : 1;
         if (element.Dx < minSize || element.Dy < minSize)
         {
-            errors.Add(place, $"niepoprawny rozmiar {element.Dx}x{element.Dy}");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_BadSize, element.Dx, element.Dy));
         }
 
         if (!screen.Contains(element.Xs, element.Ys, element.Dx, element.Dy))
         {
-            errors.Add(place, $"element poza ekranem {screen}: x={element.Xs}, y={element.Ys}, szer.={element.Dx}, wys.={element.Dy}");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_ElementOffScreen, screen, element.Xs, element.Ys, element.Dx, element.Dy));
         }
 
         if (element.Text.Length > MaxTextLength)
         {
-            errors.Add(place, "tekst dłuższy niż 255 znaków");
+            errors.Add(place, CoreText.HmiDisplays_TextTooLong);
         }
 
         foreach (var operand in element.Operands)
         {
             if (operand.Address is < 0 or > HmiCodes.MaxOperandAddress)
             {
-                errors.Add(place, $"adres operandu {operand.Address} poza zakresem 0..{HmiCodes.MaxOperandAddress}");
+                errors.Add(place, Msg.Format(CoreText.HmiDisplays_OperandAddressOutOfRange, operand.Address, HmiCodes.MaxOperandAddress));
             }
         }
 
         if (element.Type == HmiCodes.Button && element.TouchOprndAddr < 0)
         {
-            errors.Add(place, $"przycisk '{element.Text}' bez operandu dotyku MB (pole 'operand'); na sterowniku nie wykona żadnej akcji");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_ButtonWithoutTouch, element.Text));
         }
 
         if (element.Type == HmiCodes.Label && element.ColorBack != HmiColors.Transparent && element.ColorFore == element.ColorBack)
         {
-            errors.Add(place, $"tekst '{element.Text}' ma ten sam kolor co tło ({element.ColorFore}) i jest niewidoczny");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_TextSameAsBackground, element.Text, element.ColorFore));
         }
 
         ValidateTextFit(element, place, errors);
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // VisiLogic nie kompiluje elementu, w którym tekst nie mieści się w polu (rysuje go kreskowanego), więc element
-    // nie trafia do sterownika mimo poprawnego importu. Margines: 2 px dla etykiet i zmiennych, 4 px dla ramki 3D przycisku.
+    // [ERROR HANDLING AND EDGE CASES]
+    // VisiLogic does not compile an element whose text does not fit in its box (it draws it hatched), so the element
+    // does not reach the controller despite a correct import. Margin: 2 px for labels and variables, 4 px for the 3D frame of a button.
     private static void ValidateTextFit(HmiElementSpec element, string place, DefinitionErrors errors)
     {
         if (element.FitTexts.Count == 0)
@@ -185,13 +187,13 @@ public static class HmiPlanner
 
         if (!HmiFonts.TryGet(element.FitFont, out var font))
         {
-            errors.Add(place, $"czcionka {element.FitFont} nie istnieje w szablonie ekranów ({string.Join(", ", HmiFonts.KnownNames)})");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_FontNotInTemplate, element.FitFont, string.Join(", ", HmiFonts.KnownNames)));
             return;
         }
 
         if (element.Dy < font.MinElementHeight)
         {
-            errors.Add(place, $"wysokość {element.Dy} px za mała dla czcionki {font.Name} (minimum {font.MinElementHeight} px); VisiLogic nie skompiluje elementu");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_HeightTooSmall, element.Dy, font.Name, font.MinElementHeight));
         }
 
         var margin = element.Type == HmiCodes.Button ? 4 : 2;
@@ -200,7 +202,7 @@ public static class HmiPlanner
             var needed = font.TextWidth(text) + margin;
             if (needed > element.Dx)
             {
-                errors.Add(place, $"tekst '{text}' wymaga ok. {needed} px szerokości czcionką {font.Name}, element ma {element.Dx} px; skróć tekst, poszerz element lub zmień czcionkę");
+                errors.Add(place, Msg.Format(CoreText.HmiDisplays_TextTooWide, text, needed, font.Name, element.Dx));
             }
         }
     }

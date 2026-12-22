@@ -49,7 +49,7 @@ public sealed class ProjectVerifierHmiTests
 
         var issue = Assert.Single(report.Issues, i => i.Code == ProjectIssueCodes.VerifyHmiTextOverflow);
         Assert.Equal(VerificationSeverity.Warning, issue.Severity);
-        Assert.Contains("25/wymagane 26", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("25/required 26", issue.Message, StringComparison.Ordinal);
         Assert.True(report.IsValid);
     }
 
@@ -99,7 +99,7 @@ public sealed class ProjectVerifierHmiTests
 
         // "ABCDEF" = 36 px: Dx 30 nie mieści tekstu, Dx 36 mieści.
         var issue = Assert.Single(report.Issues, i => i.Code == ProjectIssueCodes.VerifyHmiTextOverflow);
-        Assert.Contains("30/wymagane 36", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("30/required 36", issue.Message, StringComparison.Ordinal);
     }
 
     [Fact]

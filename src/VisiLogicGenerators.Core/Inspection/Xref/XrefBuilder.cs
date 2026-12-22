@@ -1,17 +1,18 @@
-﻿using System.Globalization;
+﻿using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Inspection.Xref;
 
 /// <summary>
-/// Czysta logika zestawienia użyć operandów (drabinka, HMI, trendy, sprzęt) z migawki bazy; bez OleDb, testowalna.
+/// Pure logic that compiles operand uses (ladder, HMI, trends, hardware) from a database snapshot; no OleDb, testable.
 /// </summary>
 /// <remarks>
-/// [ARCHITEKTURA I ADR]
-/// Numeracja szczebli jest taka sama jak w <c>inspect --section ladder</c> (per funkcja po SeqNum, potem StripId, od 1),
-/// więc wynik xref można wprost użyć w manifeście <c>ladder</c>. Ustalenia XRF mają ważność Info i są agregowane:
-/// jedno ustalenie na kod i zapytanie z listą operandów (pierwsze <see cref="MaxListed"/>).
+/// [ARCHITECTURE AND ADR]
+/// Rung numbering is the same as in <c>inspect --section ladder</c> (per function by SeqNum, then StripId, from 1),
+/// so an xref result can be used directly in a <c>ladder</c> manifest. XRF findings have Info severity and are aggregated:
+/// one finding per code and query with a list of operands (the first <see cref="MaxListed"/>).
 /// </remarks>
 public static class XrefBuilder
 {
@@ -27,7 +28,7 @@ public static class XrefBuilder
         OperandTypeCodes.Sdw,
     ];
 
-    /// <summary>Buduje raport dla zapytań; zapytania są niezależne, wynik zachowuje ich kolejność.</summary>
+    /// <summary>Builds the report for the queries; queries are independent and the result keeps their order.</summary>
     public static XrefResult Build(string file, string kind, InspectionSnapshot snapshot, IReadOnlyList<XrefOperandSpec> queries)
     {
         ArgumentNullException.ThrowIfNull(file);
@@ -54,9 +55,7 @@ public static class XrefBuilder
             issues.Add(new ToolIssue(
                 ToolIssueSeverity.Info,
                 XrefIssueCodes.UnknownElementCode,
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Nieznany kod elementu drabinki {code}: kierunek dostępu wywnioskowano z pinu (pole inferred). Operandy: {Listed(operands)}.")));
+                Msg.Format(CoreText.Xref_UnknownElementCode, code, Listed(operands))));
         }
 
         return new XrefResult(new XrefReport(file, kind, results), issues);
@@ -96,10 +95,10 @@ public static class XrefBuilder
             Analyze(query.TypeCode, operandText, hardware, ladder, hmi, noWriter, noReader, both, multiCoil);
         }
 
-        AddFinding(issues, XrefIssueCodes.NoWriter, query.Text, "odczytywane, ale nigdzie niezapisywane (drabinka, HMI, sprzęt)", noWriter);
-        AddFinding(issues, XrefIssueCodes.NoReader, query.Text, "zapisywane, ale nigdzie nieodczytywane", noReader);
-        AddFinding(issues, XrefIssueCodes.WrittenByLadderAndHmi, query.Text, "zapisywane zarówno z drabinki, jak i z HMI", both);
-        AddFinding(issues, XrefIssueCodes.MultipleDirectCoils, query.Text, "sterowane przez kilka cewek bezpośrednich (wygrywa ostatnia wykonana)", multiCoil);
+        AddFinding(issues, XrefIssueCodes.NoWriter, query.Text, CoreText.Xref_MeaningNoWriter, noWriter);
+        AddFinding(issues, XrefIssueCodes.NoReader, query.Text, CoreText.Xref_MeaningNoReader, noReader);
+        AddFinding(issues, XrefIssueCodes.WrittenByLadderAndHmi, query.Text, CoreText.Xref_MeaningBothWrite, both);
+        AddFinding(issues, XrefIssueCodes.MultipleDirectCoils, query.Text, CoreText.Xref_MeaningMultipleCoils, multiCoil);
 
         var total = new XrefUsageSummary(
             items.Sum(i => i.Summary.Reads),
@@ -213,9 +212,9 @@ public static class XrefBuilder
             .ToList();
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Cel 'variable' wyświetla wartość operandu (odczyt); wpis z klawiatury (VarKeyPadEntry != 0) dodaje zapis z HMI.
-    // Dotyk (touch) zawsze zapisuje bit; limity i widoczność są czytane.
+    // [INTENT AND RATIONALE]
+    // The 'variable' purpose displays the operand value (read); keypad entry (VarKeyPadEntry != 0) adds a write from the HMI.
+    // Touch always writes the bit; limits and visibility are read.
     private static string HmiAccess(int purpose, HmiElementRow? element) => purpose switch
     {
         1 => element?.VarKeyPadEntry is { } keypad && keypad != 0 ? XrefAccess.ReadWrite : XrefAccess.Read,
@@ -282,7 +281,7 @@ public static class XrefBuilder
         issues.Add(new ToolIssue(
             ToolIssueSeverity.Info,
             code,
-            string.Create(CultureInfo.InvariantCulture, $"Operandy {meaning}: {Listed(operands)} ({operands.Count} z zapytania {query})."),
+            Msg.Format(CoreText.Xref_Finding, meaning, Listed(operands), operands.Count, query),
             query));
     }
 
@@ -290,11 +289,11 @@ public static class XrefBuilder
     {
         var shown = string.Join(", ", operands.Take(MaxListed));
         return operands.Count > MaxListed
-            ? string.Create(CultureInfo.InvariantCulture, $"{shown} (+{operands.Count - MaxListed} kolejnych)")
+            ? Msg.Format(CoreText.Xref_MoreListed, shown, operands.Count - MaxListed)
             : shown;
     }
 
-    /// <summary>Indeksy migawki zbudowane raz na wywołanie, żeby zapytanie o zakres nie skanowało list liniowo.</summary>
+    /// <summary>Snapshot indexes built once per call so that a range query does not scan the lists linearly.</summary>
     private sealed class SnapshotIndex
     {
         public SnapshotIndex(InspectionSnapshot snapshot)

@@ -1,9 +1,11 @@
 using System.Buffers.Binary;
 using System.Text;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
-/// <summary>Budowa, odczyt i modyfikacja binarnego property bag (kolumna <c>Binary</c>) elementów zmiennych.</summary>
+/// <summary>Building, reading and modifying the binary property bag (<c>Binary</c> column) of variable elements.</summary>
 public static class HmiPropertyBag
 {
     private const byte SignatureFirst = 0x93;
@@ -13,7 +15,7 @@ public static class HmiPropertyBag
     private const short TypeInt32 = 3;
     private const short TypeString = 8;
 
-    /// <summary>Rekord property bag; <see cref="Payload"/> to bajty wartości razem z dopełnieniem.</summary>
+    /// <summary>Property bag record; <see cref="Payload"/> is the value bytes including padding.</summary>
     public sealed record BagEntry(string Name, short VarType, int Hash, byte[] Payload)
     {
         public int? IntValue => VarType == TypeInt32 && Payload.Length >= 4 ? BinaryPrimitives.ReadInt32LittleEndian(Payload) : null;
@@ -33,10 +35,10 @@ public static class HmiPropertyBag
         }
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Rekordy drawingtext_* opisują wygląd elementu w edytorze i natywnie VisiLogic zapisuje w nich stan 0 (txt_1)
-    // z CRC czcionki elementu; do 2.0.0-beta.12 trafiał tu stan 1.
-    /// <summary>Property bag dwustanowego tekstu: stan 0 (<paramref name="textOff"/>) i stan 1 (<paramref name="textOn"/>).</summary>
+    // [WARNINGS AND CONSEQUENCES]
+    // The drawingtext_* records describe the element appearance in the editor and VisiLogic natively writes state 0 (txt_1)
+    // with the element font CRC there; up to 2.0.0-beta.12 state 1 was written here.
+    /// <summary>Property bag of a two-state text: state 0 (<paramref name="textOff"/>) and state 1 (<paramref name="textOn"/>).</summary>
     public static byte[] BuildBinaryText(
         string textOff, int foreOff, int backOff, string textOn, int foreOn, int backOn, int fontNumber = HmiCodes.DefaultFont)
     {
@@ -68,11 +70,11 @@ public static class HmiPropertyBag
         return Serialize(properties);
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Nadpisywane są tylko istniejące klucze o zgodnym typie (int32 / string); nieznany klucz albo inny typ
-    // kończy się wyjątkiem, bo oznacza szablon .bin z innej wersji VisiLogic. Pozostałe rekordy (np. VARIANT_BOOL)
-    // są przepisywane bajt w bajt.
-    /// <summary>Zwraca kopię property bag z nadpisanymi wartościami liczbowymi i tekstowymi.</summary>
+    // [ERROR HANDLING AND EDGE CASES]
+    // Only existing keys of a matching type (int32 / string) are overwritten; an unknown key or another type
+    // ends with an exception, because it means a .bin template from another VisiLogic version. Other records (e.g. VARIANT_BOOL)
+    // are copied byte for byte.
+    /// <summary>Returns a copy of the property bag with overwritten numeric and text values.</summary>
     public static byte[] Rewrite(byte[] bag, IReadOnlyDictionary<string, int>? ints, IReadOnlyDictionary<string, string>? texts)
     {
         ArgumentNullException.ThrowIfNull(bag);
@@ -91,7 +93,7 @@ public static class HmiPropertyBag
             {
                 if (property.VarType != TypeInt32)
                 {
-                    throw new InvalidDataException($"Klucz property bag '{property.Name}' ma typ {property.VarType}, oczekiwano liczby (VT {TypeInt32}).");
+                    throw new InvalidDataException(Msg.Format(CoreText.HmiDisplays_BagKeyExpectedNumber, property.Name, property.VarType, TypeInt32));
                 }
 
                 properties[i] = property with { Payload = IntPayload(number) };
@@ -100,7 +102,7 @@ public static class HmiPropertyBag
             {
                 if (property.VarType != TypeString)
                 {
-                    throw new InvalidDataException($"Klucz property bag '{property.Name}' ma typ {property.VarType}, oczekiwano tekstu (VT {TypeString}).");
+                    throw new InvalidDataException(Msg.Format(CoreText.HmiDisplays_BagKeyExpectedText, property.Name, property.VarType, TypeString));
                 }
 
                 properties[i] = property with { Payload = TextPayload(text) };
@@ -110,29 +112,29 @@ public static class HmiPropertyBag
         var missing = pendingInts.Keys.Concat(pendingTexts.Keys).ToArray();
         if (missing.Length > 0)
         {
-            throw new InvalidDataException($"Szablon property bag nie zawiera kluczy: {string.Join(", ", missing)}.");
+            throw new InvalidDataException(Msg.Format(CoreText.HmiDisplays_BagMissingKeys, string.Join(", ", missing)));
         }
 
         return Serialize(properties);
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Rekordy od offsetu 8: VT (int16), długość nazwy w znakach (int16), hash (int32), długość rekordu (int32),
-    // nazwa UTF-16, wartość. Koniec rekordu = początek + długość; ostatni rekord ma w polu długości wartość ujemną
-    // (8 - początek), więc jego koniec wyznacza długość całości z nagłówka.
-    /// <summary>Odczytuje rekordy property bag; zgłasza <see cref="InvalidDataException"/> przy uszkodzonej strukturze.</summary>
+    // [ALGORITHM AND MATH]
+    // Records from offset 8: VT (int16), name length in characters (int16), hash (int32), record length (int32),
+    // UTF-16 name, value. Record end = start + length; the last record has a negative value in the length field
+    // (8 - start), so its end is determined by the total length from the header.
+    /// <summary>Reads property bag records; throws <see cref="InvalidDataException"/> for a corrupt structure.</summary>
     public static IReadOnlyList<BagEntry> Parse(byte[] bag)
     {
         ArgumentNullException.ThrowIfNull(bag);
         if (bag.Length < HeaderLength || bag[0] != SignatureFirst || bag[1] != SignatureSecond)
         {
-            throw new InvalidDataException("Property bag nie ma sygnatury 0x93 0xB2.");
+            throw new InvalidDataException(CoreText.HmiDisplays_BagNoSignature);
         }
 
         var total = BinaryPrimitives.ReadInt32LittleEndian(bag.AsSpan(4));
         if (total < HeaderLength || total > bag.Length)
         {
-            throw new InvalidDataException($"Property bag: długość w nagłówku {total} poza zakresem 8..{bag.Length}.");
+            throw new InvalidDataException(Msg.Format(CoreText.HmiDisplays_BagBadLength, total, bag.Length));
         }
 
         var properties = new List<BagEntry>();
@@ -149,7 +151,7 @@ public static class HmiPropertyBag
             var valueStart = offset + RecordHeaderLength + (2 * nameLength);
             if (nameLength <= 0 || valueStart > end || end > total)
             {
-                throw new InvalidDataException($"Property bag: uszkodzony rekord pod offsetem {offset}.");
+                throw new InvalidDataException(Msg.Format(CoreText.HmiDisplays_BagCorruptRecord, offset));
             }
 
             var name = Encoding.Unicode.GetString(bag, offset + RecordHeaderLength, 2 * nameLength);
@@ -185,11 +187,11 @@ public static class HmiPropertyBag
         return payload;
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Nagłówek: 0x93 0xB2, uint16 0, uint32 długość całości (wpisywana na końcu pod offsetem 4). Rekord: VT (uint16),
-    // długość nazwy w znakach (uint16), hash (int32), długość rekordu (uint32), nazwa UTF-16, wartość, padding do 4 B.
-    // Długość rekordu = bajty od początku rekordu z paddingiem; ostatni rekord zamiast długości ma ujemne przesunięcie
-    // do pierwszego rekordu (8 - offset początku), tak jak we wszystkich property bagach zapisanych przez VisiLogic.
+    // [ALGORITHM AND MATH]
+    // Header: 0x93 0xB2, uint16 0, uint32 total length (written at the end at offset 4). Record: VT (uint16),
+    // name length in characters (uint16), hash (int32), record length (uint32), UTF-16 name, value, padding to 4 B.
+    // Record length = bytes from the record start including padding; the last record has, instead of the length, a negative offset
+    // to the first record (8 - start offset), as in all property bags written by VisiLogic.
     private static byte[] Serialize(IReadOnlyList<BagEntry> properties)
     {
         using var stream = new MemoryStream();
@@ -237,8 +239,8 @@ public static class HmiPropertyBag
         return stream.ToArray();
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Dopełnienie do wielokrotności 4 bajtów liczone względem początku rekordu, a nie początku pliku.
+    // [ALGORITHM AND MATH]
+    // Padding to a multiple of 4 bytes is computed relative to the record start, not the file start.
     private static void PadToFour(MemoryStream stream, int start)
     {
         var raw = (int)stream.Position - start;
@@ -250,7 +252,7 @@ public static class HmiPropertyBag
     }
 }
 
-/// <summary>Szablonowe property bagi (.bin) z katalogu <c>templates</c>; ładowane na żądanie.</summary>
+/// <summary>Template property bags (.bin) from the <c>templates</c> directory; loaded on demand.</summary>
 public sealed class HmiTemplateBags(string templatesDirectory)
 {
     private readonly Dictionary<HmiBagKind, byte[]> cache = [];
@@ -261,7 +263,7 @@ public sealed class HmiTemplateBags(string templatesDirectory)
     {
         if (kind == HmiBagKind.None)
         {
-            throw new ArgumentOutOfRangeException(nameof(kind), kind, "Brak szablonu dla elementu bez property bag.");
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, CoreText.HmiDisplays_BagNoneKind);
         }
 
         if (cache.TryGetValue(kind, out var cached))
@@ -272,7 +274,7 @@ public sealed class HmiTemplateBags(string templatesDirectory)
         var path = Path.Combine(TemplatesDirectory, $"{kind.ToString().ToLowerInvariant()}_propertybag.bin");
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException($"Brak szablonu property bag: {path}", path);
+            throw new FileNotFoundException(Msg.Format(CoreText.HmiDisplays_BagTemplateMissing, path), path);
         }
 
         var bytes = File.ReadAllBytes(path);

@@ -3,13 +3,13 @@ using System.Globalization;
 
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
-/// <summary>Paleta kolorów VisiLogic (indeksy tabeli HMI_Palettes) używana w ekranach HMI.</summary>
+/// <summary>VisiLogic color palette (indexes of the HMI_Palettes table) used in HMI screens.</summary>
 public static class HmiColors
 {
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Indeksy odczytane z HMI_Palettes projektów VisiLogic (wpis 4 B: kolor BGR + numer indeksu) i potwierdzone
-    // renderingiem edytora: 0 = czerwony, 5 = cyjan, 6 = biały, 7 = czarny. Pomyłka indeksu daje czerwony
-    // lub cyjanowy tekst na niebieskim tle, który na fizycznym LCD V350 jest nieczytelny.
+    // [INTENT AND RATIONALE]
+    // Indexes read from HMI_Palettes of VisiLogic projects (4 B entry: BGR color + index number) and confirmed
+    // by editor rendering: 0 = red, 5 = cyan, 6 = white, 7 = black. A wrong index gives red
+    // or cyan text on a blue background, which is unreadable on the physical V350 LCD.
     public const int Transparent = -1;
     public const int Red = 0;
     public const int Green = 1;
@@ -24,7 +24,7 @@ public static class HmiColors
     public const int ButtonRed = 96;
     public const int ButtonGreen = 97;
 
-    /// <summary>Granatowy (RGB 0,0,207 w HMI_Palettes); natywny kolor tekstu binarytext i ColorForeTouch.</summary>
+    /// <summary>Navy (RGB 0,0,207 in HMI_Palettes); native binarytext text color and ColorForeTouch.</summary>
     public const int Navy = 98;
     public const int Olive = 99;
     public const int Silver = 100;
@@ -32,7 +32,7 @@ public static class HmiColors
     public const int LightSteelBlue = 103;
     public const int ButtonBlue = 104;
 
-    /// <summary>Domyślne tło nowego ekranu VisiLogic (#5A74A8).</summary>
+    /// <summary>Default background of a new VisiLogic screen (#5A74A8).</summary>
     public const int DefaultPageBackground = SteelBlue;
 
     private static readonly Dictionary<string, int> Names = new(StringComparer.OrdinalIgnoreCase)
@@ -61,7 +61,7 @@ public static class HmiColors
 
     public static IReadOnlyCollection<string> KnownNames => Names.Keys;
 
-    /// <summary>Akceptuje nazwę koloru albo indeks palety -1..255.</summary>
+    /// <summary>Accepts a color name or a palette index -1..255.</summary>
     public static bool TryParse(string? text, out int color)
     {
         color = 0;
@@ -86,16 +86,16 @@ public static class HmiColors
     }
 }
 
-/// <summary>Czcionka z tabeli tblFonts szablonu ekranów: numer (FontCRC), wysokość komórki i szerokość znaku w pikselach.</summary>
+/// <summary>Font from the tblFonts table of the screen template: number (FontCRC), cell height and character width in pixels.</summary>
 public sealed record HmiFont(int Number, string Name, int CellHeight, int CharWidth)
 {
-    /// <summary>Minimalna wysokość elementu, przy której VisiLogic kompiluje tekst tą czcionką.</summary>
+    /// <summary>Minimum element height at which VisiLogic compiles text in this font.</summary>
     public int MinElementHeight => CellHeight + 1;
 
     public int TextWidth(string text) => text.Length * CharWidth;
 }
 
-/// <summary>Czcionki dostępne w szablonie <c>template_hmi_buffer.udb</c> (tblFonts).</summary>
+/// <summary>Fonts available in the <c>template_hmi_buffer.udb</c> template (tblFonts).</summary>
 public static class HmiFonts
 {
     public const int Small = 282392660;
@@ -106,10 +106,10 @@ public static class HmiFonts
     public const int ArialSmall = -1518859013;
     public const int ArialLarge = -1621546802;
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Wysokość komórki i szerokość znaku pochodzą z nagłówka FontHeader ("FT", wysokość, szerokość) w tblFonts.
-    // Element niższy niż komórka + 1 px albo węższy niż liczba znaków * szerokość znaku VisiLogic rysuje jako
-    // kreskowany i pomija przy kompilacji (IsCompiled = 0), więc nie trafia do sterownika.
+    // [ALGORITHM AND MATH]
+    // Cell height and character width come from the FontHeader header ("FT", height, width) in tblFonts.
+    // An element lower than the cell + 1 px or narrower than the character count * character width is drawn
+    // hatched by VisiLogic and skipped at compilation (IsCompiled = 0), so it does not reach the controller.
     private static readonly HmiFont[] Fonts =
     [
         new(Small, "Small", 13, 6),
@@ -129,7 +129,7 @@ public static class HmiFonts
         return font is not null;
     }
 
-    /// <summary>Akceptuje nazwę czcionki albo numer (FontCRC) istniejący w szablonie.</summary>
+    /// <summary>Accepts a font name or a number (FontCRC) existing in the template.</summary>
     public static bool TryParse(string? text, out int number)
     {
         number = 0;
@@ -150,7 +150,7 @@ public static class HmiFonts
     }
 }
 
-/// <summary>Kody typów elementów (kolumna <c>Type</c>) i typów zmiennych (kolumna <c>VarType</c>) tabeli HMI_Elements.</summary>
+/// <summary>Element type codes (<c>Type</c> column) and variable type codes (<c>VarType</c> column) of the HMI_Elements table.</summary>
 public static class HmiCodes
 {
     public const int Rectangle = 1;
@@ -178,7 +178,7 @@ public static class HmiCodes
     public const int DefaultFont = HmiFonts.Small;
     public const int StorageFont = HmiFonts.MediumBold;
 
-    /// <summary>Styl wypełnienia ramki bez kreskowania (HatchStyle 0 to kreskowanie poziome GDI).</summary>
+    /// <summary>Frame fill style without hatching (HatchStyle 0 is GDI horizontal hatching).</summary>
     public const int HatchNone = 99;
     public const int FrameHatchColor = HmiColors.ButtonRed;
     public const int VariableHatch = 4;
@@ -210,7 +210,7 @@ public static class HmiCodes
     public static IReadOnlyCollection<string> OperandTypeNames => OperandTypes.Keys;
 }
 
-/// <summary>Rodzaj szablonowego property bag (plik .bin) dołączanego do elementu zmiennej.</summary>
+/// <summary>Kind of the template property bag (.bin file) attached to a variable element.</summary>
 public enum HmiBagKind
 {
     None,
@@ -221,10 +221,10 @@ public enum HmiBagKind
     Trend,
 }
 
-/// <summary>Powiązanie elementu z operandem (tabela HMI_Operands); rola 1 = zmienna, 2 = dotyk.</summary>
+/// <summary>Link of an element to an operand (HMI_Operands table); role 1 = variable, 2 = touch.</summary>
 public sealed record HmiOperandLink(int Type, int Address, int Purpose);
 
-/// <summary>Płaski opis elementu ekranu: wartości domyślne odpowiadają kolumnom HMI_Elements.</summary>
+/// <summary>Flat description of a screen element: the default values correspond to HMI_Elements columns.</summary>
 public sealed record HmiElementSpec
 {
     public int Type { get; init; } = HmiCodes.Label;
@@ -269,8 +269,8 @@ public sealed record HmiElementSpec
 
     public int ColorBackTouch { get; init; } = HmiColors.LightSteelBlue;
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // 0 to wartość zapisywana przez VisiLogic w elementach bez dotyku; kolor ma znaczenie tylko dla przycisków.
+    // [INTENT AND RATIONALE]
+    // 0 is the value VisiLogic writes in elements without touch; the color matters only for buttons.
     public int ColorForeTouch { get; init; }
 
     public int StrStorageOprndAddr { get; init; }
@@ -279,16 +279,16 @@ public sealed record HmiElementSpec
 
     public HmiBagKind Bag { get; init; }
 
-    /// <summary>Gotowy property bag (BinaryText); gdy null, a <see cref="Bag"/> != None, bag pochodzi z szablonu .bin.</summary>
+    /// <summary>Ready property bag (BinaryText); when null and <see cref="Bag"/> != None, the bag comes from a .bin template.</summary>
     public byte[]? Binary { get; init; }
 
-    /// <summary>Wartości liczbowe nadpisywane w szablonowym property bag (nazwa klucza → wartość).</summary>
+    /// <summary>Numeric values overwritten in the template property bag (key name → value).</summary>
     public IReadOnlyDictionary<string, int> BagInts { get; init; } = new Dictionary<string, int>();
 
-    /// <summary>Wartości tekstowe nadpisywane w szablonowym property bag (nazwa klucza → tekst).</summary>
+    /// <summary>Text values overwritten in the template property bag (key name → text).</summary>
     public IReadOnlyDictionary<string, string> BagTexts { get; init; } = new Dictionary<string, string>();
 
-    /// <summary>Teksty wyświetlane na sterowniku, które muszą zmieścić się w elemencie czcionką <see cref="FitFont"/>.</summary>
+    /// <summary>Texts shown on the controller that must fit in the element in the <see cref="FitFont"/> font.</summary>
     public IReadOnlyList<string> FitTexts { get; init; } = [];
 
     public int FitFont { get; init; } = HmiCodes.DefaultFont;
@@ -296,17 +296,17 @@ public sealed record HmiElementSpec
     public IReadOnlyList<HmiOperandLink> Operands { get; init; } = [];
 }
 
-/// <summary>Skok ekranowy: dotknięcie bitu MB przełącza na ekran o podanym numerze (1-based).</summary>
+/// <summary>Screen jump: touching the MB bit switches to the screen with the given number (1-based).</summary>
 public sealed record HmiJumpSpec(int TouchAddress, int TargetDisplayId);
 
 public sealed record HmiDisplaySpec(string Name, bool IsStartUp, IReadOnlyList<HmiElementSpec> Elements, IReadOnlyList<HmiJumpSpec> Jumps);
 
-/// <summary>Fabryka elementów: ustawia wartości domyślne właściwe dla poszczególnych kontrolek.</summary>
+/// <summary>Element factory: sets the default values specific to each control.</summary>
 public static class HmiElements
 {
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Ramka w formacie VisiLogic: pióro 1 px, HatchStyle 99 (bez kreskowania), ColorHatch 96. Ramka z HatchStyle 0
-    // i PenWidth 0 jest rysowana jako kreskowana plama bez obrysu. Wypełnienie domyślnie przezroczyste (-1).
+    // [INTENT AND RATIONALE]
+    // Frame in VisiLogic format: 1 px pen, HatchStyle 99 (no hatching), ColorHatch 96. A frame with HatchStyle 0
+    // and PenWidth 0 is drawn as a hatched blot without an outline. The fill is transparent (-1) by default.
     public static HmiElementSpec Rectangle(int x, int y, int w, int h, int border, int fill) => new()
     {
         Type = HmiCodes.Rectangle,
@@ -374,9 +374,9 @@ public static class HmiElements
         Operands = touchAddress >= 0 ? [new HmiOperandLink(HmiCodes.OperandMb, touchAddress, 2)] : [],
     };
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Czcionka, kolor i format zmiennej są zapisane w property bag (fontnumber, colorfore, format); szablon .bin
-    // dostaje te wartości przy zapisie. storagefont musi wskazywać czcionkę istniejącą w tblFonts projektu.
+    // [INTENT AND RATIONALE]
+    // The variable font, color and format are stored in the property bag (fontnumber, colorfore, format); the .bin template
+    // receives these values when written. storagefont must point to a font existing in the project tblFonts.
     public static HmiElementSpec Numeric(
         int x, int y, int w, int h, int address, bool keypad, string? text, int fore, int back,
         int font = HmiCodes.DefaultFont, string format = HmiCodes.DefaultNumericFormat, string postfix = "") =>
@@ -416,11 +416,11 @@ public static class HmiElements
     public static HmiElementSpec Trend(int x, int y, int w, int h, int address, string? text) =>
         Variable(x, y, w, h, address, HmiCodes.VarTrend, HmiBagKind.Trend, text ?? "Trend Status", HmiColors.Black, HmiColors.ButtonBlue, 1, 0);
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Wartości natywnego elementu VisiLogic: FontNumber = CRC czcionki (0 = brak czcionki, napis niewidoczny na panelu),
-    // Flat3D 0, kolory kolumn = stan 0, ColorForeTouch 98 / ColorBackTouch 103. Do 2.0.0-beta.12 zapisywano
-    // FontNumber 0 i Flat3D 3, co przechodziło Build All, ale nie wyświetlało tekstu.
-    /// <summary>Tekst dwustanowy; <paramref name="foreOff"/> i <paramref name="backOff"/> to kolory stanu 0 (kolumny elementu).</summary>
+    // [WARNINGS AND CONSEQUENCES]
+    // Values of the native VisiLogic element: FontNumber = font CRC (0 = no font, the caption is invisible on the panel),
+    // Flat3D 0, column colors = state 0, ColorForeTouch 98 / ColorBackTouch 103. Up to 2.0.0-beta.12
+    // FontNumber 0 and Flat3D 3 were written, which passed Build All but did not display the text.
+    /// <summary>Two-state text; <paramref name="foreOff"/> and <paramref name="backOff"/> are the state 0 colors (element columns).</summary>
     public static HmiElementSpec BinaryText(
         int x, int y, int w, int h, int operandType, int address, byte[] bag, int foreOff, int backOff, int font, IReadOnlyList<string> texts) => new()
     {
@@ -452,9 +452,9 @@ public static class HmiElements
 
     private static HmiElementSpec Variable(int x, int y, int w, int h, int address, int varType, HmiBagKind bag, string text, int fore, int back, int flat3D, int keypad)
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Typy numeryczne (bargraph, tank, gauge, trend, numeric) zawsze wiążą operand MI; VisiLogic zapisuje
-        // dla wszystkich zmiennych HatchStyle 4.
+        // [INTENT AND RATIONALE]
+        // Numeric types (bargraph, tank, gauge, trend, numeric) always bind an MI operand; VisiLogic writes
+        // HatchStyle 4 for all variables.
         return new HmiElementSpec
         {
             Type = HmiCodes.Variable,

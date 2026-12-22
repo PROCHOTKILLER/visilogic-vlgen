@@ -21,7 +21,6 @@ public sealed class SchemaTextTests
     private static readonly string[] NotYetLocalizedNamespaces =
     [
         "VisiLogicGenerators.Core.Projects",
-        "VisiLogicGenerators.Core.HmiDisplays",
     ];
 
     [Fact]

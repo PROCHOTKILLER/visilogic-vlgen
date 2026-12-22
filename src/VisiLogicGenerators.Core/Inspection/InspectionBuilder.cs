@@ -1,24 +1,26 @@
 using System.Globalization;
 using VisiLogicGenerators.Core.Hardware;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Raport razem z ustaleniami (INS001–INS006; INS007 to wyjątek <see cref="DisplayNotFoundException"/>).</summary>
+/// <summary>Report together with the findings (INS001–INS006; INS007 is the <see cref="DisplayNotFoundException"/> exception).</summary>
 public sealed record InspectionResult(InspectionReport Report, IReadOnlyList<ToolIssue> Issues);
 
 /// <summary>
-/// Czysta logika agregacji migawki bazy do raportu (bez OleDb, testowalna).
+/// Pure logic aggregating a database snapshot into a report (without OleDb, testable).
 /// </summary>
 /// <remarks>
-/// [ZADANIA DO WYKONANIA (TODO)]
-/// Tabele Data Tables w .vlp są nierozpoznane; po identyfikacji dodać sekcję dataTables (na razie widoczne tylko w sekcji tables).
+/// [TODO]
+/// Data Tables tables in .vlp are not recognized; after identifying them add a dataTables section (for now visible only in the tables section).
 /// </remarks>
 public static class InspectionBuilder
 {
-    /// <param name="subroutine">Opcjonalna nazwa funkcji ograniczająca sekcję <c>ladder</c> (bez rozróżniania wielkości liter).</param>
-    /// <param name="displays">Opcjonalna lista ekranów (Id albo nazwa) dla szczegółów sekcji <c>displays</c>; nieznany ekran rzuca <see cref="DisplayNotFoundException"/> (INS007).</param>
+    /// <param name="subroutine">Optional function name limiting the <c>ladder</c> section (case-insensitive).</param>
+    /// <param name="displays">Optional list of screens (Id or name) for the details of the <c>displays</c> section; an unknown screen throws <see cref="DisplayNotFoundException"/> (INS007).</param>
     public static InspectionResult Build(
         string file,
         ExtractedDatabase source,
@@ -39,7 +41,7 @@ public static class InspectionBuilder
 
         foreach (var table in snapshot.MissingTables)
         {
-            issues.Add(new ToolIssue(ToolIssueSeverity.Info, InspectionIssueCodes.MissingTable, $"Brak tabeli {table}"));
+            issues.Add(new ToolIssue(ToolIssueSeverity.Info, InspectionIssueCodes.MissingTable, Msg.Format(CoreText.Inspection_MissingTable, table)));
         }
 
         var report = new InspectionReport(
@@ -58,7 +60,7 @@ public static class InspectionBuilder
         return new InspectionResult(report, issues);
     }
 
-    /// <summary>Zwarta postać adresów: <c>0-3,7,10-12</c> (posortowane, bez duplikatów; ciąg dwóch kolejnych to też zakres).</summary>
+    /// <summary>Compact form of addresses: <c>0-3,7,10-12</c> (sorted, without duplicates; a run of two consecutive ones is also a range).</summary>
     public static string FormatRanges(IEnumerable<int> addresses)
     {
         ArgumentNullException.ThrowIfNull(addresses);
@@ -91,7 +93,7 @@ public static class InspectionBuilder
         _ => "udb",
     };
 
-    // Opisy w bazie kończą się znakiem NUL: obcinamy od pierwszego \0.
+    // Descriptions in the database end with a NUL character: cut from the first \0.
     internal static string? CleanText(string? text)
     {
         if (text is null)
@@ -113,8 +115,8 @@ public static class InspectionBuilder
 
         var model = snapshot.HwElements.FirstOrDefault(e => e.GeneralType == 2 && !string.IsNullOrWhiteSpace(e.Model))?.Model
             ?? snapshot.HwElements.FirstOrDefault(e => e.GeneralType == 1 && !string.IsNullOrWhiteSpace(e.Model))?.Model;
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Operandy bez ElementId (odczyt podstawowy) nie budują list elementu, ale wchodzą do IoAssignments.
+        // [ERROR HANDLING AND EDGE CASES]
+        // Operands without ElementId (basic read) do not build element lists, but are included in IoAssignments.
         var operandsByElement = snapshot.HwOperands
             .Where(o => o.ElementId.HasValue)
             .ToLookup(o => o.ElementId!.Value);
@@ -143,8 +145,8 @@ public static class InspectionBuilder
         var rows = operandsByElement[id].ToList();
         var inputs = BuildRanges(rows.Where(o => o.IoId == -1 && o.TypeCode == OperandTypeCodes.Input).Select(o => o.Address));
         var outputs = BuildRanges(rows.Where(o => o.IoId == -1 && o.TypeCode == OperandTypeCodes.Output).Select(o => o.Address));
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // IOID funkcji Memory Linked bywa liczony od 0 (REF_HW: TA24 na szynie, V1210 z E3B); tylko -1 oznacza proste I/O.
+        // [ERROR HANDLING AND EDGE CASES]
+        // The IOID of a Memory Linked function is sometimes counted from 0 (REF_HW: TA24 on the rail, V1210 with E3B); only -1 means plain I/O.
         var linked = rows
             .Where(o => o.IoId >= 0 && o.IoGeneralType > 0)
             .GroupBy(o => o.IoId!.Value)
@@ -159,7 +161,7 @@ public static class InspectionBuilder
         };
     }
 
-    // Zakresy z posortowanych unikalnych adresów: kolejne liczby łączą się w jeden zakres (From..To włącznie).
+    // Ranges from sorted unique addresses: consecutive numbers merge into one range (From..To inclusive).
     private static List<HardwareAddressRange> BuildRanges(IEnumerable<int> addresses)
     {
         var sorted = addresses.Distinct().Order().ToList();
@@ -209,7 +211,7 @@ public static class InspectionBuilder
             return info;
         }
 
-        // Dla wejść analogowych Units = 1 oznacza tryb Fast (wbrew nazwie kolumny).
+        // For analog inputs Units = 1 means Fast mode (contrary to the column name).
         return info with
         {
             FilterType = first.FilterType,
@@ -232,7 +234,7 @@ public static class InspectionBuilder
             issues.Add(new ToolIssue(
                 ToolIssueSeverity.Warning,
                 InspectionIssueCodes.Orphans,
-                $"Rungi z FuncID spoza listy funkcji: {orphanStrips.ToString(CultureInfo.InvariantCulture)}"));
+                Msg.Format(CoreText.Inspection_OrphanRungFunctions, orphanStrips)));
         }
 
         var orphanElements = snapshot.Elements.Count(e => !stripIds.Contains(e.StripId));
@@ -241,7 +243,7 @@ public static class InspectionBuilder
             issues.Add(new ToolIssue(
                 ToolIssueSeverity.Warning,
                 InspectionIssueCodes.Orphans,
-                $"Elementy ze StripID spoza listy rungów: {orphanElements.ToString(CultureInfo.InvariantCulture)}"));
+                Msg.Format(CoreText.Inspection_OrphanElements, orphanElements)));
         }
 
         var stripsByFunction = snapshot.Strips.ToLookup(s => s.FuncId);
@@ -261,9 +263,9 @@ public static class InspectionBuilder
         return result;
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Sekcja ladder daje agentowi dokładnie to, czego potrzebuje do manifestu 'ladder': numery szczebli (1..n wg SeqNum),
-    // komentarze, nazwy typów elementów (te same co w 'expect.type') i operandy na pinach.
+    // [INTENT AND RATIONALE]
+    // The ladder section gives the agent exactly what it needs for the 'ladder' manifest: rung numbers (1..n by SeqNum),
+    // comments, element type names (the same as in 'expect.type') and the operands on the pins.
     private static List<LadderSubroutineInfo> BuildLadder(InspectionSnapshot snapshot, string? subroutine, List<ToolIssue> issues)
     {
         var constants = snapshot.Operands
@@ -272,11 +274,11 @@ public static class InspectionBuilder
             .ToDictionary(g => g.Key, g => CleanText(g.First().PowerUp));
         var functionNames = snapshot.LadderFunctions.ToDictionary(f => f.Id, f => CleanText(f.Name) ?? string.Empty);
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Odcisk używa znormalizowanych wartości stałych i nazw funkcji, tak samo jak planer (patrz RungFingerprint).
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Planer czyta OprndPowerUp = NULL jako 0 (ProjectSnapshotReader.ToDecimal), więc pusta wartość stałej daje tu również 0;
-        // inaczej odcisk z inspect różniłby się od odcisku planera i rungExpect zgłaszałby fałszywy PRJ043.
+        // [ALGORITHM AND MATH]
+        // The fingerprint uses normalized constant values and function names, the same as the planner (see RungFingerprint).
+        // [ERROR HANDLING AND EDGE CASES]
+        // The planner reads OprndPowerUp = NULL as 0 (ProjectSnapshotReader.ToDecimal), so an empty constant value also gives 0 here;
+        // otherwise the fingerprint from inspect would differ from the planner fingerprint and rungExpect would report a false PRJ043.
         var fingerprintConstants = new Dictionary<int, string?>();
         foreach (var operand in snapshot.Operands.Where(o => o.TypeCode == ConstantOperandType))
         {
@@ -305,7 +307,7 @@ public static class InspectionBuilder
                 issues.Add(new ToolIssue(
                     ToolIssueSeverity.Warning,
                     InspectionIssueCodes.ReadError,
-                    $"Sekcja ladder: brak funkcji o nazwie '{wanted}'."));
+                    Msg.Format(CoreText.Inspection_NoSuchFunction, wanted)));
             }
         }
 
@@ -480,7 +482,7 @@ public static class InspectionBuilder
             issues.Add(new ToolIssue(
                 ToolIssueSeverity.Warning,
                 InspectionIssueCodes.UnknownOperandTypes,
-                $"Nieznane kody typów operandów: {codes}"));
+                Msg.Format(CoreText.Inspection_UnknownOperandTypeCodes, codes)));
         }
 
         return map
@@ -503,9 +505,9 @@ public static class InspectionBuilder
             .ToList();
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Bez --display sekcja zostaje skrótem (Id, nazwa, liczby, GUID strony). Z --display zwracamy tylko wskazane ekrany
-    // wraz ze szczegółami elementów; ekran wskazany liczbą rozpoznajemy po Id, a gdy takiego Id brak, po nazwie.
+    // [INTENT AND RATIONALE]
+    // Without --display the section stays a summary (Id, name, counts, page GUID). With --display only the indicated screens are
+    // returned with element details; a screen given as a number is recognized by Id, and when there is no such Id, by name.
     private static List<DisplayInfo> BuildDisplays(InspectionSnapshot snapshot, IReadOnlyList<string>? displays, List<ToolIssue> issues)
     {
         var elements = snapshot.HmiElements.GroupBy(e => e.DisplayId).ToDictionary(g => g.Key, g => g.Count());
@@ -541,7 +543,11 @@ public static class InspectionBuilder
             {
                 var known = string.Join(", ", snapshot.Pages.OrderBy(p => p.Id).Select(p => $"{p.Id.ToString(CultureInfo.InvariantCulture)} {CleanText(p.Description)}".TrimEnd()));
                 throw new DisplayNotFoundException(
-                    $"{InspectionIssueCodes.UnknownDisplay}: nie ma ekranu '{wanted}' (--display przyjmuje Id albo nazwę). Ekrany w projekcie: {(known.Length == 0 ? "brak" : known)}.");
+                    Msg.Format(
+                        CoreText.Inspection_UnknownDisplay,
+                        InspectionIssueCodes.UnknownDisplay,
+                        wanted,
+                        known.Length == 0 ? CoreText.Inspection_None : known));
             }
 
             foreach (var page in matches)
@@ -556,7 +562,7 @@ public static class InspectionBuilder
         return selected;
     }
 
-    // Krzywe trendu: CurveID = (TrendID - 1) * 8 + n, n = 1..8.
+    // Trend curves: CurveID = (TrendID - 1) * 8 + n, n = 1..8.
     private static List<TrendInfo> BuildTrends(InspectionSnapshot snapshot) =>
         snapshot.Trends
             .Select(t =>

@@ -435,4 +435,661 @@
   <data name="Hardware_ListItemNotInteger" xml:space="preserve">
     <value>{0}: element '{1}' listy {2} nie jest liczbą całkowitą, pominięto</value>
   </data>
+  <data name="Common_DatabaseInArchiveTooLarge" xml:space="preserve">
+    <value>Baza w archiwum przekracza dozwolone {0} bajtów.</value>
+  </data>
+  <data name="Common_UnknownSection" xml:space="preserve">
+    <value>Nieznana sekcja '{0}'. Dozwolone: {1}.</value>
+  </data>
+  <data name="Common_NoSectionGiven" xml:space="preserve">
+    <value>Nie podano żadnej sekcji. Dozwolone: {0}.</value>
+  </data>
+  <data name="Common_FileMissing" xml:space="preserve">
+    <value>Brak pliku: {0}</value>
+  </data>
+  <data name="Common_FileNotFound" xml:space="preserve">
+    <value>Plik nie istnieje.</value>
+  </data>
+  <data name="Common_SerializationNull" xml:space="preserve">
+    <value>Serializacja raportu zwróciła null.</value>
+  </data>
+  <data name="Inspection_CorruptPropertyBag" xml:space="preserve">
+    <value>Uszkodzony property bag elementu {0} ekranu {1}: {2}</value>
+  </data>
+  <data name="Inspection_FieldVariable" xml:space="preserve">
+    <value>zmienna</value>
+  </data>
+  <data name="Inspection_FieldTouch" xml:space="preserve">
+    <value>dotyk</value>
+  </data>
+  <data name="Inspection_FieldVisibility" xml:space="preserve">
+    <value>widoczność</value>
+  </data>
+  <data name="Inspection_ColumnsDiffer" xml:space="preserve">
+    <value>Element {0} ekranu {1}: kolumny i HMI_Operands różnią się ({2}).</value>
+  </data>
+  <data name="Inspection_None" xml:space="preserve">
+    <value>brak</value>
+  </data>
+  <data name="Inspection_ColumnVsOperands" xml:space="preserve">
+    <value>{0}: kolumna {1}, HMI_Operands {2}</value>
+  </data>
+  <data name="Inspection_MissingTable" xml:space="preserve">
+    <value>Brak tabeli {0}</value>
+  </data>
+  <data name="Inspection_OrphanRungFunctions" xml:space="preserve">
+    <value>Rungi z FuncID spoza listy funkcji: {0}</value>
+  </data>
+  <data name="Inspection_OrphanElements" xml:space="preserve">
+    <value>Elementy ze StripID spoza listy rungów: {0}</value>
+  </data>
+  <data name="Inspection_NoSuchFunction" xml:space="preserve">
+    <value>Sekcja ladder: brak funkcji o nazwie '{0}'.</value>
+  </data>
+  <data name="Inspection_UnknownOperandTypeCodes" xml:space="preserve">
+    <value>Nieznane kody typów operandów: {0}</value>
+  </data>
+  <data name="Inspection_UnknownDisplay" xml:space="preserve">
+    <value>{0}: nie ma ekranu '{1}' (--display przyjmuje Id albo nazwę). Ekrany w projekcie: {2}.</value>
+  </data>
+  <data name="Inspection_TableError" xml:space="preserve">
+    <value>Tabela {0}: {1}</value>
+  </data>
+  <data name="Inspection_UnknownFormat" xml:space="preserve">
+    <value>Nieznany format pliku (sygnatura nie jest ZIP ani bazą Jet): {0}</value>
+  </data>
+  <data name="Inspection_NoUdbInArchive" xml:space="preserve">
+    <value>Archiwum nie zawiera bazy .udb (oczekiwano wpisu w katalogu głównym).</value>
+  </data>
+  <data name="Inspection_DatabaseFileTooLarge" xml:space="preserve">
+    <value>Baza w pliku przekracza dozwolone {0} bajtów.</value>
+  </data>
+  <data name="Xref_UnknownElementCode" xml:space="preserve">
+    <value>Nieznany kod elementu drabinki {0}: kierunek dostępu wywnioskowano z pinu (pole inferred). Operandy: {1}.</value>
+  </data>
+  <data name="Xref_MeaningNoWriter" xml:space="preserve">
+    <value>odczytywane, ale nigdzie niezapisywane (drabinka, HMI, sprzęt)</value>
+  </data>
+  <data name="Xref_MeaningNoReader" xml:space="preserve">
+    <value>zapisywane, ale nigdzie nieodczytywane</value>
+  </data>
+  <data name="Xref_MeaningBothWrite" xml:space="preserve">
+    <value>zapisywane zarówno z drabinki, jak i z HMI</value>
+  </data>
+  <data name="Xref_MeaningMultipleCoils" xml:space="preserve">
+    <value>sterowane przez kilka cewek bezpośrednich (wygrywa ostatnia wykonana)</value>
+  </data>
+  <data name="Xref_Finding" xml:space="preserve">
+    <value>Operandy {0}: {1} ({2} z zapytania {3}).</value>
+  </data>
+  <data name="Xref_MoreListed" xml:space="preserve">
+    <value>{0} (+{1} kolejnych)</value>
+  </data>
+  <data name="Xref_EmptyOperand" xml:space="preserve">
+    <value>pusty operand (oczekiwano np. 'MB 257' albo 'MI 10-14')</value>
+  </data>
+  <data name="Xref_UnknownOperandType" xml:space="preserve">
+    <value>nieznany typ operandu w '{0}' (dozwolone: {1})</value>
+  </data>
+  <data name="Xref_MissingAddress" xml:space="preserve">
+    <value>brak adresu w '{0}' (oczekiwano np. 'MB 257' albo 'MB 257-260')</value>
+  </data>
+  <data name="Xref_BadAddress" xml:space="preserve">
+    <value>zły adres w '{0}' (oczekiwano liczby 0..{1} albo zakresu od-do)</value>
+  </data>
+  <data name="Xref_ReversedRange" xml:space="preserve">
+    <value>zakres w '{0}' jest odwrócony (pierwszy adres większy od drugiego)</value>
+  </data>
+  <data name="Xref_RangeTooLarge" xml:space="preserve">
+    <value>zakres w '{0}' obejmuje więcej niż {1} adresów</value>
+  </data>
+  <data name="Verification_NotVlpZip" xml:space="preserve">
+    <value>Plik nie jest archiwum ZIP projektu .vlp.</value>
+  </data>
+  <data name="Verification_NoDatabaseInArchive" xml:space="preserve">
+    <value>Archiwum nie zawiera bazy {0}: {1}</value>
+  </data>
+  <data name="Verification_CrcNotComputed" xml:space="preserve">
+    <value>Nie policzono CRC tabeli funkcji: {0}</value>
+  </data>
+  <data name="Verification_DatabaseReadFailed" xml:space="preserve">
+    <value>Nie udało się odczytać bazy projektu: {0}</value>
+  </data>
+  <data name="Verification_ProjectSummary" xml:space="preserve">
+    <value>Funkcji: {0}, szczebli: {1}, ekranów: {2}, elementów HMI: {3}, trendów: {4}.</value>
+  </data>
+  <data name="Verification_VisiLogicRejects" xml:space="preserve">
+    <value>VisiLogic odrzuci projekt (Error 20101025).</value>
+  </data>
+  <data name="Verification_SignaturePatternOnly" xml:space="preserve">
+    <value>Podpis zgodny ze wzorem; CRC tabeli funkcji nie sprawdzono (wymaga vlgen x86 i COM VisiLogic).</value>
+  </data>
+  <data name="Verification_SignatureMissing" xml:space="preserve">
+    <value>Podpis projektu (ProjectTable 58) jest pusty albo go brak. {0}</value>
+  </data>
+  <data name="Verification_SignatureBadTimestamp" xml:space="preserve">
+    <value>ProjectTable 121 (znacznik czasu podpisu) nie ma postaci DD_MM_YY_HH_NN_SS. {0}</value>
+  </data>
+  <data name="Verification_SignatureMalformed" xml:space="preserve">
+    <value>Podpis projektu (ProjectTable 58) nie odpowiada wzorowi dla ProjectTable 121. {0}</value>
+  </data>
+  <data name="Verification_SignatureCrcMismatch" xml:space="preserve">
+    <value>Podpis projektu (ProjectTable 58) nie zgadza się z CRC tabeli LdrFunctions. {0}</value>
+  </data>
+  <data name="Verification_UnknownSignatureState" xml:space="preserve">
+    <value>Nieznany stan podpisu.</value>
+  </data>
+  <data name="Verification_SchemaIncomplete" xml:space="preserve">
+    <value>niepełny</value>
+  </data>
+  <data name="Verification_SchemaLimited" xml:space="preserve">
+    <value>Schemat bazy: {0}; brak rejestru DownloadDLUs, kolumn GUID albo kolumn układu HMI, więc pominięto kontrole {1}.</value>
+  </data>
+  <data name="Verification_OrphanStrips" xml:space="preserve">
+    <value>Osierocone szczeble (FuncID bez funkcji)</value>
+  </data>
+  <data name="Verification_OrphanElements" xml:space="preserve">
+    <value>Osierocone elementy drabinki (StripID bez szczebla)</value>
+  </data>
+  <data name="Verification_OrphanBindings" xml:space="preserve">
+    <value>Osierocone powiązania operandów (ElmntID bez elementu)</value>
+  </data>
+  <data name="Verification_OrphanRiseFalls" xml:space="preserve">
+    <value>Osierocone wiersze RiseFallTbl (StripID bez szczebla)</value>
+  </data>
+  <data name="Verification_SeqNumNotContiguous" xml:space="preserve">
+    <value>SeqNum szczebli nie tworzy ciągu 1..n.</value>
+  </data>
+  <data name="Verification_ModuleStartReturn" xml:space="preserve">
+    <value>Start modułu (_Start) nie może mieć Return Strip.</value>
+  </data>
+  <data name="Verification_SingleReturnStrip" xml:space="preserve">
+    <value>Funkcja musi mieć dokładnie jeden Return Strip, ostatni w kolejności.</value>
+  </data>
+  <data name="Verification_OperandsMissing" xml:space="preserve">
+    <value>Operandy użyte w drabince lub HMI bez wiersza w LdrOperands: {0} (typ:adres: {1}).</value>
+  </data>
+  <data name="Verification_ElementsOnMissingScreens" xml:space="preserve">
+    <value>Elementy HMI na nieistniejących ekranach</value>
+  </data>
+  <data name="Verification_ElementsWithoutDlu" xml:space="preserve">
+    <value>Elementy HMI bez DLU</value>
+  </data>
+  <data name="Verification_DuplicateGuids" xml:space="preserve">
+    <value>Zduplikowane GUID ekranów i elementów HMI</value>
+  </data>
+  <data name="Verification_ScreensWithoutDlu" xml:space="preserve">
+    <value>Ekrany bez wiersza DLU</value>
+  </data>
+  <data name="Verification_MoreSuffix" xml:space="preserve">
+    <value> i {0} kolejnych</value>
+  </data>
+  <data name="Verification_ScreensWrongTopic" xml:space="preserve">
+    <value>Ekrany z elementami HMI i DLU o TopicType innym niż 3: {0} (ID: {1}{2}).</value>
+  </data>
+  <data name="Verification_DluCountMismatch" xml:space="preserve">
+    <value>Liczba wierszy DownloadDLUs ({0}) różni się od MAX(Guid)+1 ({1}).</value>
+  </data>
+  <data name="Verification_FunctionsWithoutDlu" xml:space="preserve">
+    <value>Funkcje bez DLU kodu lub danych</value>
+  </data>
+  <data name="Verification_CallMissingFunction" xml:space="preserve">
+    <value>Wywołania nieistniejącej funkcji (ElmntID)</value>
+  </data>
+  <data name="Verification_ElementOverlap" xml:space="preserve">
+    <value>Szczeble z elementami w tym samym polu siatki (StripID)</value>
+  </data>
+  <data name="Verification_JunctionGaps" xml:space="preserve">
+    <value>Szczeble z liniami pionowymi (101) niepołączonymi z linią poziomą lub elementem: {0} (ID: {1}{2}).</value>
+  </data>
+  <data name="Verification_TrendHistory" xml:space="preserve">
+    <value>Suma historii trendów ({0}) przekracza limit {1}; Download będzie zablokowany (błąd 56).</value>
+  </data>
+  <data name="Verification_HwUnitCount" xml:space="preserve">
+    <value>HW_Elements zawiera {0} jednostek głównych (GeneralType 1, RailIndex -1); wymagana jest dokładnie jedna.</value>
+  </data>
+  <data name="Verification_HwConfigurationCount" xml:space="preserve">
+    <value>HW_Elements zawiera {0} głównych konfiguracji I/O (GeneralType 2, RailIndex -1); dozwolona jest co najwyżej jedna.</value>
+  </data>
+  <data name="Verification_HwModulePositionRange" xml:space="preserve">
+    <value>Moduły rozszerzeń (GeneralType 3) z pozycją poza zakresem 1..8</value>
+  </data>
+  <data name="Verification_HwModuleSamePosition" xml:space="preserve">
+    <value>Moduły rozszerzeń (GeneralType 3) w tej samej pozycji</value>
+  </data>
+  <data name="Verification_HwOperandsUnknownElement" xml:space="preserve">
+    <value>Wiersze HW_Elements_Operands wskazują nieistniejący element (ElementID spoza HW_Elements)</value>
+  </data>
+  <data name="Verification_HwInternalAdapter" xml:space="preserve">
+    <value>Moduł z wbudowanym adapterem (InternalAdapter 1) współistnieje z innymi modułami rozszerzeń</value>
+  </data>
+  <data name="Verification_HwIncompatible" xml:space="preserve">
+    <value>Elementy niezgodne z jednostką '{0}' według katalogu sprzętu: {1}.</value>
+  </data>
+  <data name="Verification_HwDuplicateChannel" xml:space="preserve">
+    <value>Kanał {0} {1} ma {2} przypisania Memory Linked; dozwolone jest jedno (duplicate definition).</value>
+  </data>
+  <data name="Verification_HwAssignmentProblem" xml:space="preserve">
+    <value>Przypisanie IOID {0} elementu '{1}' (ElementID {2}): {3}</value>
+  </data>
+  <data name="Verification_HwChannelNotInIni" xml:space="preserve">
+    <value>kanał {0} nie występuje w pliku ini ({1}).</value>
+  </data>
+  <data name="Verification_HwModeNotAllowed" xml:space="preserve">
+    <value>tryb (IOType) {0} nie należy do opcji kanału {1} ({2}).</value>
+  </data>
+  <data name="Verification_HwOperandCount" xml:space="preserve">
+    <value>kanał {0} wymaga {1} operandów, a przypisanie ma {2}.</value>
+  </data>
+  <data name="Verification_HwOperandTypeNotAllowed" xml:space="preserve">
+    <value>operand {0} ma typ {1} niedozwolony dla slotu kanału {2} (dozwolone kody typów: {3}).</value>
+  </data>
+  <data name="Verification_HwOperandShared" xml:space="preserve">
+    <value>Ten sam operand jest przypisany do kilku przypisań Memory Linked: {0} (typ:adres: {1}).</value>
+  </data>
+  <data name="Verification_IoWithoutHardware" xml:space="preserve">
+    <value>Wejścia lub wyjścia użyte w LAD albo HMI bez odpowiadającego wiersza sprzętu w HW_Elements_Operands: {0} ({1}{2}).</value>
+  </data>
+  <data name="Verification_HwSkippedNoCatalog" xml:space="preserve">
+    <value>Pominięto kontrole sprzętu wymagające katalogu (PRJ127, PRJ130 i zgodność elementów w PRJ131): nie przekazano katalogu sprzętu.</value>
+  </data>
+  <data name="Verification_HwSkippedCatalogNotLoaded" xml:space="preserve">
+    <value>Pominięto kontrole sprzętu wymagające katalogu (PRJ127, PRJ130 i zgodność elementów w PRJ131): katalog sprzętu nie został wczytany ({0}).</value>
+  </data>
+  <data name="Verification_HwSkippedUnknownModels" xml:space="preserve">
+    <value>Pominięto kontrole sprzętu wymagające katalogu (PRJ127, PRJ130 i zgodność elementów w PRJ131): modele spoza katalogu: {0} ({1}{2}).</value>
+  </data>
+  <data name="Verification_HmiTextOverflow" xml:space="preserve">
+    <value>Element HMI {0} (ekran {1}): tekst „{2}” nie mieści się: Dx {3}/wymagane {4}, Dy {5}/wymagane {6}.</value>
+  </data>
+  <data name="Verification_HmiFontUnknown" xml:space="preserve">
+    <value>Czcionka {0} nie występuje w tblFonts albo ma uszkodzony FontHeader; nie sprawdzono mieszczenia tekstu elementów: {1} (ID: {2}{3}).</value>
+  </data>
+  <data name="Verification_HmiOverlap" xml:space="preserve">
+    <value>Ekran {0}: nakładające się elementy tekstu, zmiennych i przycisków: {1} par (ID: {2}{3}).</value>
+  </data>
+  <data name="Verification_HmiTouchMirror" xml:space="preserve">
+    <value>TouchOprndAddr różni się od operandu dotyku w HMI_Operands (cel 2), elementów HMI</value>
+  </data>
+  <data name="Verification_HmiVisibilityMirror" xml:space="preserve">
+    <value>VisibleOpAddr różni się od operandu widoczności w HMI_Operands (cel 5), elementów HMI</value>
+  </data>
+  <data name="Verification_HmiDuplicateTouch" xml:space="preserve">
+    <value>Ekran {0}: operand dotyku MB{1} jest użyty przez {2} elementów (ID: {3}{4}); VisiLogic odrzuci projekt (taki sam adres operandu dotyku).</value>
+  </data>
+  <data name="Verification_HmiMoreDuplicateTouch" xml:space="preserve">
+    <value>Zdublowanych operandów dotyku jest więcej: pokazano {0} z {1}.</value>
+  </data>
+  <data name="Verification_VlxSummary" xml:space="preserve">
+    <value>Pasków: {0}, elementów: {1}, powiązań: {2}, operandów: {3}.</value>
+  </data>
+  <data name="Verification_VlxNoFunctionRecord" xml:space="preserve">
+    <value>Brak rekordu w expimp_LdrFunctions.</value>
+  </data>
+  <data name="Verification_VlxSeveralFunctionRecords" xml:space="preserve">
+    <value>expimp_LdrFunctions zawiera {0} rekordów (oczekiwano 1).</value>
+  </data>
+  <data name="Verification_VlxFuncIdNull" xml:space="preserve">
+    <value>FuncID funkcji jest NULL.</value>
+  </data>
+  <data name="Verification_VlxFuncNameEmpty" xml:space="preserve">
+    <value>Nazwa funkcji (FuncName) jest pusta.</value>
+  </data>
+  <data name="Verification_VlxStripNull" xml:space="preserve">
+    <value>Pasek z NULL w StripID lub SeqNum.</value>
+  </data>
+  <data name="Verification_VlxDuplicateStripId" xml:space="preserve">
+    <value>Powtórzony StripID {0}.</value>
+  </data>
+  <data name="Verification_VlxReturnStripCount" xml:space="preserve">
+    <value>Oczekiwano dokładnie jednego Return Strip (IsReturnStrip = -1), znaleziono {0}.</value>
+  </data>
+  <data name="Verification_VlxReturnStripNotLast" xml:space="preserve">
+    <value>Return Strip nie jest ostatnim paskiem (SeqNum).</value>
+  </data>
+  <data name="Verification_VlxDuplicateElementId" xml:space="preserve">
+    <value>Powtórzony ElmntID {0}.</value>
+  </data>
+  <data name="Verification_ElementPlace" xml:space="preserve">
+    <value>element {0}</value>
+  </data>
+  <data name="Verification_VlxElementNull" xml:space="preserve">
+    <value>Element z NULL w polach kluczowych lub geometrii.</value>
+  </data>
+  <data name="Verification_VlxElementUnknownStrip" xml:space="preserve">
+    <value>Element wskazuje nieistniejący pasek {0}.</value>
+  </data>
+  <data name="Verification_VlxUnknownElementCode" xml:space="preserve">
+    <value>Nieznany kod elementu {0}.</value>
+  </data>
+  <data name="Verification_VlxUnexpectedRow" xml:space="preserve">
+    <value>Ys={0}, oczekiwano {1}.</value>
+  </data>
+  <data name="Verification_VlxLegacyCoilLayout" xml:space="preserve">
+    <value>Układ sprzed beta.11 (cewka X {0}); wygeneruj ponownie.</value>
+  </data>
+  <data name="Verification_VlxCoilColumn" xml:space="preserve">
+    <value>Cewka powinna mieć Xs={0}, jest {1}.</value>
+  </data>
+  <data name="Verification_VlxStripIssue" xml:space="preserve">
+    <value>Pasek {0}: {1}.</value>
+  </data>
+  <data name="Verification_VlxElementsOverlap" xml:space="preserve">
+    <value>Elementy {0} i {1} nakładają się w pasku {2}.</value>
+  </data>
+  <data name="Verification_VlxOperandNull" xml:space="preserve">
+    <value>Operand z NULL w OprndType lub OprndAddress.</value>
+  </data>
+  <data name="Verification_VlxEmptyRegistry" xml:space="preserve">
+    <value>Powiązania elementów istnieją, ale rejestr operandów jest pusty.</value>
+  </data>
+  <data name="Verification_VlxBindingNull" xml:space="preserve">
+    <value>Powiązanie z NULL w ElmntID, typie lub adresie operandu.</value>
+  </data>
+  <data name="Verification_VlxBindingUnknownElement" xml:space="preserve">
+    <value>Powiązanie wskazuje nieistniejący element.</value>
+  </data>
+  <data name="Verification_VlxUnknownOperandType" xml:space="preserve">
+    <value>Nieznany typ operandu {0}.</value>
+  </data>
+  <data name="Verification_VlxAddressOutOfRange" xml:space="preserve">
+    <value>Adres operandu {0} poza zakresem 0..8191.</value>
+  </data>
+  <data name="Verification_VlxOperandNotRegistered" xml:space="preserve">
+    <value>Operand typu {0}, adres {1} nie występuje w expimp_LdrOperands.</value>
+  </data>
+  <data name="Verification_VldMissingEntry" xml:space="preserve">
+    <value>Archiwum nie zawiera wpisu {0}.</value>
+  </data>
+  <data name="Verification_VldInvalidZip" xml:space="preserve">
+    <value>Plik nie jest poprawnym archiwum ZIP: {0}</value>
+  </data>
+  <data name="Verification_VldDatabaseReadFailed" xml:space="preserve">
+    <value>Nie udało się odczytać bazy ekranów (schemat?): {0}</value>
+  </data>
+  <data name="Verification_VldPagesEmpty" xml:space="preserve">
+    <value>Tabela Pages jest pusta (0 ekranów).</value>
+  </data>
+  <data name="Verification_VldTableMismatch" xml:space="preserve">
+    <value>Niezgodne tabele: Pages={0}, Pages_all={1}, DisplayNote={2}.</value>
+  </data>
+  <data name="Verification_VldSummary" xml:space="preserve">
+    <value>Ekranów: {0}, elementów: {1}, skoków: {2}.</value>
+  </data>
+  <data name="Verification_VldJumpLimitAboveRule" xml:space="preserve">
+    <value>Skonfigurowany limit skoków ({0}) jest większy niż reguła V350 ({1} na ekran).</value>
+  </data>
+  <data name="Verification_VldJumpLimitExceeded" xml:space="preserve">
+    <value>Ekran {0} ma {1} skoków, limit wynosi {2}.</value>
+  </data>
+  <data name="Verification_VldJumpRuleExceeded" xml:space="preserve">
+    <value>Ekran {0} ma {1} skoków; V350 obsługuje maksymalnie {2}.</value>
+  </data>
+  <data name="Verification_VldJumpsOnMissingScreen" xml:space="preserve">
+    <value>Skoki przypisane do nieistniejącego ekranu {0}.</value>
+  </data>
+  <data name="Verification_VldJumpToMissingScreen" xml:space="preserve">
+    <value>Skok z ekranu {0} wskazuje nieistniejący ekran {1}.</value>
+  </data>
+  <data name="Verification_VldElementNull" xml:space="preserve">
+    <value>Element z NULL w polach obowiązkowych.</value>
+  </data>
+  <data name="Verification_VldDuplicateElementId" xml:space="preserve">
+    <value>Powtórzone ID elementu.</value>
+  </data>
+  <data name="Verification_VldElementMissingScreen" xml:space="preserve">
+    <value>Element wskazuje nieistniejący ekran {0}.</value>
+  </data>
+  <data name="Verification_VldElementOffScreen" xml:space="preserve">
+    <value>Element poza ekranem {0}: Xs={1}, Ys={2}, Dx={3}, Dy={4}.</value>
+  </data>
+  <data name="Verification_VldVariableWithoutBag" xml:space="preserve">
+    <value>Element zmiennej nie ma property bag (Binary = NULL).</value>
+  </data>
+  <data name="Verification_VldHatchedFrame" xml:space="preserve">
+    <value>Ramka z HatchStyle {0} jest rysowana jako kreskowana plama; ramka VisiLogic ma HatchStyle {1} i PenWidth 1.</value>
+  </data>
+  <data name="Verification_VldFrameWithoutOutline" xml:space="preserve">
+    <value>Ramka z PenWidth 0 nie ma widocznego obrysu.</value>
+  </data>
+  <data name="Verification_VldOperandUnknownElement" xml:space="preserve">
+    <value>Powiązanie operandu wskazuje nieistniejący element {0}.</value>
+  </data>
+  <data name="Verification_VldFontNotInTemplate" xml:space="preserve">
+    <value>Czcionka {0} nie występuje w szablonie ekranów; sprawdź, czy istnieje w projekcie VisiLogic.</value>
+  </data>
+  <data name="Verification_VldTextDoesNotFit" xml:space="preserve">
+    <value>Tekst '{0}' nie mieści się w elemencie {1}x{2} czcionką {3} (min. wys. {4} px, szer. ok. {5} px); VisiLogic nie skompiluje elementu.</value>
+  </data>
+  <data name="Verification_DtInvalidXml" xml:space="preserve">
+    <value>Niepoprawny XML: {0}</value>
+  </data>
+  <data name="Verification_DtRootElement" xml:space="preserve">
+    <value>Elementem głównym musi być &lt;DataTables&gt;.</value>
+  </data>
+  <data name="Verification_DtNoTables" xml:space="preserve">
+    <value>Brak elementów &lt;DataTable&gt;.</value>
+  </data>
+  <data name="Verification_DtTablePlace" xml:space="preserve">
+    <value>tabela {0}</value>
+  </data>
+  <data name="Verification_DtSummary" xml:space="preserve">
+    <value>Zweryfikowano tabel: {0}.</value>
+  </data>
+  <data name="Verification_DtNoTableName" xml:space="preserve">
+    <value>Brak nazwy tabeli.</value>
+  </data>
+  <data name="Verification_DtDuplicateTableName" xml:space="preserve">
+    <value>Nazwa tabeli '{0}' powtarza się.</value>
+  </data>
+  <data name="Verification_DtNumOfRows" xml:space="preserve">
+    <value>NumOfRows musi być liczbą dodatnią.</value>
+  </data>
+  <data name="Verification_DtNoColumns" xml:space="preserve">
+    <value>Tabela nie ma kolumn.</value>
+  </data>
+  <data name="Verification_DtColumnPlace" xml:space="preserve">
+    <value>{0}, kolumna {1}</value>
+  </data>
+  <data name="Verification_DtNoColumnDescription" xml:space="preserve">
+    <value>Brak opisu kolumny.</value>
+  </data>
+  <data name="Verification_DtBadTypeOrSize" xml:space="preserve">
+    <value>DataType (1..9) lub Size (&gt;= 1) niepoprawne.</value>
+  </data>
+  <data name="Verification_DtCellsDataEmpty" xml:space="preserve">
+    <value>CellsData jest puste.</value>
+  </data>
+  <data name="Verification_DtCellsDataNotBase64" xml:space="preserve">
+    <value>CellsData nie jest poprawnym Base64.</value>
+  </data>
+  <data name="Verification_DtCellsDataSize" xml:space="preserve">
+    <value>CellsData ma {0} B, oczekiwano {1} B (wiersze x szerokość wiersza).</value>
+  </data>
+  <data name="Verification_DtRowCount" xml:space="preserve">
+    <value>Liczba &lt;Row&gt; ({0}) różni się od NumOfRows ({1}).</value>
+  </data>
+  <data name="Verification_JunctionSegmentEnd" xml:space="preserve">
+    <value>odcinek 101 w kolumnie {0}: koniec w rzędzie {1} nie dotyka końca linii 100 ani krawędzi elementu</value>
+  </data>
+  <data name="Verification_JunctionUnsplitLine" xml:space="preserve">
+    <value>linia 100 przechodzi przez punkt styku odcinka 101 (kolumna {0}, rząd {1}) bez podziału</value>
+  </data>
+  <data name="Verification_CsvHeader" xml:space="preserve">
+    <value>Nagłówek niezgodny ze specyfikacją (oczekiwano: {0}).</value>
+  </data>
+  <data name="Verification_Line" xml:space="preserve">
+    <value>wiersz {0}</value>
+  </data>
+  <data name="Verification_CsvQuote" xml:space="preserve">
+    <value>Cudzysłów w wierszu: parser VisiLogic go nie obsługuje.</value>
+  </data>
+  <data name="Verification_CsvTooManyFields" xml:space="preserve">
+    <value>Za dużo pól ({0} &gt; {1}); opis zawiera przecinek?</value>
+  </data>
+  <data name="Verification_CsvAddressOrder" xml:space="preserve">
+    <value>Adres '{0}' poza kolejnością (oczekiwano {1}).</value>
+  </data>
+  <data name="Verification_CsvDescriptionTooLong" xml:space="preserve">
+    <value>Opis {0} dłuższy niż {1} znaków.</value>
+  </data>
+  <data name="Verification_CsvRowCount" xml:space="preserve">
+    <value>Liczba wierszy danych {0}, oczekiwano {1}.</value>
+  </data>
+  <data name="Verification_CsvSummary" xml:space="preserve">
+    <value>Zweryfikowano {0} adresów.</value>
+  </data>
+  <data name="Hardware_DirectionInput" xml:space="preserve">
+    <value>wejście</value>
+  </data>
+  <data name="Hardware_DirectionOutput" xml:space="preserve">
+    <value>wyjście</value>
+  </data>
+  <data name="Hardware_OwnerElement" xml:space="preserve">
+    <value>elementu '{0}' (ElementID {1})</value>
+  </data>
+  <data name="Hardware_OwnerConfiguration" xml:space="preserve">
+    <value>konfiguracji I/O '{0}'</value>
+  </data>
+  <data name="Hardware_OwnerModule" xml:space="preserve">
+    <value>modułu '{0}' (pozycja {1})</value>
+  </data>
+  <data name="Hardware_ChannelWithKind" xml:space="preserve">
+    <value>kanał {0} ({1})</value>
+  </data>
+  <data name="Hardware_HighSpeedConflict" xml:space="preserve">
+    <value>Szybkie {0} nr {1} {2} ma kilka definicji: {3}; VisiLogic przy Build All zgłasza duplicate definition.</value>
+  </data>
+  <data name="Hardware_HighSpeedConflictRemoveHint" xml:space="preserve">
+    <value>Zostaw jedno przypisanie (pozostałe usuń wpisem remove).</value>
+  </data>
+  <data name="HmiDisplays_ScreenTemplateMissing" xml:space="preserve">
+    <value>Brak szablonu ekranów HMI: {0}</value>
+  </data>
+  <data name="HmiDisplays_UnknownResolution" xml:space="preserve">
+    <value>nieznana rozdzielczość '{0}' ({1})</value>
+  </data>
+  <data name="HmiDisplays_NoScreensInFile" xml:space="preserve">
+    <value>brak ekranów (oczekiwano niepustej tablicy 'displays')</value>
+  </data>
+  <data name="HmiDisplays_ScreenPlace" xml:space="preserve">
+    <value>ekran {0}</value>
+  </data>
+  <data name="HmiDisplays_EmptyScreen" xml:space="preserve">
+    <value>pusty ekran</value>
+  </data>
+  <data name="HmiDisplays_ElementPlace" xml:space="preserve">
+    <value>{0}, element {1}</value>
+  </data>
+  <data name="HmiDisplays_JumpPlace" xml:space="preserve">
+    <value>{0}, skok {1}</value>
+  </data>
+  <data name="HmiDisplays_JumpFieldsRequired" xml:space="preserve">
+    <value>wymagane pola 'touch' i 'target'</value>
+  </data>
+  <data name="HmiDisplays_EmptyElement" xml:space="preserve">
+    <value>pusty element</value>
+  </data>
+  <data name="HmiDisplays_XyRequired" xml:space="preserve">
+    <value>wymagane pola 'x' i 'y'</value>
+  </data>
+  <data name="HmiDisplays_UnknownElementType" xml:space="preserve">
+    <value>nieznany typ elementu '{0}' (rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext)</value>
+  </data>
+  <data name="HmiDisplays_BinaryTextColorsUnused" xml:space="preserve">
+    <value>binarytext: pola 'color' i 'background' nie są używane (kolory elementu = stan 0); użyj colorOff/backgroundOff i colorOn/backgroundOn</value>
+  </data>
+  <data name="HmiDisplays_UnknownFont" xml:space="preserve">
+    <value>nieznana czcionka '{0}' ({1} lub numer z tblFonts szablonu)</value>
+  </data>
+  <data name="HmiDisplays_BadFormat" xml:space="preserve">
+    <value>niepoprawny format '{0}' (cyfry 9 i opcjonalnie jedna kropka, np. 9999 lub 999.9, maks. 10 znaków)</value>
+  </data>
+  <data name="HmiDisplays_OperandRequired" xml:space="preserve">
+    <value>wymagane pole 'operand'</value>
+  </data>
+  <data name="HmiDisplays_UnknownOperandType" xml:space="preserve">
+    <value>nieznany typ operandu '{0}' ({1})</value>
+  </data>
+  <data name="HmiDisplays_UnknownColor" xml:space="preserve">
+    <value>nieznany kolor '{0}' ({1} lub -1..255)</value>
+  </data>
+  <data name="HmiDisplays_Context" xml:space="preserve">
+    <value>ekrany HMI</value>
+  </data>
+  <data name="HmiDisplays_NoScreens" xml:space="preserve">
+    <value>brak ekranów</value>
+  </data>
+  <data name="HmiDisplays_OnlyOneStartup" xml:space="preserve">
+    <value>tylko jeden ekran może być startowy</value>
+  </data>
+  <data name="HmiDisplays_ScreenNameMissingOrTooLong" xml:space="preserve">
+    <value>brak nazwy ekranu albo nazwa dłuższa niż 255 znaków</value>
+  </data>
+  <data name="HmiDisplays_DuplicateName" xml:space="preserve">
+    <value>nazwa '{0}' powtarza się</value>
+  </data>
+  <data name="HmiDisplays_TooManyJumps" xml:space="preserve">
+    <value>{0} skoków; V350 obsługuje maksymalnie {1} na ekran</value>
+  </data>
+  <data name="HmiDisplays_JumpAddressOutOfRange" xml:space="preserve">
+    <value>adres MB skoku {0} poza zakresem 0..{1}</value>
+  </data>
+  <data name="HmiDisplays_JumpWithoutButton" xml:space="preserve">
+    <value>skok z bitu MB {0} nie ma na tym ekranie przycisku z tym operandem</value>
+  </data>
+  <data name="HmiDisplays_JumpUnknownScreen" xml:space="preserve">
+    <value>skok do nieistniejącego ekranu {0} (dostępne 1..{1})</value>
+  </data>
+  <data name="HmiDisplays_BadSize" xml:space="preserve">
+    <value>niepoprawny rozmiar {0}x{1}</value>
+  </data>
+  <data name="HmiDisplays_ElementOffScreen" xml:space="preserve">
+    <value>element poza ekranem {0}: x={1}, y={2}, szer.={3}, wys.={4}</value>
+  </data>
+  <data name="HmiDisplays_TextTooLong" xml:space="preserve">
+    <value>tekst dłuższy niż 255 znaków</value>
+  </data>
+  <data name="HmiDisplays_OperandAddressOutOfRange" xml:space="preserve">
+    <value>adres operandu {0} poza zakresem 0..{1}</value>
+  </data>
+  <data name="HmiDisplays_ButtonWithoutTouch" xml:space="preserve">
+    <value>przycisk '{0}' bez operandu dotyku MB (pole 'operand'); na sterowniku nie wykona żadnej akcji</value>
+  </data>
+  <data name="HmiDisplays_TextSameAsBackground" xml:space="preserve">
+    <value>tekst '{0}' ma ten sam kolor co tło ({1}) i jest niewidoczny</value>
+  </data>
+  <data name="HmiDisplays_FontNotInTemplate" xml:space="preserve">
+    <value>czcionka {0} nie istnieje w szablonie ekranów ({1})</value>
+  </data>
+  <data name="HmiDisplays_HeightTooSmall" xml:space="preserve">
+    <value>wysokość {0} px za mała dla czcionki {1} (minimum {2} px); VisiLogic nie skompiluje elementu</value>
+  </data>
+  <data name="HmiDisplays_TextTooWide" xml:space="preserve">
+    <value>tekst '{0}' wymaga ok. {1} px szerokości czcionką {2}, element ma {3} px; skróć tekst, poszerz element lub zmień czcionkę</value>
+  </data>
+  <data name="HmiDisplays_BagKeyExpectedNumber" xml:space="preserve">
+    <value>Klucz property bag '{0}' ma typ {1}, oczekiwano liczby (VT {2}).</value>
+  </data>
+  <data name="HmiDisplays_BagKeyExpectedText" xml:space="preserve">
+    <value>Klucz property bag '{0}' ma typ {1}, oczekiwano tekstu (VT {2}).</value>
+  </data>
+  <data name="HmiDisplays_BagMissingKeys" xml:space="preserve">
+    <value>Szablon property bag nie zawiera kluczy: {0}.</value>
+  </data>
+  <data name="HmiDisplays_BagNoSignature" xml:space="preserve">
+    <value>Property bag nie ma sygnatury 0x93 0xB2.</value>
+  </data>
+  <data name="HmiDisplays_BagBadLength" xml:space="preserve">
+    <value>Property bag: długość w nagłówku {0} poza zakresem 8..{1}.</value>
+  </data>
+  <data name="HmiDisplays_BagCorruptRecord" xml:space="preserve">
+    <value>Property bag: uszkodzony rekord pod offsetem {0}.</value>
+  </data>
+  <data name="HmiDisplays_BagNoneKind" xml:space="preserve">
+    <value>Brak szablonu dla elementu bez property bag.</value>
+  </data>
+  <data name="HmiDisplays_BagTemplateMissing" xml:space="preserve">
+    <value>Brak szablonu property bag: {0}</value>
+  </data>
 </root>

@@ -2,12 +2,12 @@ using System.Globalization;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Wspólny zapis operandu (<c>MI 21</c>) i rozpoznawanie „braku operandu” w kolumnach tabel HMI.</summary>
+/// <summary>Common operand notation (<c>MI 21</c>) and detection of "no operand" in the HMI table columns.</summary>
 internal static class OperandFormat
 {
     private const int SfCode = 8;
 
-    /// <summary>Nazwa typu operandu: MB, MI, ..., SF, SDW; strona HMI to <c>page</c>, nieznany kod to <c>type&lt;n&gt;</c>.</summary>
+    /// <summary>Operand type name: MB, MI, ..., SF, SDW; an HMI page is <c>page</c>, an unknown code is <c>type&lt;n&gt;</c>.</summary>
     public static string TypeName(int code) =>
         OperandTypeCodes.NameOf(code)
         ?? (code == SfCode
@@ -16,10 +16,10 @@ internal static class OperandFormat
                 ? "page"
                 : string.Create(CultureInfo.InvariantCulture, $"type{code}"));
 
-    /// <summary>Zapis <c>MB 257</c>.</summary>
+    /// <summary>Notation <c>MB 257</c>.</summary>
     public static string Format(int typeCode, int address) =>
         string.Create(CultureInfo.InvariantCulture, $"{TypeName(typeCode)} {address}");
 
-    /// <summary>Wartość −1, a przy typie 0 także adres 0, oznacza brak operandu.</summary>
+    /// <summary>The value -1, and with type 0 also address 0, means no operand.</summary>
     public static bool IsNone(int typeCode, int address) => address == -1 || (typeCode == 0 && address == 0);
 }

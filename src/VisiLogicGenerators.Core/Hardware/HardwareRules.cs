@@ -1,3 +1,5 @@
+using VisiLogicGenerators.Core.Resources;
+
 namespace VisiLogicGenerators.Core.Hardware;
 
 /// <summary>Pure hardware rules shared by the project planner and the verifier: model compatibility, operand types, physical point conflicts.</summary>
@@ -30,12 +32,9 @@ public static class HardwareRules
         _ => null,
     };
 
-    // [TODO]
-    // The returned Polish words are embedded in planner and verifier messages that are not localized yet;
-    // move them to CoreText together with those messages.
-    /// <summary>Polish direction name for messages (input or output).</summary>
+    /// <summary>Localized direction name for messages (input or output).</summary>
     public static string DirectionName(HardwareIoDirection direction) =>
-        direction == HardwareIoDirection.Input ? "wejście" : "wyjście";
+        direction == HardwareIoDirection.Input ? CoreText.Hardware_DirectionInput : CoreText.Hardware_DirectionOutput;
 
     /// <summary>Operand types allowed in channel slot <paramref name="k"/> (numbered from 1); a slot absent from ini gets <see cref="DefaultEnableTypes"/>.</summary>
     public static IReadOnlyList<int> EnableTypes(HardwareMemoryLinkedIo channel, int k) =>

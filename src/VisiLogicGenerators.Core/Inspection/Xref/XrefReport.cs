@@ -2,17 +2,17 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Core.Inspection.Xref;
 
-/// <summary>Użycie operandu w drabince: gdzie (podprogram, szczebel, element, pin) i jak (odczyt, zapis, odczyt i zapis, wywołanie).</summary>
-/// <param name="Subroutine">Nazwa podprogramu (funkcji).</param>
-/// <param name="FuncId">Id funkcji.</param>
-/// <param name="Rung">Numer szczebla w podprogramie (od 1, jak w <c>inspect --section ladder</c>).</param>
-/// <param name="StripId">Id szczebla w bazie.</param>
-/// <param name="Element">Nazwa typu elementu (np. <c>contact-no</c>, <c>coil-direct</c>).</param>
-/// <param name="X">Kolumna elementu w siatce.</param>
-/// <param name="Y">Wiersz elementu w siatce.</param>
-/// <param name="Pin">Pin operandu (<c>in1</c>, <c>in2</c>, <c>out1</c>).</param>
-/// <param name="Access">read, write, read-write, call albo unknown.</param>
-/// <param name="Inferred">True, gdy kierunek wywnioskowano z pinu dla nieznanego kodu elementu.</param>
+/// <summary>An operand use in the ladder: where (subroutine, rung, element, pin) and how (read, write, read and write, call).</summary>
+/// <param name="Subroutine">Subroutine (function) name.</param>
+/// <param name="FuncId">Function Id.</param>
+/// <param name="Rung">Rung number within the subroutine (from 1, as in <c>inspect --section ladder</c>).</param>
+/// <param name="StripId">Rung Id in the database.</param>
+/// <param name="Element">Element type name (e.g. <c>contact-no</c>, <c>coil-direct</c>).</param>
+/// <param name="X">Element column in the grid.</param>
+/// <param name="Y">Element row in the grid.</param>
+/// <param name="Pin">Operand pin (<c>in1</c>, <c>in2</c>, <c>out1</c>).</param>
+/// <param name="Access">read, write, read-write, call or unknown.</param>
+/// <param name="Inferred">True when the direction was inferred from the pin for an unknown element code.</param>
 public sealed record XrefLadderUse(
     string Subroutine,
     int FuncId,
@@ -25,15 +25,15 @@ public sealed record XrefLadderUse(
     string Access,
     bool? Inferred);
 
-/// <summary>Użycie operandu w HMI (element ekranu), trendach albo krzywych.</summary>
-/// <param name="Source">Tabela źródłowa (HMI_Operands, HMI_Elements, Pages, HMIJumps, Trends, Curves).</param>
-/// <param name="Purpose">Cel użycia: variable, touch, limits, visibility albo rola kolumny (enabled, isDisplayed, ...).</param>
-/// <param name="Access">read, write, read-write albo unknown.</param>
-/// <param name="Screen">Numer ekranu (null dla trendów i krzywych).</param>
-/// <param name="ScreenName">Nazwa ekranu.</param>
-/// <param name="ElementId">Id elementu ekranu (tylko gdy użycie należy do elementu).</param>
-/// <param name="ElementType">Nazwa typu elementu ekranu.</param>
-/// <param name="OwnerId">Id właściciela dla źródeł innych niż element (trend, krzywa, ekran).</param>
+/// <summary>An operand use in the HMI (screen element), trends or curves.</summary>
+/// <param name="Source">Source table (HMI_Operands, HMI_Elements, Pages, HMIJumps, Trends, Curves).</param>
+/// <param name="Purpose">Purpose of the use: variable, touch, limits, visibility or a column role (enabled, isDisplayed, ...).</param>
+/// <param name="Access">read, write, read-write or unknown.</param>
+/// <param name="Screen">Screen number (null for trends and curves).</param>
+/// <param name="ScreenName">Screen name.</param>
+/// <param name="ElementId">Screen element Id (only when the use belongs to an element).</param>
+/// <param name="ElementType">Screen element type name.</param>
+/// <param name="OwnerId">Owner Id for sources other than an element (trend, curve, screen).</param>
 public sealed record XrefHmiUse(
     string Source,
     string Purpose,
@@ -44,10 +44,10 @@ public sealed record XrefHmiUse(
     string? ElementType,
     int? OwnerId);
 
-/// <summary>Podsumowanie użyć operandu: liczba odczytów i zapisów w drabince oraz liczba użyć w HMI.</summary>
+/// <summary>Summary of operand uses: the number of reads and writes in the ladder and the number of HMI uses.</summary>
 public sealed record XrefUsageSummary(int Reads, int Writes, int HmiUses);
 
-/// <summary>Wynik dla jednego adresu: opis, power-up, przypisanie sprzętowe i wszystkie użycia.</summary>
+/// <summary>Result for one address: description, power-up, hardware assignment and all uses.</summary>
 public sealed record XrefItem(
     string Operand,
     int Address,
@@ -58,7 +58,7 @@ public sealed record XrefItem(
     IReadOnlyList<XrefLadderUse> Ladder,
     IReadOnlyList<XrefHmiUse> Hmi);
 
-/// <summary>Wynik jednego zapytania <c>--operand</c> (jeden adres albo zakres).</summary>
+/// <summary>Result of one <c>--operand</c> query (a single address or a range).</summary>
 public sealed record XrefQueryResult(
     string Query,
     string Type,
@@ -67,8 +67,8 @@ public sealed record XrefQueryResult(
     XrefUsageSummary Summary,
     IReadOnlyList<XrefItem> Items);
 
-/// <summary>Raport <c>xref</c>: plik, rodzaj kontenera i wyniki zapytań.</summary>
+/// <summary>The <c>xref</c> report: file, container kind and query results.</summary>
 public sealed record XrefReport(string File, string Kind, IReadOnlyList<XrefQueryResult> Queries);
 
-/// <summary>Raport razem z ustaleniami XRF001–XRF005 oraz ostrzeżeniami odczytu.</summary>
+/// <summary>The report together with the XRF001-XRF005 findings and the read warnings.</summary>
 public sealed record XrefResult(XrefReport Report, IReadOnlyList<ToolIssue> Issues);

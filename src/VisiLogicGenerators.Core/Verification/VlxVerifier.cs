@@ -1,6 +1,8 @@
 using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Verification;
@@ -15,7 +17,7 @@ public sealed record VlxBindingRow(int? ElementId, int? TypeCode, int? Address);
 
 public sealed record VlxOperandRow(int? TypeCode, int? Address);
 
-/// <summary>Zawartość pliku .vlx potrzebna do weryfikacji; wartości NULL z bazy są przenoszone jako null.</summary>
+/// <summary>Content of a .vlx file needed for verification; NULL values from the database are carried as null.</summary>
 public sealed record VlxSnapshot(
     IReadOnlyList<VlxFunctionRow> Functions,
     IReadOnlyList<VlxStripRow> Strips,
@@ -23,10 +25,10 @@ public sealed record VlxSnapshot(
     IReadOnlyList<VlxBindingRow> Bindings,
     IReadOnlyList<VlxOperandRow> Operands);
 
-/// <summary>Weryfikacja podprogramu .vlx: czysta logika reguł na <see cref="VlxSnapshot"/> oraz cienki czytnik bazy Jet.</summary>
+/// <summary>Verification of a .vlx subroutine: pure rule logic on <see cref="VlxSnapshot"/> and a thin Jet database reader.</summary>
 public static class VlxVerifier
 {
-    /// <summary>Kolumna cewki w układzie sprzed beta.11; akceptowana z ostrzeżeniem VLX038.</summary>
+    /// <summary>Coil column in the layout before beta.11; accepted with warning VLX038.</summary>
     private const int LegacyCoilColumn = 74;
 
     public static VerificationReport VerifyFile(VisiLogicDatabaseOptions database, string path)
@@ -36,7 +38,7 @@ public static class VlxVerifier
         if (!File.Exists(path))
         {
             var missing = new VerificationReport(path);
-            missing.Error("VLX001", "Plik nie istnieje.");
+            missing.Error("VLX001", CoreText.Common_FileNotFound);
             return missing;
         }
 
@@ -57,7 +59,7 @@ public static class VlxVerifier
         {
             report.Info(
                 "VLX000",
-                $"Pasków: {snapshot.Strips.Count}, elementów: {snapshot.Elements.Count}, powiązań: {snapshot.Bindings.Count}, operandów: {snapshot.Operands.Count}.");
+                Msg.Format(CoreText.Verification_VlxSummary, snapshot.Strips.Count, snapshot.Elements.Count, snapshot.Bindings.Count, snapshot.Operands.Count));
         }
 
         return report;
@@ -67,24 +69,24 @@ public static class VlxVerifier
     {
         if (snapshot.Functions.Count == 0)
         {
-            report.Error("VLX010", "Brak rekordu w expimp_LdrFunctions.");
+            report.Error("VLX010", CoreText.Verification_VlxNoFunctionRecord);
             return;
         }
 
         if (snapshot.Functions.Count > 1)
         {
-            report.Warning("VLX011", $"expimp_LdrFunctions zawiera {snapshot.Functions.Count} rekordów (oczekiwano 1).");
+            report.Warning("VLX011", Msg.Format(CoreText.Verification_VlxSeveralFunctionRecords, snapshot.Functions.Count));
         }
 
         var function = snapshot.Functions[0];
         if (function.FuncId is null)
         {
-            report.Error("VLX012", "FuncID funkcji jest NULL.");
+            report.Error("VLX012", CoreText.Verification_VlxFuncIdNull);
         }
 
         if (string.IsNullOrWhiteSpace(function.FuncName))
         {
-            report.Error("VLX013", "Nazwa funkcji (FuncName) jest pusta.");
+            report.Error("VLX013", CoreText.Verification_VlxFuncNameEmpty);
         }
     }
 
@@ -92,26 +94,26 @@ public static class VlxVerifier
     {
         if (snapshot.Strips.Any(s => s.StripId is null || s.SeqNum is null))
         {
-            report.Error("VLX020", "Pasek z NULL w StripID lub SeqNum.");
+            report.Error("VLX020", CoreText.Verification_VlxStripNull);
         }
 
         var duplicated = snapshot.Strips.Where(s => s.StripId is not null).GroupBy(s => s.StripId).Where(g => g.Count() > 1).Select(g => g.Key);
         foreach (var id in duplicated)
         {
-            report.Error("VLX021", $"Powtórzony StripID {id}.");
+            report.Error("VLX021", Msg.Format(CoreText.Verification_VlxDuplicateStripId, id));
         }
 
         var returns = snapshot.Strips.Where(s => s.IsReturnStrip is not null and not 0).ToList();
         if (returns.Count != 1)
         {
-            report.Error("VLX022", $"Oczekiwano dokładnie jednego Return Strip (IsReturnStrip = -1), znaleziono {returns.Count}.");
+            report.Error("VLX022", Msg.Format(CoreText.Verification_VlxReturnStripCount, returns.Count));
             return;
         }
 
         var lastSequence = snapshot.Strips.Where(s => s.SeqNum is not null).Max(s => s.SeqNum);
         if (returns[0].SeqNum != lastSequence)
         {
-            report.Error("VLX023", "Return Strip nie jest ostatnim paskiem (SeqNum).");
+            report.Error("VLX023", CoreText.Verification_VlxReturnStripNotLast);
         }
     }
 
@@ -121,12 +123,12 @@ public static class VlxVerifier
 
         foreach (var duplicate in snapshot.Elements.Where(e => e.ElementId is not null).GroupBy(e => e.ElementId).Where(g => g.Count() > 1))
         {
-            report.Error("VLX030", $"Powtórzony ElmntID {duplicate.Key}.");
+            report.Error("VLX030", Msg.Format(CoreText.Verification_VlxDuplicateElementId, duplicate.Key));
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Rung z odcinkami 101 ma gałęzie lub wyjścia równoległe w niższych rzędach (RungRow + suma wysokości elementów),
-        // więc Ys > RungRow jest w nim poprawne; w rungach bez linii pionowych rząd nadal musi wynosić RungRow.
+        // [INTENT AND RATIONALE]
+        // A rung with segments 101 has branches or parallel outputs in lower rows (RungRow + sum of element heights),
+        // so Ys > RungRow is valid in it; in rungs without vertical lines the row must still equal RungRow.
         var stripsWithBranches = snapshot.Elements
             .Where(e => e.StripId is not null && e.ElementType == (int)VlxOpcode.WireVertical)
             .Select(e => e.StripId!.Value)
@@ -134,23 +136,23 @@ public static class VlxVerifier
 
         foreach (var element in snapshot.Elements)
         {
-            var place = $"element {element.ElementId?.ToString(CultureInfo.InvariantCulture) ?? "NULL"}";
+            var place = Msg.Format(CoreText.Verification_ElementPlace, element.ElementId?.ToString(CultureInfo.InvariantCulture) ?? "NULL");
             if (element.ElementId is null || element.StripId is null || element.ElementType is null
                 || element.Xs is null || element.Ys is null || element.Dx is null || element.Dy is null)
             {
-                report.Error("VLX031", "Element z NULL w polach kluczowych lub geometrii.", place);
+                report.Error("VLX031", CoreText.Verification_VlxElementNull, place);
                 continue;
             }
 
             if (!stripsById.TryGetValue(element.StripId.Value, out var strip))
             {
-                report.Error("VLX032", $"Element wskazuje nieistniejący pasek {element.StripId}.", place);
+                report.Error("VLX032", Msg.Format(CoreText.Verification_VlxElementUnknownStrip, element.StripId), place);
                 continue;
             }
 
             if (!VlxGeometry.IsKnownOpcode(element.ElementType.Value))
             {
-                report.Warning("VLX033", $"Nieznany kod elementu {element.ElementType}.", place);
+                report.Warning("VLX033", Msg.Format(CoreText.Verification_VlxUnknownElementCode, element.ElementType), place);
             }
 
             var isReturn = strip.IsReturnStrip is not null and not 0;
@@ -159,20 +161,20 @@ public static class VlxVerifier
                 || (!isReturn && element.Ys > expectedRow && stripsWithBranches.Contains(element.StripId.Value));
             if (!rowAllowed)
             {
-                report.Warning("VLX034", $"Ys={element.Ys}, oczekiwano {expectedRow}.", place);
+                report.Warning("VLX034", Msg.Format(CoreText.Verification_VlxUnexpectedRow, element.Ys, expectedRow), place);
             }
 
             if (IsCoil(element.ElementType.Value) && element.Xs != VlxGeometry.CoilColumn)
             {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Cewka w kolumnie 74 to poprawny, lecz dawny układ (sprzed beta.11): ostrzeżenie VLX038 zamiast błędu VLX035.
+                // [ERROR HANDLING AND EDGE CASES]
+                // A coil in column 74 is a valid but former layout (before beta.11): warning VLX038 instead of error VLX035.
                 if (element.Xs == LegacyCoilColumn)
                 {
-                    report.Warning("VLX038", $"Układ sprzed beta.11 (cewka X {LegacyCoilColumn}); wygeneruj ponownie.", place);
+                    report.Warning("VLX038", Msg.Format(CoreText.Verification_VlxLegacyCoilLayout, LegacyCoilColumn), place);
                 }
                 else
                 {
-                    report.Error("VLX035", $"Cewka powinna mieć Xs={VlxGeometry.CoilColumn}, jest {element.Xs}.", place);
+                    report.Error("VLX035", Msg.Format(CoreText.Verification_VlxCoilColumn, VlxGeometry.CoilColumn, element.Xs), place);
                 }
             }
         }
@@ -181,9 +183,9 @@ public static class VlxVerifier
         CheckJunctions(snapshot, report);
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // VLX037 (ostrzeżenie): odcinek 101 niedotykający końca linii 100 ani krawędzi elementu albo linia 100 przechodząca przez punkt styku
-    // bez podziału; VisiLogic może wtedy narysować gałąź jako niepołączoną. Reguła wspólna z PRJ125 (LadderJunctionChecker).
+    // [INTENT AND RATIONALE]
+    // VLX037 (warning): a segment 101 not touching the end of a line 100 or an element edge, or a line 100 passing through a junction point
+    // without being split; VisiLogic may then draw the branch as not connected. The rule is shared with PRJ125 (LadderJunctionChecker).
     private static void CheckJunctions(VlxSnapshot snapshot, VerificationReport report)
     {
         var complete = snapshot.Elements
@@ -196,15 +198,15 @@ public static class VlxVerifier
                 .ToList();
             foreach (var issue in LadderJunctionChecker.Check(geometry))
             {
-                report.Warning("VLX037", $"Pasek {strip.Key}: {issue.Message}.", $"element {issue.ElementId}");
+                report.Warning("VLX037", Msg.Format(CoreText.Verification_VlxStripIssue, strip.Key, issue.Message), Msg.Format(CoreText.Verification_ElementPlace, issue.ElementId));
             }
         }
     }
 
     private static void CheckOverlaps(VlxSnapshot snapshot, VerificationReport report)
     {
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Linie pionowe (101) mają Dx = 0 i zaczynają się w kolumnie, w której kończy lub zaczyna się linia pozioma, więc nie biorą udziału w kontroli zakładek.
+        // [ERROR HANDLING AND EDGE CASES]
+        // Vertical lines (101) have Dx = 0 and start in the column where a horizontal line ends or starts, so they are not part of the overlap check.
         var complete = snapshot.Elements.Where(
             e => e is { ElementId: not null, StripId: not null, Xs: not null, Ys: not null, Dx: not null }
                 && e.ElementType != (int)VlxOpcode.WireVertical);
@@ -213,9 +215,9 @@ public static class VlxVerifier
             var ordered = group.OrderBy(e => e.Xs).ToList();
             for (var i = 1; i < ordered.Count; i++)
             {
-                // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-                // Koniec linii poziomej 100 to Xs + Dx; koniec pozostałych elementów to Xs + szerokość z geometrii (ich Dx nie jest szerokością).
-                // Elementy stykające się (Xs następnego == koniec poprzedniego) nie są zakładką.
+                // [ALGORITHM AND MATH]
+                // The end of a horizontal line 100 is Xs + Dx; the end of other elements is Xs + width from the geometry (their Dx is not the width).
+                // Touching elements (Xs of the next == end of the previous) are not an overlap.
                 var previous = ordered[i - 1];
                 var previousEnd = previous.Xs!.Value + (previous.ElementType == (int)VlxOpcode.WireHorizontal
                     ? previous.Dx!.Value
@@ -224,7 +226,7 @@ public static class VlxVerifier
                 {
                     report.Error(
                         "VLX036",
-                        $"Elementy {ordered[i - 1].ElementId} i {ordered[i].ElementId} nakładają się w pasku {group.Key.StripId}.");
+                        Msg.Format(CoreText.Verification_VlxElementsOverlap, ordered[i - 1].ElementId, ordered[i].ElementId, group.Key.StripId));
                 }
             }
         }
@@ -237,42 +239,42 @@ public static class VlxVerifier
 
         if (snapshot.Operands.Any(o => o.TypeCode is null || o.Address is null))
         {
-            report.Error("VLX040", "Operand z NULL w OprndType lub OprndAddress.");
+            report.Error("VLX040", CoreText.Verification_VlxOperandNull);
         }
 
         if (snapshot.Bindings.Count > 0 && snapshot.Operands.Count == 0)
         {
-            report.Warning("VLX041", "Powiązania elementów istnieją, ale rejestr operandów jest pusty.");
+            report.Warning("VLX041", CoreText.Verification_VlxEmptyRegistry);
         }
 
         foreach (var binding in snapshot.Bindings)
         {
             if (binding.ElementId is null || binding.TypeCode is null || binding.Address is null)
             {
-                report.Error("VLX042", "Powiązanie z NULL w ElmntID, typie lub adresie operandu.");
+                report.Error("VLX042", CoreText.Verification_VlxBindingNull);
                 continue;
             }
 
-            var place = $"element {binding.ElementId}";
+            var place = Msg.Format(CoreText.Verification_ElementPlace, binding.ElementId);
             if (!elementIds.Contains(binding.ElementId.Value))
             {
-                report.Error("VLX043", "Powiązanie wskazuje nieistniejący element.", place);
+                report.Error("VLX043", CoreText.Verification_VlxBindingUnknownElement, place);
             }
 
             var type = binding.TypeCode.Value;
             var isSpecial = type is VlxOperandTypes.SubroutineCall or VlxOperandTypes.Constant;
             if (!VlxOperandTypes.IsKnownCode(type))
             {
-                report.Warning("VLX044", $"Nieznany typ operandu {type}.", place);
+                report.Warning("VLX044", Msg.Format(CoreText.Verification_VlxUnknownOperandType, type), place);
             }
             else if (!isSpecial && binding.Address is < 0 or > 8191)
             {
-                report.Error("VLX045", $"Adres operandu {binding.Address} poza zakresem 0..8191.", place);
+                report.Error("VLX045", Msg.Format(CoreText.Verification_VlxAddressOutOfRange, binding.Address), place);
             }
 
             if (!isSpecial && !registry.Contains((type, binding.Address.Value)))
             {
-                report.Warning("VLX046", $"Operand typu {type}, adres {binding.Address} nie występuje w expimp_LdrOperands.", place);
+                report.Warning("VLX046", Msg.Format(CoreText.Verification_VlxOperandNotRegistered, type, binding.Address), place);
             }
         }
     }
@@ -299,8 +301,8 @@ public static class VlxVerifier
 
     private static List<T> Query<T>(OleDbConnection connection, string sql, Func<OleDbDataReader, T> map)
     {
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Zapytania są stałymi literałami bez danych użytkownika.
+        // [WARNINGS AND CONSEQUENCES]
+        // The queries are constant literals without user data.
         using var command = new OleDbCommand(sql, connection);
         using var reader = command.ExecuteReader();
         var rows = new List<T>();

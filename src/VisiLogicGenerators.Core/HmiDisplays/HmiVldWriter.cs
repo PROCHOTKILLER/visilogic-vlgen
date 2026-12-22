@@ -1,9 +1,11 @@
 using System.Data.OleDb;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
-/// <summary>Zapisuje <see cref="HmiPlan"/> do kopii szablonu .udb i pakuje wynik do archiwum .vld.</summary>
+/// <summary>Writes an <see cref="HmiPlan"/> to a copy of the .udb template and packs the result into a .vld archive.</summary>
 public static class HmiVldWriter
 {
     private const int PageColorDisabledGradient = 102;
@@ -27,10 +29,10 @@ public static class HmiVldWriter
         "OrderIndex", "StorageText", "StorageLibNum", "StrStorageOprndType", "StrStorageOprndAddr", "StrStorageFont",
     ];
 
-    // [ARCHITEKTURA I ADR]
-    // Planowanie (HmiPlanner) jest oddzielone od zapisu: writer tylko mapuje plan na wiersze. Praca odbywa się na kopii
-    // szablonu w prywatnym katalogu tymczasowym, a katalog jest usuwany w finally, także po błędzie.
-    /// <summary>Generuje plik .vld z planu; <paramref name="templatesDirectory"/> zawiera szablon .udb i pliki property bag.</summary>
+    // [ARCHITECTURE AND ADR]
+    // Planning (HmiPlanner) is separated from writing: the writer only maps the plan to rows. Work is done on a copy
+    // of the template in a private temporary directory, and the directory is removed in finally, also after an error.
+    /// <summary>Generates a .vld file from the plan; <paramref name="templatesDirectory"/> contains the .udb template and property bag files.</summary>
     public static void Write(VisiLogicDatabaseOptions database, string templatesDirectory, string vldPath, HmiPlan plan)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -41,7 +43,7 @@ public static class HmiVldWriter
         var templatePath = Path.Combine(templatesDirectory, "template_hmi_buffer.udb");
         if (!File.Exists(templatePath))
         {
-            throw new FileNotFoundException($"Brak szablonu ekranów HMI: {templatePath}", templatePath);
+            throw new FileNotFoundException(Msg.Format(CoreText.HmiDisplays_ScreenTemplateMissing, templatePath), templatePath);
         }
 
         var bags = new HmiTemplateBags(templatesDirectory);
@@ -61,8 +63,8 @@ public static class HmiVldWriter
 
     private static void WriteDatabase(VisiLogicDatabaseOptions database, string path, HmiPlan plan, HmiTemplateBags bags)
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Szablon .udb nie ma hasła (inaczej niż .vlx).
+        // [INTENT AND RATIONALE]
+        // The .udb template has no password (unlike .vlx).
         using var connection = database.OpenConnection(path, readOnly: false, usePassword: false);
         using var transaction = connection.BeginTransaction();
 
@@ -104,8 +106,8 @@ public static class HmiVldWriter
 
     private static void InsertPage(OleDbConnection connection, OleDbTransaction transaction, string table, PlannedDisplay display)
     {
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Nazwa tabeli pochodzi wyłącznie ze stałych wywołań powyżej (Pages / Pages_all).
+        // [WARNINGS AND CONSEQUENCES]
+        // The table name comes only from the constant calls above (Pages / Pages_all).
 #pragma warning disable CA2100
         using var command = new OleDbCommand(BuildInsert(table, PagesColumns), connection, transaction);
 #pragma warning restore CA2100
@@ -145,8 +147,8 @@ public static class HmiVldWriter
         var spec = planned.Spec;
         var binary = spec.Binary ?? (spec.Bag == HmiBagKind.None ? null : HmiPropertyBag.Rewrite(bags.Get(spec.Bag), spec.BagInts, spec.BagTexts));
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Kolejność parametrów odpowiada kolejności w ElementColumns; nazwa tabeli jest stała, wartości idą parametrami.
+        // [WARNINGS AND CONSEQUENCES]
+        // The parameter order matches the order in ElementColumns; the table name is constant, values are passed as parameters.
 #pragma warning disable CA2100
         using var command = new OleDbCommand(BuildInsert("HMI_Elements", ElementColumns), connection, transaction);
 #pragma warning restore CA2100
@@ -201,8 +203,8 @@ public static class HmiVldWriter
     private static string BuildInsert(string table, string[] columns) =>
         $"INSERT INTO {table} ({string.Join(", ", columns)}) VALUES ({string.Join(", ", columns.Select(_ => "?"))})";
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Parametry OLE DB są pozycyjne ('?'): kolejność argumentów musi odpowiadać kolejności kolumn w poleceniu.
+    // [WARNINGS AND CONSEQUENCES]
+    // OLE DB parameters are positional ('?'): the argument order must match the column order in the command.
     private static void Add(OleDbCommand command, params OleDbParameter[] parameters)
     {
         foreach (var parameter in parameters)

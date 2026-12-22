@@ -2,21 +2,21 @@ using System.Globalization;
 
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
-/// <summary>Rozdzielczość panelu HMI w pikselach (szerokość x wysokość).</summary>
+/// <summary>HMI panel resolution in pixels (width x height).</summary>
 public readonly record struct HmiScreen(int Width, int Height)
 {
-    /// <summary>Panel 320x240 (V350, V560, V570, SM35, V-Color); domyślny, gdy plik ekranów nie podaje rozdzielczości.</summary>
+    /// <summary>320x240 panel (V350, V560, V570, SM35, V-Color); the default when the screens file gives no resolution.</summary>
     public static HmiScreen Default { get; } = new(HmiCodes.ScreenWidth, HmiCodes.ScreenHeight);
 
-    /// <summary>Rozdzielczości obsługiwanych paneli Vision i Samba z kolorowym ekranem dotykowym.</summary>
+    /// <summary>Resolutions of the supported Vision and Samba panels with a color touch screen.</summary>
     public static IReadOnlyList<HmiScreen> Known { get; } = [Default, new(480, 272), new(800, 480), new(800, 600)];
 
-    // [ARCHITEKTURA I ADR]
-    // Rozdzielczości nie ma w bazie projektu (tabele HMI i ProjectImages są takie same dla wszystkich modeli), więc
-    // ustala się ją z modelu jednostki (HW_Elements). Prefiks porównywany po usunięciu myślników i spacji,
-    // np. "V350-35-R34" -> "V35035R34", "V-1040" -> "V1040", "V-Color" -> "VCOLOR".
-    // Dane: karty katalogowe Unitronics (V560, V570, V1040, SM35/43/70); V430, V700, V1210 i V-Color przyjęte
-    // według rodziny paneli i do potwierdzenia na sterowniku.
+    // [ARCHITECTURE AND ADR]
+    // The project database holds no resolution (the HMI and ProjectImages tables are the same for all models), so
+    // it is derived from the unit model (HW_Elements). The prefix is compared after removing hyphens and spaces,
+    // e.g. "V350-35-R34" -> "V35035R34", "V-1040" -> "V1040", "V-Color" -> "VCOLOR".
+    // Data: Unitronics datasheets (V560, V570, V1040, SM35/43/70); V430, V700, V1210 and V-Color are assumed
+    // from the panel family and still have to be confirmed on a controller.
     private static readonly (string Prefix, HmiScreen Screen)[] ModelScreens =
     [
         ("V1040", new(800, 600)),
@@ -34,11 +34,11 @@ public readonly record struct HmiScreen(int Width, int Height)
 
     public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Width}x{Height}");
 
-    /// <summary>Czy element (x, y, szerokość, wysokość) mieści się w całości na ekranie.</summary>
+    /// <summary>Whether the element (x, y, width, height) fits entirely on the screen.</summary>
     public bool Contains(int x, int y, int width, int height) =>
         x >= 0 && y >= 0 && x + width <= Width && y + height <= Height;
 
-    /// <summary>Parsuje zapis "SZERxWYS" (np. "800x480"); akceptuje tylko rozdzielczości z <see cref="Known"/>.</summary>
+    /// <summary>Parses the "WIDTHxHEIGHT" notation (e.g. "800x480"); accepts only resolutions from <see cref="Known"/>.</summary>
     public static bool TryParse(string? text, out HmiScreen screen)
     {
         screen = default;
@@ -65,10 +65,10 @@ public readonly record struct HmiScreen(int Width, int Height)
         return true;
     }
 
-    /// <summary>Lista rozdzielczości do komunikatów, np. "320x240, 480x272, 800x480, 800x600".</summary>
+    /// <summary>List of resolutions for messages, e.g. "320x240, 480x272, 800x480, 800x600".</summary>
     public static string KnownText => string.Join(", ", Known);
 
-    /// <summary>Rozdzielczość panelu dla modelu jednostki albo null, gdy model nie ma znanego ekranu graficznego.</summary>
+    /// <summary>Panel resolution for the unit model, or null when the model has no known graphic screen.</summary>
     public static HmiScreen? ForModel(string? model)
     {
         if (string.IsNullOrWhiteSpace(model))

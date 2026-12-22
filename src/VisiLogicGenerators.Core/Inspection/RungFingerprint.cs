@@ -4,32 +4,32 @@ using System.Text;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Operand na pinie elementu w postaci kanonicznej (patrz <see cref="RungFingerprint.OperandText"/>).</summary>
-/// <param name="InIdx">Indeks pinu wejściowego (<c>OprndInIdx</c>), 0 dla pinu wyjściowego.</param>
-/// <param name="OutIdx">Indeks pinu wyjściowego (<c>OprndOutIdx</c>), 0 dla pinu wejściowego.</param>
-/// <param name="Operand">Tekst operandu z <see cref="RungFingerprint.OperandText"/>.</param>
+/// <summary>Operand on an element pin in canonical form (see <see cref="RungFingerprint.OperandText"/>).</summary>
+/// <param name="InIdx">Input pin index (<c>OprndInIdx</c>), 0 for an output pin.</param>
+/// <param name="OutIdx">Output pin index (<c>OprndOutIdx</c>), 0 for an input pin.</param>
+/// <param name="Operand">Operand text from <see cref="RungFingerprint.OperandText"/>.</param>
 public sealed record FingerprintPin(int InIdx, int OutIdx, string Operand);
 
-/// <summary>Element szczebla w postaci neutralnej: geometria, przepływ i operandy na pinach (bez identyfikatorów bazy).</summary>
+/// <summary>A rung element in neutral form: geometry, flow and operands on pins (without database identifiers).</summary>
 public sealed record FingerprintElement(int Type, int Xs, int Ys, int Dx, int Dy, int Flow, IReadOnlyList<FingerprintPin> Pins);
 
 /// <summary>
-/// Odcisk szczebla drabinki: stabilny skrót treści logicznej, niezależny od identyfikatorów bazy, komentarza i etykiety.
+/// Ladder rung fingerprint: a stable hash of the logical content, independent of database identifiers, comment and label.
 /// </summary>
 /// <remarks>
-/// [INTENCJA I POWÓD DZIAŁANIA]
-/// Numer szczebla i komentarz-strażnik nie wykrywają zmiany treści szczebla (np. podmiany operandu przez człowieka w VisiLogic).
-/// Odcisk pozwala agentowi zapisać w manifeście stan szczebla, który widział w inspect, a planerowi odrzucić plan, gdy projekt się zmienił.
-/// [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-/// Tekst kanoniczny: jedna linia na element, linie posortowane po (Ys, Xs, typ) i tekście linii, rozdzielone znakiem LF.
-/// Linia: <c>E|typ|xs|ys|dx|dy|flow|piny</c>, gdzie piny to <c>i{in}o{out}={operand}</c> posortowane po (in, out) i rozdzielone przecinkiem
-/// (pusty tekst, gdy element nie ma operandów). Operand: <c>{typ}:{adres}</c>, stała <c>k:{wartość}</c>, wywołanie <c>f:{nazwa}</c>,
-/// strona HMI <c>p:{id}</c>. Odcisk to <c>fp1:</c> i pierwsze 16 znaków hex (małe litery) SHA-256 z tekstu w czystym ASCII
-/// (znaki spoza ASCII jako <c>\uXXXX</c>); liczby w InvariantCulture. Do skrótu nie wchodzą ElmntID, StripID, komentarz, etykieta ani bloby.
+/// [INTENT AND RATIONALE]
+/// The rung number and the guard comment do not detect a change of the rung content (e.g. an operand replaced by a person in VisiLogic).
+/// The fingerprint lets an agent record in the manifest the rung state it saw in inspect, and lets the planner reject the plan when the project has changed.
+/// [ALGORITHM AND MATH]
+/// Canonical text: one line per element, lines sorted by (Ys, Xs, type) and line text, separated by LF.
+/// Line: <c>E|type|xs|ys|dx|dy|flow|pins</c>, where pins are <c>i{in}o{out}={operand}</c> sorted by (in, out) and separated by commas
+/// (empty text when the element has no operands). Operand: <c>{type}:{address}</c>, constant <c>k:{value}</c>, call <c>f:{name}</c>,
+/// HMI page <c>p:{id}</c>. The fingerprint is <c>fp1:</c> followed by the first 16 hex characters (lower case) of the SHA-256 of the text in pure ASCII
+/// (non-ASCII characters as <c>\uXXXX</c>); numbers in InvariantCulture. ElmntID, StripID, comment, label and blobs are not part of the hash.
 /// </remarks>
 public static class RungFingerprint
 {
-    /// <summary>Prefiks wersji algorytmu odcisku.</summary>
+    /// <summary>Version prefix of the fingerprint algorithm.</summary>
     public const string Prefix = "fp1:";
 
     private const int HexLength = 16;
@@ -38,7 +38,7 @@ public static class RungFingerprint
     private const int HmiPageType = 30;
     private const string DecimalFormat = "0.############################";
 
-    /// <summary>Tekst kanoniczny szczebla (bez skrótu); przydatny w diagnostyce i testach.</summary>
+    /// <summary>Canonical rung text (without the hash); useful in diagnostics and tests.</summary>
     public static string Canonical(IEnumerable<FingerprintElement> elements)
     {
         ArgumentNullException.ThrowIfNull(elements);
@@ -52,7 +52,7 @@ public static class RungFingerprint
         return string.Join('\n', lines);
     }
 
-    /// <summary>Odcisk szczebla w postaci <c>fp1:</c> + 16 znaków hex.</summary>
+    /// <summary>Rung fingerprint in the form <c>fp1:</c> + 16 hex characters.</summary>
     public static string Compute(IEnumerable<FingerprintElement> elements)
     {
         var bytes = Encoding.ASCII.GetBytes(Canonical(elements));
@@ -60,7 +60,7 @@ public static class RungFingerprint
         return Prefix + Convert.ToHexString(hash)[..HexLength].ToLowerInvariant();
     }
 
-    /// <summary>Czy tekst ma postać odcisku: <c>fp1:</c> i dokładnie 16 znaków hex (małe litery).</summary>
+    /// <summary>Whether the text has the fingerprint form: <c>fp1:</c> and exactly 16 hex characters (lower case).</summary>
     public static bool IsValid(string? fingerprint)
     {
         if (fingerprint is null || fingerprint.Length != Prefix.Length + HexLength || !fingerprint.StartsWith(Prefix, StringComparison.Ordinal))
@@ -72,12 +72,12 @@ public static class RungFingerprint
     }
 
     /// <summary>
-    /// Kanoniczny tekst operandu pinu.
+    /// Canonical text of a pin operand.
     /// </summary>
-    /// <param name="typeCode">Kod typu operandu (<c>Elmnt_Oprnd_Type</c>).</param>
-    /// <param name="address">Adres; dla stałej indeks w tabeli stałych, dla wywołania FuncID, dla strony HMI Id strony.</param>
-    /// <param name="constantValue">Wartość stałej (już znormalizowana) dla indeksu, null gdy nieznana.</param>
-    /// <param name="functionName">Nazwa funkcji dla FuncID, null gdy nieznana.</param>
+    /// <param name="typeCode">Operand type code (<c>Elmnt_Oprnd_Type</c>).</param>
+    /// <param name="address">Address; for a constant the index in the constants table, for a call the FuncID, for an HMI page the page Id.</param>
+    /// <param name="constantValue">Constant value (already normalized) for the index, null when unknown.</param>
+    /// <param name="functionName">Function name for the FuncID, null when unknown.</param>
     public static string OperandText(int typeCode, int address, Func<int, string?> constantValue, Func<int, string?> functionName)
     {
         ArgumentNullException.ThrowIfNull(constantValue);
@@ -95,12 +95,12 @@ public static class RungFingerprint
         };
     }
 
-    /// <summary>Normalizacja wartości stałej z planera (liczba dziesiętna) do postaci tekstowej odcisku.</summary>
+    /// <summary>Normalizes a planner constant value (decimal number) to the fingerprint text form.</summary>
     public static string NormalizeConstant(decimal value) => value.ToString(DecimalFormat, CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// Normalizacja wartości stałej z tekstu power-up: liczba daje tę samą postać co <see cref="NormalizeConstant(decimal)"/>,
-    /// tekst niebędący liczbą zostaje bez zmian po obcięciu spacji; null i pusty tekst dają null.
+    /// Normalizes a constant value from power-up text: a number gives the same form as <see cref="NormalizeConstant(decimal)"/>,
+    /// text that is not a number stays unchanged after trimming; null and empty text give null.
     /// </summary>
     public static string? NormalizeConstant(string? text)
     {
@@ -115,7 +115,7 @@ public static class RungFingerprint
             : trimmed;
     }
 
-    /// <summary>Nazwa funkcji bez znaków po NUL i spacji brzegowych.</summary>
+    /// <summary>Function name without the characters after NUL and without leading or trailing spaces.</summary>
     public static string NormalizeName(string? name)
     {
         if (name is null)

@@ -2,28 +2,30 @@ using System.Data;
 using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Projects;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Odczyt (tylko SELECT) struktury bazy Jet projektu VisiLogic do <see cref="InspectionSnapshot"/>.</summary>
+/// <summary>Reads (SELECT only) the structure of a VisiLogic project Jet database into an <see cref="InspectionSnapshot"/>.</summary>
 public static class InspectionReader
 {
     private const string ExportPrefix = "expimp_";
     private const string FunctionsTable = "LdrFunctions";
 
-    // Kolumny elementu HMI czytane dla --display; brakujące w schemacie (profil) są pomijane w SELECT, a pola zostają null.
+    // HMI element columns read for --display; those missing in the schema (profile) are skipped in SELECT and the fields stay null.
     private static readonly string[] HmiElementDetailColumns =
     [
         "Type", "VarType", "Xs", "Ys", "Dx", "Dy", "OrderIndex", "Flat3D", "GUID", "FontNumber", "ColorFore", "ColorBack",
         "ColorForeTouch", "ColorBackTouch", "Text", "Binary", "VarOprndType", "VarOprndAddr", "VarKeyPadEntry", "TouchOprndAddr", "VisibleOpAddr",
     ];
 
-    // Dla xref wystarczy typ elementu i znacznik wpisu z klawiatury (bez bloba Binary).
+    // For xref the element type and the keypad entry flag are enough (without the Binary blob).
     private static readonly string[] HmiElementRefColumns = ["Type", "VarKeyPadEntry"];
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Operandy kolumn, których nie odzwierciedla HMI_Operands. Brak osobnej kolumny typu (TypeColumn null) oznacza typ stały FixedType.
+    // [INTENT AND RATIONALE]
+    // Column operands that HMI_Operands does not reflect. No separate type column (TypeColumn null) means the constant type FixedType.
     private sealed record RefSpec(string Table, string Role, string IdColumn, string? PageColumn, string? TypeColumn, string AddressColumn, int FixedType, string Access);
 
     private static readonly RefSpec[] RefSpecs =
@@ -42,8 +44,8 @@ public static class InspectionReader
         new("Curves", "storage", "CurveID", null, "StorageOprndType", "StorageOprndAddress", 0, "read"),
     ];
 
-    /// <param name="includeLadder">Czy dodatkowo wczytać szczeble, elementy i powiązania z geometrią (sekcja <c>ladder</c>).</param>
-    /// <param name="options">Opcjonalne droższe odczyty (szczegóły ekranów, operandy kolumn HMI dla xref).</param>
+    /// <param name="includeLadder">Whether to additionally load rungs, elements and bindings with geometry (<c>ladder</c> section).</param>
+    /// <param name="options">Optional more expensive reads (screen details, HMI column operands for xref).</param>
     public static InspectionSnapshot Read(
         VisiLogicDatabaseOptions database,
         string udbPath,
@@ -61,8 +63,8 @@ public static class InspectionReader
         var tables = ReadTables(connection, errors);
         var names = new HashSet<string>(tables.Select(t => t.Name), StringComparer.OrdinalIgnoreCase);
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Eksport podprogramu (.vlx) przechowuje tabele drabinki z prefiksem expimp_; tabele HMI/HW/Trends nie mają prefiksu.
+        // [WARNINGS AND CONSEQUENCES]
+        // A subroutine export (.vlx) stores the ladder tables with the expimp_ prefix; HMI/HW/Trends tables have no prefix.
         var p = names.Contains(ExportPrefix + FunctionsTable) ? ExportPrefix : string.Empty;
 
         var ctx = new Context(connection, names, missing, errors);
@@ -148,9 +150,9 @@ public static class InspectionReader
         };
     }
 
-    // [ARCHITEKTURA I ADR]
-    // SELECT budowany z kolumn, które istnieją w schemacie (profil z tego samego połączenia); nazwy kolumn pochodzą ze stałych list,
-    // nigdy z danych wejściowych. Brakujące kolumny dają pola null, więc rodziny schematu bez np. OrderIndex czytają się bez błędu.
+    // [ARCHITECTURE AND ADR]
+    // SELECT is built from the columns that exist in the schema (profile from the same connection); column names come from constant lists,
+    // never from input data. Missing columns give null fields, so schema families without e.g. OrderIndex are read without an error.
     private static List<HmiElementRow> ReadHmiElements(Context ctx, ProjectSchemaProfile profile, bool detailed)
     {
         const string table = "HMI_Elements";
@@ -193,9 +195,9 @@ public static class InspectionReader
     private static int IndexOf(List<string> columns, string name) =>
         columns.FindIndex(c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase));
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Wartość -1 (albo 0 przy typie 0) oznacza brak operandu i nie jest użyciem. Tabela lub kolumna spoza schematu jest pomijana
-    // bez błędu, bo rodziny schematu różnią się zestawem kolumn.
+    // [ERROR HANDLING AND EDGE CASES]
+    // The value -1 (or 0 with type 0) means no operand and is not a use. A table or column outside the schema is skipped
+    // without an error because schema families differ in their column sets.
     private static List<OperandRefRow> ReadOperandRefs(Context ctx, ProjectSchemaProfile profile)
     {
         var result = new List<OperandRefRow>();
@@ -239,8 +241,8 @@ public static class InspectionReader
         return result;
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // .vld nie ma hasła, a .vlp/.vlx je mają; przy błędzie otwarcia próbujemy raz odwrotnie, a gdy i to zawiedzie, zgłaszamy pierwotny wyjątek.
+    // [ERROR HANDLING AND EDGE CASES]
+    // .vld has no password, while .vlp/.vlx do; on an open error we try once the other way round, and when that fails too, the original exception is thrown.
     private static OleDbConnection OpenWithPasswordFallback(VisiLogicDatabaseOptions database, string udbPath, bool usePassword)
     {
         OleDbException? first = null;
@@ -263,8 +265,8 @@ public static class InspectionReader
         }
     }
 
-    // [ARCHITEKTURA I ADR]
-    // Lista tabel z OleDbSchemaGuid.Tables (typ TABLE), bez MSysObjects (Jet nie daje do niego uprawnień odczytu).
+    // [ARCHITECTURE AND ADR]
+    // Table list from OleDbSchemaGuid.Tables (type TABLE), without MSysObjects (Jet grants no read permission to it).
     private static List<DatabaseTableInfo> ReadTables(OleDbConnection connection, List<string> errors)
     {
         var result = new List<DatabaseTableInfo>();
@@ -290,7 +292,7 @@ public static class InspectionReader
             }
             catch (Exception ex) when (IsReadFailure(ex))
             {
-                errors.Add($"Tabela {name}: {ex.Message}");
+                errors.Add(Msg.Format(CoreText.Inspection_TableError, name, ex.Message));
             }
 
             result.Add(new DatabaseTableInfo(name, rows));
@@ -299,8 +301,8 @@ public static class InspectionReader
         return result;
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Eksport .vlx może nie mieć kolumny FunctionType: wtedy typ = 0, a lista funkcji nadal jest czytana.
+    // [ERROR HANDLING AND EDGE CASES]
+    // A .vlx export may lack the FunctionType column: then type = 0 and the function list is still read.
     private static List<LadderFunctionRow> ReadLadderFunctions(Context ctx, string table)
     {
         if (!ctx.Exists(table))
@@ -316,7 +318,7 @@ public static class InspectionReader
         }
         catch (OleDbException)
         {
-            // Brak kolumny FunctionType: wersja podstawowa poniżej.
+            // No FunctionType column: the basic version below.
         }
 
         try
@@ -327,14 +329,14 @@ public static class InspectionReader
         }
         catch (Exception ex) when (IsReadFailure(ex))
         {
-            ctx.Errors.Add($"Tabela {table}: {ex.Message}");
+            ctx.Errors.Add(Msg.Format(CoreText.Inspection_TableError, table, ex.Message));
             return [];
         }
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Starsze schematy (np. rodzina Legacy) mogą nie mieć kolumn PNP i ElementID: przy błędzie Jet czytamy wersję podstawową,
-    // a nowe pola snapshotu zostają null. Brak tabeli trafia do MissingTables tak jak dotąd.
+    // [ERROR HANDLING AND EDGE CASES]
+    // Older schemas (e.g. the Legacy family) may lack the PNP and ElementID columns: on a Jet error the basic version is read,
+    // and the new snapshot fields stay null. A missing table goes to MissingTables as before.
     private static List<HwElementRow> ReadHwElements(Context ctx)
     {
         const string table = "HW_Elements";
@@ -357,7 +359,7 @@ public static class InspectionReader
         }
         catch (Exception ex) when (IsReadFailure(ex))
         {
-            // Brak kolumn rozszerzonych: wersja podstawowa poniżej.
+            // No extended columns: the basic version below.
         }
 
         return ctx.Section(
@@ -395,7 +397,7 @@ public static class InspectionReader
         }
         catch (Exception ex) when (IsReadFailure(ex))
         {
-            // Brak kolumn rozszerzonych: wersja podstawowa poniżej.
+            // No extended columns: the basic version below.
         }
 
         return ctx.Section(
@@ -404,7 +406,7 @@ public static class InspectionReader
             r => new HwOperandRow(ToInt(r[0]), ToInt(r[1])));
     }
 
-    // Kolumny power-up bywają nieobecne w starszych schematach: wtedy wersja z 3 kolumnami.
+    // Power-up columns are sometimes absent in older schemas: then the version with 3 columns.
     private static List<OperandRow> ReadOperands(Context ctx, string table)
     {
         if (!ctx.Exists(table))
@@ -421,7 +423,7 @@ public static class InspectionReader
         }
         catch (OleDbException)
         {
-            // Brak kolumn power-up: próbujemy wersji podstawowej poniżej.
+            // No power-up columns: we try the basic version below.
         }
 
         try
@@ -432,14 +434,14 @@ public static class InspectionReader
         }
         catch (Exception ex) when (IsReadFailure(ex))
         {
-            ctx.Errors.Add($"Tabela {table}: {ex.Message}");
+            ctx.Errors.Add(Msg.Format(CoreText.Inspection_TableError, table, ex.Message));
             return [];
         }
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Schemat zależy od wersji VisiLogic: błąd Jet albo nieoczekiwany typ wartości w kolumnie psuje tylko jedną sekcję (INS004),
-    // a nie całe polecenie.
+    // [ERROR HANDLING AND EDGE CASES]
+    // The schema depends on the VisiLogic version: a Jet error or an unexpected value type in a column breaks only one section (INS004),
+    // not the whole command.
     private static bool IsReadFailure(Exception ex) =>
         ex is OleDbException or FormatException or InvalidCastException or OverflowException;
 
@@ -452,7 +454,7 @@ public static class InspectionReader
     private static string? ToText(object? value) =>
         value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
 
-    // Jet zwraca pole Yes/No jako bool, a część schematów jako liczbę (-1/0).
+    // Jet returns a Yes/No field as bool, and some schemas as a number (-1/0).
     private static bool ToBool(object? value) => value switch
     {
         null or DBNull => false,
@@ -481,7 +483,7 @@ public static class InspectionReader
             return list;
         }
 
-        /// <summary>Sekcja: brak tabeli → <see cref="Missing"/>, błąd Jet → <see cref="Errors"/>, w obu przypadkach pusta lista.</summary>
+        /// <summary>Section: missing table → <see cref="Missing"/>, Jet error → <see cref="Errors"/>, an empty list in both cases.</summary>
         public List<T> Section<T>(string table, string sql, Func<OleDbDataReader, T> map)
         {
             if (!Exists(table))
@@ -496,7 +498,7 @@ public static class InspectionReader
             }
             catch (Exception ex) when (IsReadFailure(ex))
             {
-                Errors.Add($"Tabela {table}: {ex.Message}");
+                Errors.Add(Msg.Format(CoreText.Inspection_TableError, table, ex.Message));
                 return [];
             }
         }

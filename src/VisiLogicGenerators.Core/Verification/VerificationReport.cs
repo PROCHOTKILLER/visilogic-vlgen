@@ -7,14 +7,14 @@ public enum VerificationSeverity
     Error,
 }
 
-/// <summary>Pojedyncze ustalenie weryfikatora: stały kod (np. VLX003), opis i miejsce w pliku.</summary>
+/// <summary>A single verifier finding: stable code (e.g. VLX003), description and place in the file.</summary>
 public sealed record VerificationIssue(VerificationSeverity Severity, string Code, string Message, string? Location = null)
 {
     public override string ToString() =>
         $"[{Severity.ToString().ToUpperInvariant()}] {Code}: {Message}{(string.IsNullOrEmpty(Location) ? string.Empty : $" ({Location})")}";
 }
 
-/// <summary>Raport weryfikacji pliku; poprawny (<see cref="IsValid"/>) oznacza brak błędów, ostrzeżenia są dopuszczalne.</summary>
+/// <summary>File verification report; valid (<see cref="IsValid"/>) means no errors, warnings are acceptable.</summary>
 public sealed class VerificationReport(string target)
 {
     private readonly List<VerificationIssue> _issues = [];

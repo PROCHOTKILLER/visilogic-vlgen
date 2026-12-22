@@ -264,8 +264,8 @@ public sealed class ProjectHardwareTests
         Assert.True(plan.HasErrors);
         var conflict = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.HardwareIoConflict);
         Assert.Equal(ToolIssueSeverity.Error, conflict.Severity);
-        Assert.Contains("kanał 1", conflict.Message, StringComparison.Ordinal);
-        Assert.Contains("kanał 7", conflict.Message, StringComparison.Ordinal);
+        Assert.Contains("channel 1", conflict.Message, StringComparison.Ordinal);
+        Assert.Contains("channel 7", conflict.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -296,7 +296,7 @@ public sealed class ProjectHardwareTests
 
         Assert.True(plan.HasErrors);
         var conflict = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.HardwareIoConflict);
-        Assert.Contains("wyjście nr 0", conflict.Message, StringComparison.Ordinal);
+        Assert.Contains("output no. 0", conflict.Message, StringComparison.Ordinal);
     }
 
     [Fact]

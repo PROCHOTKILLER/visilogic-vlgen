@@ -159,4 +159,112 @@
   <data name="SubroutineDefinition_Rungs" xml:space="preserve">
     <value>Nicht leere Liste der Strompfade (in Fehlermeldungen ab 1 nummeriert).</value>
   </data>
+  <data name="HmiElementDefinition" xml:space="preserve">
+    <value>Element eines HMI-Bildes; die Bedeutung der Felder hängt von 'type' ab. Eine Farbe ist ein Name (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) oder ein Palettenindex -1..255.</value>
+  </data>
+  <data name="HmiElementDefinition_Type" xml:space="preserve">
+    <value>Elementtyp: rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.</value>
+  </data>
+  <data name="HmiElementDefinition_X" xml:space="preserve">
+    <value>X-Koordinate der linken oberen Ecke in Pixeln (erforderlich); das Element muss auf das Bild passen (Feld 'screen', Standard 320x240).</value>
+  </data>
+  <data name="HmiElementDefinition_Y" xml:space="preserve">
+    <value>Y-Koordinate der linken oberen Ecke in Pixeln (erforderlich); das Element muss auf das Bild passen (Feld 'screen', Standard 320x240).</value>
+  </data>
+  <data name="HmiElementDefinition_Width" xml:space="preserve">
+    <value>Breite in Pixeln (Standard 0); min. 1, für line min. 0. Text erfordert Zeichenanzahl x Zeichenbreite der Schriftart + 2 px (Taste + 4 px).</value>
+  </data>
+  <data name="HmiElementDefinition_Height" xml:space="preserve">
+    <value>Höhe in Pixeln (Standard 0); min. 1, für line min. 0. Elemente mit Text erfordern eine Höhe &gt;= Schriftzelle + 1 px.</value>
+  </data>
+  <data name="HmiElementDefinition_Text" xml:space="preserve">
+    <value>Text des Elements (label, button; Beschriftung bei numeric, bargraph, tank, gauge, trend); max. 255 Zeichen.</value>
+  </data>
+  <data name="HmiElementDefinition_Color" xml:space="preserve">
+    <value>Text- oder Linienfarbe. Standard: label Black, button White, numeric White, line Black; wird von binarytext nicht verwendet (Farben in colorOff/colorOn).</value>
+  </data>
+  <data name="HmiElementDefinition_Background" xml:space="preserve">
+    <value>Hintergrundfarbe. Standard: label LightSteelBlue, button ButtonBlue, numeric Black; wird von binarytext nicht verwendet (Farben in backgroundOff/backgroundOn).</value>
+  </data>
+  <data name="HmiElementDefinition_Border" xml:space="preserve">
+    <value>rectangle: Rahmenfarbe; Standard Black.</value>
+  </data>
+  <data name="HmiElementDefinition_Fill" xml:space="preserve">
+    <value>rectangle: Füllfarbe; Standard Transparent (keine Füllung).</value>
+  </data>
+  <data name="HmiElementDefinition_Operand" xml:space="preserve">
+    <value>Operandenadresse 0..8191. Erforderlich für button (MB-Bit), numeric, bargraph, tank, gauge, trend und binarytext.</value>
+  </data>
+  <data name="HmiElementDefinition_OperandType" xml:space="preserve">
+    <value>Operandentyp: MB (Standard), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; Groß- und Kleinschreibung wird nicht unterschieden.</value>
+  </data>
+  <data name="HmiElementDefinition_Keypad" xml:space="preserve">
+    <value>numeric: ob der Bediener den Wert über die Bildschirmtastatur eingeben kann; Standard false.</value>
+  </data>
+  <data name="HmiElementDefinition_Flat3D" xml:space="preserve">
+    <value>label: Parameter Flat3D des Labels (an das Element übergebene Ganzzahl); Standard 0.</value>
+  </data>
+  <data name="HmiElementDefinition_Font" xml:space="preserve">
+    <value>Schriftart (label, button, numeric, binarytext): Small (Standard; Zelle 13 px, 6 px pro Zeichen), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) oder eine Nummer aus tblFonts der Vorlage.</value>
+  </data>
+  <data name="HmiElementDefinition_Format" xml:space="preserve">
+    <value>numeric: Zahlenformat; nur Ziffern '9' mit optional einem Punkt, max. 10 Zeichen, z. B. 9999 (Standard) oder 999.9.</value>
+  </data>
+  <data name="HmiElementDefinition_Postfix" xml:space="preserve">
+    <value>numeric: Text hinter dem Wert, z. B. die Einheit ' %'; Standard leer.</value>
+  </data>
+  <data name="HmiElementDefinition_TextOff" xml:space="preserve">
+    <value>binarytext: beim Wert 0 angezeigter Text; Standard leer.</value>
+  </data>
+  <data name="HmiElementDefinition_TextOn" xml:space="preserve">
+    <value>binarytext: beim Wert 1 angezeigter Text; Standard leer.</value>
+  </data>
+  <data name="HmiElementDefinition_ColorOff" xml:space="preserve">
+    <value>binarytext: Textfarbe beim Wert 0 (auch die Elementfarbe im Editor); Standard Navy (98).</value>
+  </data>
+  <data name="HmiElementDefinition_BackgroundOff" xml:space="preserve">
+    <value>binarytext: Hintergrundfarbe beim Wert 0 (auch die Elementfarbe im Editor); Standard LightSteelBlue (103).</value>
+  </data>
+  <data name="HmiElementDefinition_ColorOn" xml:space="preserve">
+    <value>binarytext: Textfarbe beim Wert 1; Standard Navy (98).</value>
+  </data>
+  <data name="HmiElementDefinition_BackgroundOn" xml:space="preserve">
+    <value>binarytext: Hintergrundfarbe beim Wert 1; Standard LightSteelBlue (103).</value>
+  </data>
+  <data name="HmiElementDefinition_Trend" xml:space="preserve">
+    <value>Name eines Trends aus dem Abschnitt trends des Manifests (nur vlgen project, Typ trend).</value>
+  </data>
+  <data name="HmiJumpDefinition" xml:space="preserve">
+    <value>Sprung zu einem anderen Bild; erfordert auf demselben Bild eine Taste mit demselben MB-Bit.</value>
+  </data>
+  <data name="HmiJumpDefinition_Touch" xml:space="preserve">
+    <value>Adresse des MB-Bits 0..8191, dessen Setzen den Sprung auslöst (erforderlich).</value>
+  </data>
+  <data name="HmiJumpDefinition_Target" xml:space="preserve">
+    <value>Nummer des Zielbildes, 1 = erstes Bild in der Datei (erforderlich).</value>
+  </data>
+  <data name="HmiScreenDefinition" xml:space="preserve">
+    <value>HMI-Bild: Name, Kennzeichen des Startbildes, Elemente und Sprünge.</value>
+  </data>
+  <data name="HmiScreenDefinition_Name" xml:space="preserve">
+    <value>Name des Bildes (erforderlich, eindeutig ohne Berücksichtigung der Groß- und Kleinschreibung, max. 255 Zeichen).</value>
+  </data>
+  <data name="HmiScreenDefinition_Startup" xml:space="preserve">
+    <value>Ob dies das Startbild ist; nur ein Bild in der Datei darf true haben. Standard false. Im Befehl project --template übernimmt es das leere Startbild der Vorlage (Vorlage mit Elementen auf dem Startbild: Fehler PRJ034); bei --base ist es nicht zulässig (PRJ032).</value>
+  </data>
+  <data name="HmiScreenDefinition_Elements" xml:space="preserve">
+    <value>Elemente des Bildes (optional).</value>
+  </data>
+  <data name="HmiScreenDefinition_Jumps" xml:space="preserve">
+    <value>Sprünge zu anderen Bildern; max. 4 pro Bild (V350).</value>
+  </data>
+  <data name="HmiDisplayDefinition" xml:space="preserve">
+    <value>Eingabedatei des Generators für HMI-Bilder (.vld); Auflösung im Feld 'screen' (Standard 320x240).</value>
+  </data>
+  <data name="HmiDisplayDefinition_Screen" xml:space="preserve">
+    <value>Panel-Auflösung 'BREITExHÖHE' (optional, Standard 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Die Elemente müssen auf dieses Bild passen; im Befehl project muss die Auflösung zum Steuerungsmodell passen.</value>
+  </data>
+  <data name="HmiDisplayDefinition_Displays" xml:space="preserve">
+    <value>Nicht leere Liste der Bilder; die Bildnummern (für Sprünge) werden ab 1 in Listenreihenfolge gezählt.</value>
+  </data>
 </root>

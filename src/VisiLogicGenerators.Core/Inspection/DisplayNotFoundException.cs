@@ -1,6 +1,6 @@
 namespace VisiLogicGenerators.Core.Inspection;
 
 /// <summary>
-/// Wskazany w <c>--display</c> ekran nie istnieje w projekcie (INS007); CLI zamienia go na błąd użycia (kod wyjścia 1).
+/// The screen given in <c>--display</c> does not exist in the project (INS007); the CLI turns it into a usage error (exit code 1).
 /// </summary>
 public sealed class DisplayNotFoundException(string message) : Exception(message);

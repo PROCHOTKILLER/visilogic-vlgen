@@ -4,20 +4,22 @@ using VisiLogicGenerators.Core.Database;
 using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Projects;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Verification;
 
 /// <summary>
-/// Ustawienia weryfikatora projektu; limit historii trendów domyślnie wynika z modelu V350, a katalog sprzętu (opcjonalny)
-/// włącza kontrole PRJ127 i PRJ130 oraz zgodność modułów w PRJ131; bez niego weryfikator zgłasza PRJ132.
+/// Project verifier settings; the trend history limit comes from the V350 model by default, and the (optional) hardware catalog
+/// enables the PRJ127 and PRJ130 checks and the module compatibility check in PRJ131; without it the verifier reports PRJ132.
 /// </summary>
 public sealed record ProjectVerifyOptions(int TrendHistoryLimit = ProjectManifest.DefaultTrendHistoryLimit, HardwareCatalog? Hardware = null);
 
 /// <summary>
-/// Funkcja projektu; <see cref="FunctionType"/> wg <c>LdrFunctions</c>: 1 = start modułu (<c>_Start</c>, bez Return Strip),
-/// 2 = procedura główna, 3 = podprogram użytkownika.
+/// A project function; <see cref="FunctionType"/> per <c>LdrFunctions</c>: 1 = module start (<c>_Start</c>, without a Return Strip),
+/// 2 = main routine, 3 = user subroutine.
 /// </summary>
 public sealed record VerifyFunctionRow(int FuncId, int Guid, int DataGuid, int FunctionType = VerifyFunctionRow.SubroutineType)
 {
@@ -28,7 +30,7 @@ public sealed record VerifyFunctionRow(int FuncId, int Guid, int DataGuid, int F
 
 public sealed record VerifyStripRow(int StripId, int FuncId, int SeqNum, bool IsReturn);
 
-/// <summary>Element drabinki; <see cref="Xs"/> i <see cref="Ys"/> ujemne oznaczają brak współrzędnych (nie biorą udziału w kontroli nakładania); <see cref="Dx"/> i <see cref="Dy"/> to długość linii 100 i 101.</summary>
+/// <summary>A ladder element; negative <see cref="Xs"/> and <see cref="Ys"/> mean no coordinates (they do not take part in the overlap check); <see cref="Dx"/> and <see cref="Dy"/> are the lengths of lines 100 and 101.</summary>
 public sealed record VerifyLdrElementRow(int ElementId, int StripId, int ElementType, int Xs = -1, int Ys = -1, int Dx = 0, int Dy = 0);
 
 public sealed record VerifyBindingRow(int ElementId, int Type, int Address);
@@ -42,8 +44,8 @@ public sealed record VerifyHmiOperandRow(int ElementId, int Type, int Address);
 public sealed record VerifyTrendRow(int TrendId, int HistoryPoints, int CurveCount);
 
 /// <summary>
-/// Zakres kontroli wynikający ze schematu bazy: rejestr <c>DownloadDLUs</c>, GUID-y funkcji, ekranów i elementów HMI.
-/// Domyślnie pełny; w rodzinie legacy (DatabaseVersion 28) tych tabel i kolumn nie ma, więc zależne od nich kontrole są pomijane.
+/// The check scope determined by the database schema: the <c>DownloadDLUs</c> register and the GUIDs of functions, screens and HMI elements.
+/// Full by default; the legacy family (DatabaseVersion 28) lacks these tables and columns, so the checks that depend on them are skipped.
 /// </summary>
 public sealed record ProjectVerifyScope(
     bool DluRegistry = true,
@@ -59,10 +61,10 @@ public sealed record ProjectVerifyScope(
 
     public bool IsLimited => !(DluRegistry && FunctionGuids && PageGuids && HmiElementGuids);
 
-    /// <summary>Prawda, gdy schemat nie ma kolumn układu HMI (PRJ133-PRJ137); nie wpływa na <see cref="IsLimited"/>, ale jest zgłaszana w PRJ126.</summary>
+    /// <summary>True when the schema lacks the HMI layout columns (PRJ133-PRJ137); does not affect <see cref="IsLimited"/> but is reported in PRJ126.</summary>
     public bool HasHmiLayoutGap => !(HmiLayout && HmiText && HmiMirror);
 
-    /// <summary>Zakres dla schematu konkretnego projektu.</summary>
+    /// <summary>Scope for the schema of a specific project.</summary>
     public static ProjectVerifyScope FromProfile(ProjectSchemaProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -87,7 +89,7 @@ public sealed record ProjectVerifyScope(
     private static readonly string[] TextColumns = ["VarType", "Flat3D", "FontNumber", "Binary", "Text"];
 }
 
-/// <summary>Zawartość bazy projektu potrzebna do weryfikacji (czyste dane, bez typów OleDb).</summary>
+/// <summary>Content of the project database needed for verification (plain data, no OleDb types).</summary>
 public sealed class ProjectVerifySnapshot
 {
     public IReadOnlyList<VerifyFunctionRow> Functions { get; init; } = [];
@@ -98,7 +100,7 @@ public sealed class ProjectVerifySnapshot
 
     public IReadOnlyList<VerifyBindingRow> Bindings { get; init; } = [];
 
-    /// <summary>Identyfikatory szczebli wskazywane przez wiersze <c>RiseFallTbl</c>.</summary>
+    /// <summary>Rung identifiers referenced by the <c>RiseFallTbl</c> rows.</summary>
     public IReadOnlyList<int> RiseFallStripIds { get; init; } = [];
 
     public IReadOnlySet<(int Type, int Address)> Operands { get; init; } = new HashSet<(int Type, int Address)>();
@@ -109,52 +111,52 @@ public sealed class ProjectVerifySnapshot
 
     public IReadOnlyList<VerifyHmiOperandRow> HmiOperands { get; init; } = [];
 
-    /// <summary>Wiersze DLU: Guid i TopicType.</summary>
+    /// <summary>DLU rows: Guid and TopicType.</summary>
     public IReadOnlyList<(int Guid, int TopicType)> Dlus { get; init; } = [];
 
     public IReadOnlyList<VerifyTrendRow> Trends { get; init; } = [];
 
-    /// <summary>Prawda, gdy baza ma tabele sprzętu (<c>HW_Elements</c>, <c>HW_Elements_Operands</c>); bez nich kontrole PRJ127-PRJ132 są pomijane.</summary>
+    /// <summary>True when the database has the hardware tables (<c>HW_Elements</c>, <c>HW_Elements_Operands</c>); without them the PRJ127-PRJ132 checks are skipped.</summary>
     public bool HasHardware { get; init; }
 
     public IReadOnlyList<VerifyHwElementRow> HwElements { get; init; } = [];
 
     public IReadOnlyList<VerifyHwOperandRow> HwOperands { get; init; } = [];
 
-    /// <summary>Zmienne elementów HMI (<c>HMI_Elements.VarOprndType/VarOprndAddr</c>); <c>ElementId</c> to identyfikator elementu HMI.</summary>
+    /// <summary>HMI element variables (<c>HMI_Elements.VarOprndType/VarOprndAddr</c>); <c>ElementId</c> is the HMI element identifier.</summary>
     public IReadOnlyList<VerifyHmiOperandRow> HmiElementVariables { get; init; } = [];
 
-    /// <summary>Geometria, tekst i kolumny lustrzane elementów HMI dla kontroli PRJ133-PRJ137.</summary>
+    /// <summary>Geometry, text and mirror columns of HMI elements for the PRJ133-PRJ137 checks.</summary>
     public IReadOnlyList<VerifyHmiLayoutRow> HmiLayout { get; init; } = [];
 
-    /// <summary>Wiersze <c>HMI_Operands</c> z celem operandu (dotyk, widoczność) dla PRJ136.</summary>
+    /// <summary><c>HMI_Operands</c> rows with the operand purpose (touch, visibility) for PRJ136.</summary>
     public IReadOnlyList<VerifyHmiPurposeRow> HmiPurposes { get; init; } = [];
 
-    /// <summary>Czcionki projektu (<c>tblFonts</c>) dla PRJ133 i PRJ134.</summary>
+    /// <summary>Project fonts (<c>tblFonts</c>) for PRJ133 and PRJ134.</summary>
     public IReadOnlyList<VerifyFontRow> Fonts { get; init; } = [];
 
-    /// <summary>Stan podpisu ProjectTable 58 względem wzoru; same wartości podpisu nie są przechowywane.</summary>
+    /// <summary>State of the ProjectTable 58 signature against the pattern; the signature values themselves are not kept.</summary>
     public ProjectSignatureState Signature { get; init; }
 
-    /// <summary>Kontrole możliwe dla schematu bazy; domyślnie pełny zakres.</summary>
+    /// <summary>Checks possible for the database schema; full scope by default.</summary>
     public ProjectVerifyScope Scope { get; init; } = ProjectVerifyScope.Full;
 }
 
-/// <summary>Weryfikacja projektu .vlp: spójność funkcji, szczebli, operandów, HMI, DLU, trendów i podpisu (kody PRJ1xx).</summary>
+/// <summary>Verification of a .vlp project: consistency of functions, rungs, operands, HMI, DLUs, trends and the signature (PRJ1xx codes).</summary>
 public static partial class ProjectVerifier
 {
     private const int TopicTypePage = 3;
     private const int CallOpcode = (int)VlxOpcode.CallSub;
     private const int MaxListedIds = 5;
 
-    /// <summary>GUID w schemacie bez kolumny GUID; kontrole GUID są wtedy wyłączone przez <see cref="ProjectVerifyScope"/>.</summary>
+    /// <summary>GUID in a schema without a GUID column; the GUID checks are then disabled by <see cref="ProjectVerifyScope"/>.</summary>
     private const int NoGuid = -1;
 
     private static ReadOnlySpan<byte> ZipSignature => new byte[] { 0x50, 0x4B, 0x03, 0x04 };
 
     /// <summary>
-    /// Otwiera plik .vlp (kopia robocza bazy, tylko odczyt) i weryfikuje jego zawartość; z <paramref name="crc"/> (COM, x86)
-    /// podpis jest sprawdzany w całości, bez niego tylko jego zgodność ze wzorem.
+    /// Opens a .vlp file (working copy of the database, read-only) and verifies its content; with <paramref name="crc"/> (COM, x86)
+    /// the signature is checked completely, without it only its conformance to the pattern.
     /// </summary>
     public static VerificationReport VerifyFile(VisiLogicDatabaseOptions database, string vlpPath, ProjectVerifyOptions? options = null, IFunctionTableCrc? crc = null)
     {
@@ -164,7 +166,7 @@ public static partial class ProjectVerifier
         var report = new VerificationReport(vlpPath);
         if (!File.Exists(vlpPath))
         {
-            report.Error(ProjectIssueCodes.VerifyNotZip, "Plik nie istnieje.");
+            report.Error(ProjectIssueCodes.VerifyNotZip, CoreText.Common_FileNotFound);
             return report;
         }
 
@@ -180,7 +182,7 @@ public static partial class ProjectVerifier
 
             if (!header.AsSpan(0, read).StartsWith(ZipSignature))
             {
-                report.Error(ProjectIssueCodes.VerifyNotZip, "Plik nie jest archiwum ZIP projektu .vlp.");
+                report.Error(ProjectIssueCodes.VerifyNotZip, CoreText.Verification_NotVlpZip);
                 return report;
             }
 
@@ -191,7 +193,7 @@ public static partial class ProjectVerifier
             }
             catch (InvalidDataException ex)
             {
-                report.Error(ProjectIssueCodes.VerifyNoDatabase, $"Archiwum nie zawiera bazy {VisiLogicContainer.ProjectEntryName}: {ex.Message}");
+                report.Error(ProjectIssueCodes.VerifyNoDatabase, Msg.Format(CoreText.Verification_NoDatabaseInArchive, VisiLogicContainer.ProjectEntryName, ex.Message));
                 return report;
             }
 
@@ -208,8 +210,8 @@ public static partial class ProjectVerifier
                     }
                     catch (Exception ex) when (ex is InvalidDataException or PlatformNotSupportedException)
                     {
-                        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                        // Awaria COM nie blokuje weryfikacji: podpis jest wtedy sprawdzany tylko ze wzorem, z ostrzeżeniem.
+                        // [ERROR HANDLING AND EDGE CASES]
+                        // A COM failure does not block verification: the signature is then checked only against the pattern, with a warning.
                         crcProblem = ex.Message;
                     }
                 }
@@ -218,16 +220,16 @@ public static partial class ProjectVerifier
                 var result = Verify(ReadSnapshot(database, extracted.DatabasePath, signature), vlpPath, options);
                 if (crcProblem is not null)
                 {
-                    result.Warning(ProjectIssueCodes.VerifySignatureUnchecked, $"Nie policzono CRC tabeli funkcji: {crcProblem}");
+                    result.Warning(ProjectIssueCodes.VerifySignatureUnchecked, Msg.Format(CoreText.Verification_CrcNotComputed, crcProblem));
                 }
 
                 return result;
             }
             catch (OleDbException ex)
             {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Po zapisie brak możliwości odczytu bazy oznacza, że wyniku nie da się potwierdzić: to błąd, nie ostrzeżenie.
-                report.Error(ProjectIssueCodes.VerifyNoDatabase, $"Nie udało się odczytać bazy projektu: {ex.Message}");
+                // [ERROR HANDLING AND EDGE CASES]
+                // Failing to read the database after a write means the result cannot be confirmed: that is an error, not a warning.
+                report.Error(ProjectIssueCodes.VerifyNoDatabase, Msg.Format(CoreText.Verification_DatabaseReadFailed, ex.Message));
                 return report;
             }
         }
@@ -238,7 +240,7 @@ public static partial class ProjectVerifier
         }
     }
 
-    /// <summary>Czysta weryfikacja snapshotu (testowana bez providera Jet).</summary>
+    /// <summary>Pure verification of a snapshot (tested without the Jet provider).</summary>
     public static VerificationReport Verify(ProjectVerifySnapshot snapshot, string target = "vlp", ProjectVerifyOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -267,46 +269,44 @@ public static partial class ProjectVerifier
         {
             report.Info(
                 ProjectIssueCodes.VerifySummary,
-                string.Create(
-                    CultureInfo.InvariantCulture,
-                    $"Funkcji: {snapshot.Functions.Count}, szczebli: {snapshot.Strips.Count}, ekranów: {snapshot.Pages.Count}, elementów HMI: {snapshot.HmiElements.Count}, trendów: {snapshot.Trends.Count}."));
+                Msg.Format(CoreText.Verification_ProjectSummary, snapshot.Functions.Count, snapshot.Strips.Count, snapshot.Pages.Count, snapshot.HmiElements.Count, snapshot.Trends.Count));
         }
 
         return report;
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Podpis niezgodny ze wzorem lub z CRC tabeli funkcji oznacza, że VisiLogic odmówi otwarcia projektu (Error 20101025).
-    // Bez COM VisiLogic błąd w samej części środkowej podpisu jest niewykrywalny, stąd informacja PRJ123.
+    // [WARNINGS AND CONSEQUENCES]
+    // A signature that does not match the pattern or the function table CRC means VisiLogic will refuse to open the project (Error 20101025).
+    // Without the VisiLogic COM, an error in the middle part of the signature alone cannot be detected, hence the PRJ123 information.
     private static void CheckSignature(ProjectSignatureState state, VerificationReport report)
     {
-        const string Rejected = "VisiLogic odrzuci projekt (Error 20101025).";
+        var rejected = CoreText.Verification_VisiLogicRejects;
         switch (state)
         {
             case ProjectSignatureState.Verified:
                 break;
             case ProjectSignatureState.Consistent:
-                report.Info(ProjectIssueCodes.VerifySignatureUnchecked, "Podpis zgodny ze wzorem; CRC tabeli funkcji nie sprawdzono (wymaga vlgen x86 i COM VisiLogic).");
+                report.Info(ProjectIssueCodes.VerifySignatureUnchecked, CoreText.Verification_SignaturePatternOnly);
                 break;
             case ProjectSignatureState.Missing:
-                report.Error(ProjectIssueCodes.VerifySignature, $"Podpis projektu (ProjectTable 58) jest pusty albo go brak. {Rejected}");
+                report.Error(ProjectIssueCodes.VerifySignature, Msg.Format(CoreText.Verification_SignatureMissing, rejected));
                 break;
             case ProjectSignatureState.BadTimestamp:
-                report.Error(ProjectIssueCodes.VerifySignature, $"ProjectTable 121 (znacznik czasu podpisu) nie ma postaci DD_MM_YY_HH_NN_SS. {Rejected}");
+                report.Error(ProjectIssueCodes.VerifySignature, Msg.Format(CoreText.Verification_SignatureBadTimestamp, rejected));
                 break;
             case ProjectSignatureState.Malformed:
-                report.Error(ProjectIssueCodes.VerifySignature, $"Podpis projektu (ProjectTable 58) nie odpowiada wzorowi dla ProjectTable 121. {Rejected}");
+                report.Error(ProjectIssueCodes.VerifySignature, Msg.Format(CoreText.Verification_SignatureMalformed, rejected));
                 break;
             case ProjectSignatureState.CrcMismatch:
-                report.Error(ProjectIssueCodes.VerifySignature, $"Podpis projektu (ProjectTable 58) nie zgadza się z CRC tabeli LdrFunctions. {Rejected}");
+                report.Error(ProjectIssueCodes.VerifySignature, Msg.Format(CoreText.Verification_SignatureCrcMismatch, rejected));
                 break;
             default:
-                throw new ArgumentOutOfRangeException(nameof(state), state, "Nieznany stan podpisu.");
+                throw new ArgumentOutOfRangeException(nameof(state), state, CoreText.Verification_UnknownSignatureState);
         }
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Pominięta kontrola musi być widoczna w raporcie: wynik „bez błędów” na schemacie legacy nie oznacza sprawdzenia DLU ani GUID-ów.
+    // [INTENT AND RATIONALE]
+    // A skipped check must be visible in the report: a "no errors" result on a legacy schema does not mean that DLUs or GUIDs were checked.
     private static void ReportScope(ProjectVerifyScope scope, VerificationReport report)
     {
         if (!scope.IsLimited && !scope.HasHmiLayoutGap)
@@ -362,10 +362,10 @@ public static partial class ProjectVerifier
         }
 
         var codes = string.Join(", ", skipped);
-        var schema = scope.SchemaDescription ?? "niepełny";
+        var schema = scope.SchemaDescription ?? CoreText.Verification_SchemaIncomplete;
         report.Info(
             ProjectIssueCodes.VerifySchemaLimited,
-            $"Schemat bazy: {schema}; brak rejestru DownloadDLUs, kolumn GUID albo kolumn układu HMI, więc pominięto kontrole {codes}.");
+            Msg.Format(CoreText.Verification_SchemaLimited, schema, codes));
     }
 
     private static void CheckOrphans(ProjectVerifySnapshot snapshot, VerificationReport report)
@@ -379,15 +379,15 @@ public static partial class ProjectVerifier
         var orphanBindings = snapshot.Bindings.Where(b => !elementIds.Contains(b.ElementId)).Select(b => b.ElementId).Distinct().ToList();
         var orphanRiseFalls = snapshot.RiseFallStripIds.Where(id => !stripIds.Contains(id)).Distinct().ToList();
 
-        Report(report, ProjectIssueCodes.VerifyOrphans, "Osierocone szczeble (FuncID bez funkcji)", orphanStrips);
-        Report(report, ProjectIssueCodes.VerifyOrphans, "Osierocone elementy drabinki (StripID bez szczebla)", orphanElements);
-        Report(report, ProjectIssueCodes.VerifyOrphans, "Osierocone powiązania operandów (ElmntID bez elementu)", orphanBindings);
-        Report(report, ProjectIssueCodes.VerifyOrphans, "Osierocone wiersze RiseFallTbl (StripID bez szczebla)", orphanRiseFalls);
+        Report(report, ProjectIssueCodes.VerifyOrphans, CoreText.Verification_OrphanStrips, orphanStrips);
+        Report(report, ProjectIssueCodes.VerifyOrphans, CoreText.Verification_OrphanElements, orphanElements);
+        Report(report, ProjectIssueCodes.VerifyOrphans, CoreText.Verification_OrphanBindings, orphanBindings);
+        Report(report, ProjectIssueCodes.VerifyOrphans, CoreText.Verification_OrphanRiseFalls, orphanRiseFalls);
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // W każdej funkcji ze szczeblami SeqNum po posortowaniu musi tworzyć ciąg 1..n, a jedyny Return Strip ma największy SeqNum.
-    // Wyjątek: start modułu (FunctionType 1, _Start) w VisiLogic nie ma Return Strip, więc musi mieć ich zero.
+    // [ALGORITHM AND MATH]
+    // In every function that has rungs, SeqNum must form the sequence 1..n after sorting, and the only Return Strip has the largest SeqNum.
+    // Exception: the module start (FunctionType 1, _Start) has no Return Strip in VisiLogic, so it must have zero of them.
     private static void CheckSequences(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
         var moduleStarts = snapshot.Functions
@@ -410,7 +410,7 @@ public static partial class ProjectVerifier
 
             if (!contiguous)
             {
-                report.Error(ProjectIssueCodes.VerifySequence, "SeqNum szczebli nie tworzy ciągu 1..n.", $"FuncID {group.Key}");
+                report.Error(ProjectIssueCodes.VerifySequence, CoreText.Verification_SeqNumNotContiguous, $"FuncID {group.Key}");
             }
 
             var returns = ordered.Where(s => s.IsReturn).ToList();
@@ -418,12 +418,12 @@ public static partial class ProjectVerifier
             {
                 if (returns.Count != 0)
                 {
-                    report.Error(ProjectIssueCodes.VerifyReturnStrip, "Start modułu (_Start) nie może mieć Return Strip.", $"FuncID {group.Key}");
+                    report.Error(ProjectIssueCodes.VerifyReturnStrip, CoreText.Verification_ModuleStartReturn, $"FuncID {group.Key}");
                 }
             }
             else if (returns.Count != 1 || !ReferenceEquals(returns[0], ordered[^1]))
             {
-                report.Error(ProjectIssueCodes.VerifyReturnStrip, "Funkcja musi mieć dokładnie jeden Return Strip, ostatni w kolejności.", $"FuncID {group.Key}");
+                report.Error(ProjectIssueCodes.VerifyReturnStrip, CoreText.Verification_SingleReturnStrip, $"FuncID {group.Key}");
             }
         }
     }
@@ -452,7 +452,7 @@ public static partial class ProjectVerifier
             var sample = string.Join(", ", missing.OrderBy(m => m.Type).ThenBy(m => m.Address).Take(MaxListedIds).Select(m => $"{m.Type}:{m.Address}"));
             report.Error(
                 ProjectIssueCodes.VerifyOperandMissing,
-                $"Operandy użyte w drabince lub HMI bez wiersza w LdrOperands: {missing.Count} (typ:adres: {sample}).");
+                Msg.Format(CoreText.Verification_OperandsMissing, missing.Count, sample));
         }
     }
 
@@ -465,12 +465,12 @@ public static partial class ProjectVerifier
         }
 
         var pageIds = snapshot.Pages.Select(p => p.Id).ToHashSet();
-        Report(report, ProjectIssueCodes.VerifyElementPage, "Elementy HMI na nieistniejących ekranach", snapshot.HmiElements.Where(e => !pageIds.Contains(e.DisplayId)).Select(e => e.Id).ToList());
+        Report(report, ProjectIssueCodes.VerifyElementPage, CoreText.Verification_ElementsOnMissingScreens, snapshot.HmiElements.Where(e => !pageIds.Contains(e.DisplayId)).Select(e => e.Id).ToList());
 
         if (scope.DluRegistry && scope.HmiElementGuids)
         {
             var dluGuids = snapshot.Dlus.Select(d => d.Guid).ToHashSet();
-            Report(report, ProjectIssueCodes.VerifyElementDlu, "Elementy HMI bez DLU", snapshot.HmiElements.Where(e => !dluGuids.Contains(e.Guid)).Select(e => e.Id).ToList());
+            Report(report, ProjectIssueCodes.VerifyElementDlu, CoreText.Verification_ElementsWithoutDlu, snapshot.HmiElements.Where(e => !dluGuids.Contains(e.Guid)).Select(e => e.Id).ToList());
         }
 
         if (scope.PageGuids && scope.HmiElementGuids)
@@ -481,7 +481,7 @@ public static partial class ProjectVerifier
                 .Where(g => g.Count() > 1)
                 .Select(g => g.Key)
                 .ToList();
-            Report(report, ProjectIssueCodes.VerifyGuidDuplicate, "Zduplikowane GUID ekranów i elementów HMI", duplicates);
+            Report(report, ProjectIssueCodes.VerifyGuidDuplicate, CoreText.Verification_DuplicateGuids, duplicates);
         }
     }
 
@@ -490,9 +490,9 @@ public static partial class ProjectVerifier
         var elementsPerPage = snapshot.HmiElements.GroupBy(e => e.DisplayId).ToDictionary(g => g.Key, g => g.Count());
         var topicsByGuid = snapshot.Dlus.ToLookup(d => d.Guid, d => d.TopicType);
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Strona bez wiersza DLU jest błędem zawsze. Strona z DLU innego tematu niż 3 jest natywnym stanem nieskompilowanej pustej
-        // strony VisiLogic (TopicType -1 do kompilacji strony), więc błędem staje się dopiero wtedy, gdy ma elementy HMI.
+        // [INTENT AND RATIONALE]
+        // A page without a DLU row is always an error. A page whose DLU has a topic other than 3 is the native state of an uncompiled empty
+        // VisiLogic page (TopicType -1 until the page is compiled), so it becomes an error only when it has HMI elements.
         var withoutDlu = new List<int>();
         var wrongTopic = new List<(int Id, int Topic)>();
         foreach (var page in snapshot.Pages)
@@ -508,14 +508,14 @@ public static partial class ProjectVerifier
             }
         }
 
-        Report(report, ProjectIssueCodes.VerifyPageDlu, "Ekrany bez wiersza DLU", withoutDlu);
+        Report(report, ProjectIssueCodes.VerifyPageDlu, CoreText.Verification_ScreensWithoutDlu, withoutDlu);
         if (wrongTopic.Count > 0)
         {
             var sample = string.Join(", ", wrongTopic.Take(MaxListedIds).Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.Id} (TopicType {p.Topic})")));
-            var suffix = wrongTopic.Count > MaxListedIds ? $" i {wrongTopic.Count - MaxListedIds} kolejnych" : string.Empty;
+            var suffix = wrongTopic.Count > MaxListedIds ? Msg.Format(CoreText.Verification_MoreSuffix, wrongTopic.Count - MaxListedIds) : string.Empty;
             report.Error(
                 ProjectIssueCodes.VerifyPageDlu,
-                $"Ekrany z elementami HMI i DLU o TopicType innym niż 3: {wrongTopic.Count} (ID: {sample}{suffix}).");
+                Msg.Format(CoreText.Verification_ScreensWrongTopic, wrongTopic.Count, sample, suffix));
         }
     }
 
@@ -533,7 +533,7 @@ public static partial class ProjectVerifier
             {
                 report.Warning(
                     ProjectIssueCodes.VerifyDluCount,
-                    $"Liczba wierszy DownloadDLUs ({snapshot.Dlus.Count}) różni się od MAX(Guid)+1 ({maxGuid + 1}).");
+                    Msg.Format(CoreText.Verification_DluCountMismatch, snapshot.Dlus.Count, maxGuid + 1));
             }
         }
 
@@ -547,7 +547,7 @@ public static partial class ProjectVerifier
             .Where(f => !dluGuids.Contains(f.Guid) || !dluGuids.Contains(f.DataGuid))
             .Select(f => f.FuncId)
             .ToList();
-        Report(report, ProjectIssueCodes.VerifyFunctionDlu, "Funkcje bez DLU kodu lub danych", broken);
+        Report(report, ProjectIssueCodes.VerifyFunctionDlu, CoreText.Verification_FunctionsWithoutDlu, broken);
     }
 
     private static void CheckCalls(ProjectVerifySnapshot snapshot, VerificationReport report)
@@ -559,12 +559,12 @@ public static partial class ProjectVerifier
             .Select(b => b.ElementId)
             .Distinct()
             .ToList();
-        Report(report, ProjectIssueCodes.VerifyCallTarget, "Wywołania nieistniejącej funkcji (ElmntID)", broken);
+        Report(report, ProjectIssueCodes.VerifyCallTarget, CoreText.Verification_CallMissingFunction, broken);
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Edycja drabinki wstawia i przesuwa elementy; dwa elementy (poza liniami 100/101) w tym samym polu siatki szczebla
-    // oznaczają błąd geometrii, którego VisiLogic nie naprawi (PRJ124).
+    // [INTENT AND RATIONALE]
+    // Editing the ladder inserts and moves elements; two elements (other than lines 100/101) in the same grid cell of a rung
+    // indicate a geometry error that VisiLogic will not repair (PRJ124).
     private static void CheckElementOverlap(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
         var overlapped = snapshot.Elements
@@ -575,12 +575,12 @@ public static partial class ProjectVerifier
             .Distinct()
             .OrderBy(id => id)
             .ToList();
-        Report(report, ProjectIssueCodes.VerifyElementOverlap, "Szczeble z elementami w tym samym polu siatki (StripID)", overlapped);
+        Report(report, ProjectIssueCodes.VerifyElementOverlap, CoreText.Verification_ElementOverlap, overlapped);
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // PRJ125 (ostrzeżenie): odcinek 101 niełączący się z linią 100 ani krawędzią elementu albo linia 100 przechodząca przez punkt
-    // styku bez podziału; VisiLogic może narysować taką gałąź jako rozłączoną. Reguła wspólna z VLX037 (LadderJunctionChecker).
+    // [INTENT AND RATIONALE]
+    // PRJ125 (warning): a segment 101 not connected to a line 100 or an element edge, or a line 100 passing through a junction
+    // point without being split; VisiLogic may draw such a branch as disconnected. The rule is shared with VLX037 (LadderJunctionChecker).
     private static void CheckJunctions(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
         var stripsWithVerticals = snapshot.Elements
@@ -609,22 +609,22 @@ public static partial class ProjectVerifier
         }
 
         var sample = string.Join(", ", flagged.Take(MaxListedIds).Select(i => i.ToString(CultureInfo.InvariantCulture)));
-        var suffix = flagged.Count > MaxListedIds ? $" i {flagged.Count - MaxListedIds} kolejnych" : string.Empty;
+        var suffix = flagged.Count > MaxListedIds ? Msg.Format(CoreText.Verification_MoreSuffix, flagged.Count - MaxListedIds) : string.Empty;
         report.Warning(
             ProjectIssueCodes.VerifyJunctionGap,
-            $"Szczeble z liniami pionowymi (101) niepołączonymi z linią poziomą lub elementem: {flagged.Count} (ID: {sample}{suffix}).");
+            Msg.Format(CoreText.Verification_JunctionGaps, flagged.Count, sample, suffix));
     }
 
     private static void CheckTrends(ProjectVerifySnapshot snapshot, ProjectVerifyOptions options, VerificationReport report)
     {
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Kompilator liczy SUM(HistoryPoints) po złączeniu Trends z Curves, czyli punkty razy liczba krzywych trendu.
+        // [ALGORITHM AND MATH]
+        // The compiler computes SUM(HistoryPoints) after joining Trends with Curves, i.e. points times the number of curves of a trend.
         long used = snapshot.Trends.Sum(t => (long)t.HistoryPoints * t.CurveCount);
         if (used > options.TrendHistoryLimit)
         {
             report.Warning(
                 ProjectIssueCodes.VerifyTrendHistory,
-                string.Create(CultureInfo.InvariantCulture, $"Suma historii trendów ({used}) przekracza limit {options.TrendHistoryLimit}; Download będzie zablokowany (błąd 56)."));
+                Msg.Format(CoreText.Verification_TrendHistory, used, options.TrendHistoryLimit));
         }
     }
 
@@ -636,7 +636,7 @@ public static partial class ProjectVerifier
         }
 
         var sample = string.Join(", ", ids.Take(MaxListedIds).Select(i => i.ToString(CultureInfo.InvariantCulture)));
-        var suffix = ids.Count > MaxListedIds ? $" i {ids.Count - MaxListedIds} kolejnych" : string.Empty;
+        var suffix = ids.Count > MaxListedIds ? Msg.Format(CoreText.Verification_MoreSuffix, ids.Count - MaxListedIds) : string.Empty;
         report.Error(code, $"{message}: {ids.Count} (ID: {sample}{suffix}).");
     }
 
@@ -644,17 +644,17 @@ public static partial class ProjectVerifier
     {
         using var connection = ProjectDb.OpenReadOnly(database, udbPath);
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Zapytania wynikają ze schematu bazy: tabela lub kolumna nieobecna w danej rodzinie (np. legacy bez DownloadDLUs i GUID-ów)
-        // nie jest czytana, a obecna jest czytana bez trybu optional, więc rzeczywisty błąd odczytu kończy się PRJ102, a nie pustą listą.
+        // [INTENT AND RATIONALE]
+        // The queries follow the database schema: a table or column absent in a given family (e.g. legacy without DownloadDLUs and GUIDs)
+        // is not read, and a present one is read without the optional mode, so a real read error ends with PRJ102, not an empty list.
         var profile = ProjectSchemaProfile.Read(connection);
 
         var curveCounts = (profile.HasTrends ? ProjectDb.Query(connection, "SELECT CurveID FROM Curves", r => ProjectDb.ToInt(r[0])) : [])
             .GroupBy(id => ((id - 1) / 8) + 1)
             .ToDictionary(g => g.Key, g => g.Count());
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Wartości ProjectTable 58 i 121 nie są przechowywane ani wypisywane: do snapshotu trafia wyłącznie stan podpisu.
+        // [WARNINGS AND CONSEQUENCES]
+        // The ProjectTable 58 and 121 values are neither stored nor printed: only the signature state goes into the snapshot.
         return new ProjectVerifySnapshot
         {
             Functions = profile.HasFunctionGuids

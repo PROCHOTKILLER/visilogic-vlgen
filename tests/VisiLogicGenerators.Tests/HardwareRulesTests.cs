@@ -25,10 +25,10 @@ public sealed class HardwareRulesTests
     }
 
     [Fact]
-    public void DirectionName_ReturnsPolishNames()
+    public void DirectionName_ReturnsEnglishNames()
     {
-        Assert.Equal("wejście", HardwareRules.DirectionName(HardwareIoDirection.Input));
-        Assert.Equal("wyjście", HardwareRules.DirectionName(HardwareIoDirection.Output));
+        Assert.Equal("input", HardwareRules.DirectionName(HardwareIoDirection.Input));
+        Assert.Equal("output", HardwareRules.DirectionName(HardwareIoDirection.Output));
     }
 
     [Fact]

@@ -1,25 +1,27 @@
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Verification;
 
-/// <summary>Element rungu w postaci samej geometrii (współrzędne siatki), niezależnej od źródła danych (.vlx albo .vlp).</summary>
+/// <summary>A rung element as geometry only (grid coordinates), independent of the data source (.vlx or .vlp).</summary>
 public readonly record struct LadderGeometryElement(int ElementId, int ElementType, int Xs, int Ys, int Dx, int Dy);
 
-/// <summary>Wykryta nieszczelność połączenia pionowego w jednym rungu.</summary>
+/// <summary>A detected gap of a vertical connection in one rung.</summary>
 public sealed record LadderJunctionIssue(int ElementId, string Message);
 
-/// <summary>Sprawdza, czy linie pionowe (101) łączą się z liniami poziomymi i elementami zgodnie z zasadą podziału w punkcie styku.</summary>
+/// <summary>Checks that vertical lines (101) connect to horizontal lines and elements according to the rule of splitting at the junction point.</summary>
 public static class LadderJunctionChecker
 {
-    // [ARCHITEKTURA I ADR]
-    // Reguła wynika z odczytu K9 (23 rungi z liniami 101): każdy koniec odcinka 101 leży w punkcie, w którym kończy się albo zaczyna
-    // linia 100, albo przy lewej lub prawej krawędzi elementu w tym samym rzędzie; linie 100 są dzielone w kolumnie styku.
-    // Sprawdzenie jest wspólne dla weryfikatora .vlx (VLX037) i .vlp (PRJ125), dlatego działa na czystych współrzędnych.
+    // [ARCHITECTURE AND ADR]
+    // The rule follows from reading K9 (23 rungs with lines 101): each end of a segment 101 lies at a point where a line 100 ends
+    // or starts, or at the left or right edge of an element in the same row; lines 100 are split in the junction column.
+    // The check is shared by the .vlx verifier (VLX037) and the .vlp verifier (PRJ125), therefore it works on pure coordinates.
 
-    /// <summary>Szerokość przyjmowana dla elementu o nieznanej szerokości (zapas bezpieczny: mniej fałszywych ostrzeżeń).</summary>
+    /// <summary>Width assumed for an element of unknown width (a safe margin: fewer false warnings).</summary>
     private const int UnknownWidthTolerance = 17;
 
-    /// <summary>Zwraca nieszczelności dla elementów jednego rungu.</summary>
+    /// <summary>Returns the gaps for the elements of one rung.</summary>
     public static IReadOnlyList<LadderJunctionIssue> Check(IReadOnlyList<LadderGeometryElement> elements)
     {
         ArgumentNullException.ThrowIfNull(elements);
@@ -33,14 +35,14 @@ public static class LadderJunctionChecker
                 {
                     issues.Add(new LadderJunctionIssue(
                         vertical.ElementId,
-                        $"odcinek 101 w kolumnie {vertical.Xs}: koniec w rzędzie {row} nie dotyka końca linii 100 ani krawędzi elementu"));
+                        Msg.Format(CoreText.Verification_JunctionSegmentEnd, vertical.Xs, row)));
                 }
 
                 if (elements.Any(e => e.ElementType == (int)VlxOpcode.WireHorizontal && e.Ys == row && e.Xs < vertical.Xs && vertical.Xs < e.Xs + e.Dx))
                 {
                     issues.Add(new LadderJunctionIssue(
                         vertical.ElementId,
-                        $"linia 100 przechodzi przez punkt styku odcinka 101 (kolumna {vertical.Xs}, rząd {row}) bez podziału"));
+                        Msg.Format(CoreText.Verification_JunctionUnsplitLine, vertical.Xs, row)));
                 }
             }
         }

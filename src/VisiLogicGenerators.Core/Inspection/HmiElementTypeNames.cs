@@ -2,10 +2,10 @@ using System.Globalization;
 
 namespace VisiLogicGenerators.Core.Inspection;
 
-/// <summary>Nazwy kodów <c>HMI_Elements.Type</c>, <c>VarType</c> i celów <c>HMI_Operands.OprndPurpose</c> w raportach inspect i xref.</summary>
+/// <summary>Names of the <c>HMI_Elements.Type</c> and <c>VarType</c> codes and of the <c>HMI_Operands.OprndPurpose</c> purposes in the inspect and xref reports.</summary>
 public static class HmiElementTypeNames
 {
-    /// <summary>Nazwa typu elementu; nieznany kod daje <c>type&lt;n&gt;</c>.</summary>
+    /// <summary>Element type name; an unknown code gives <c>type&lt;n&gt;</c>.</summary>
     public static string TypeName(int code) => code switch
     {
         1 => "rectangle",
@@ -16,7 +16,7 @@ public static class HmiElementTypeNames
         _ => string.Create(CultureInfo.InvariantCulture, $"type{code}"),
     };
 
-    /// <summary>Nazwa rodzaju zmiennej (<c>VarType</c>); nieznany kod daje <c>type&lt;n&gt;</c>.</summary>
+    /// <summary>Variable kind name (<c>VarType</c>); an unknown code gives <c>type&lt;n&gt;</c>.</summary>
     public static string VarTypeName(int code) => code switch
     {
         0 => "none",
@@ -29,7 +29,7 @@ public static class HmiElementTypeNames
         _ => string.Create(CultureInfo.InvariantCulture, $"type{code}"),
     };
 
-    /// <summary>Nazwa celu operandu HMI (<c>OprndPurpose</c>); nieznany kod daje <c>unknown</c>.</summary>
+    /// <summary>HMI operand purpose name (<c>OprndPurpose</c>); an unknown code gives <c>unknown</c>.</summary>
     public static string PurposeName(int purpose) => purpose switch
     {
         1 => "variable",

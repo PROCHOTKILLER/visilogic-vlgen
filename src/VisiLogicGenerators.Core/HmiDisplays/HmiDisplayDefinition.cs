@@ -1,156 +1,158 @@
 using System.ComponentModel;
 using System.Text.Json.Serialization;
 using VisiLogicGenerators.Core.Common;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.HmiDisplays;
 
-/// <summary>Element ekranu w pliku JSON; znaczenie pól zależy od <c>type</c>.</summary>
-[Description("Element ekranu HMI; znaczenie pól zależy od 'type'. Kolor to nazwa (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) albo indeks palety -1..255.")]
+/// <summary>Screen element in the JSON file; the meaning of the fields depends on <c>type</c>.</summary>
+[Description("HMI screen element; the meaning of the fields depends on 'type'. A color is a name (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) or a palette index -1..255.")]
 public sealed class HmiElementDefinition
 {
     /// <summary>rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.</summary>
-    [Description("Typ elementu: rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.")]
+    [Description("Element type: rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.")]
     public string? Type { get; set; }
 
-    [Description("Współrzędna X lewego górnego rogu w pikselach (wymagana); element musi mieścić się w ekranie (pole 'screen', domyślnie 320x240).")]
+    [Description("X coordinate of the top left corner in pixels (required); the element must fit on the screen ('screen' field, default 320x240).")]
     public int? X { get; set; }
 
-    [Description("Współrzędna Y lewego górnego rogu w pikselach (wymagana); element musi mieścić się w ekranie (pole 'screen', domyślnie 320x240).")]
+    [Description("Y coordinate of the top left corner in pixels (required); the element must fit on the screen ('screen' field, default 320x240).")]
     public int? Y { get; set; }
 
-    [Description("Szerokość w pikselach (domyślnie 0); min. 1, dla line min. 0. Tekst wymaga liczby znaków x szerokość znaku czcionki + 2 px (przycisk + 4 px).")]
+    [Description("Width in pixels (default 0); min. 1, for line min. 0. Text requires the number of characters x font character width + 2 px (button + 4 px).")]
     public int? Width { get; set; }
 
-    [Description("Wysokość w pikselach (domyślnie 0); min. 1, dla line min. 0. Elementy z tekstem wymagają wysokości >= komórka czcionki + 1 px.")]
+    [Description("Height in pixels (default 0); min. 1, for line min. 0. Elements with text require a height >= font cell + 1 px.")]
     public int? Height { get; set; }
 
-    [Description("Tekst elementu (label, button; opis dla numeric, bargraph, tank, gauge, trend); maks. 255 znaków.")]
+    [Description("Element text (label, button; caption for numeric, bargraph, tank, gauge, trend); max. 255 characters.")]
     public string? Text { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Kolor tekstu lub linii. Domyślnie: label Black, button White, numeric White, line Black; binarytext nie używa (kolory w colorOff/colorOn).")]
+    [Description("Text or line color. Default: label Black, button White, numeric White, line Black; not used by binarytext (colors in colorOff/colorOn).")]
     public string? Color { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Kolor tła. Domyślnie: label LightSteelBlue, button ButtonBlue, numeric Black; binarytext nie używa (kolory w backgroundOff/backgroundOn).")]
+    [Description("Background color. Default: label LightSteelBlue, button ButtonBlue, numeric Black; not used by binarytext (colors in backgroundOff/backgroundOn).")]
     public string? Background { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("rectangle: kolor ramki; domyślnie Black.")]
+    [Description("rectangle: frame color; default Black.")]
     public string? Border { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("rectangle: kolor wypełnienia; domyślnie Transparent (bez wypełnienia).")]
+    [Description("rectangle: fill color; default Transparent (no fill).")]
     public string? Fill { get; set; }
 
-    [Description("Adres operandu 0..8191. Wymagane dla button (bit MB), numeric, bargraph, tank, gauge, trend i binarytext.")]
+    [Description("Operand address 0..8191. Required for button (MB bit), numeric, bargraph, tank, gauge, trend and binarytext.")]
     public int? Operand { get; set; }
 
-    [Description("Typ operandu: MB (domyślnie), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; bez względu na wielkość liter.")]
+    [Description("Operand type: MB (default), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; case insensitive.")]
     public string? OperandType { get; set; }
 
-    [Description("numeric: czy operator może wpisać wartość z klawiatury ekranowej; domyślnie false.")]
+    [Description("numeric: whether the operator can enter the value on the on-screen keypad; default false.")]
     public bool Keypad { get; set; }
 
-    [Description("label: parametr Flat3D etykiety (liczba całkowita przekazywana do elementu); domyślnie 0.")]
+    [Description("label: the Flat3D parameter of the label (integer passed to the element); default 0.")]
     public int? Flat3D { get; set; }
 
-    /// <summary>Nazwa czcionki (Small, Medium, MediumBold, Large, XLarge, ArialSmall, ArialLarge) albo jej numer z tblFonts.</summary>
+    /// <summary>Font name (Small, Medium, MediumBold, Large, XLarge, ArialSmall, ArialLarge) or its number from tblFonts.</summary>
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Czcionka (label, button, numeric, binarytext): Small (domyślnie; komórka 13 px, 6 px na znak), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) albo numer z tblFonts szablonu.")]
+    [Description("Font (label, button, numeric, binarytext): Small (default; cell 13 px, 6 px per character), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) or a number from the template tblFonts.")]
     public string? Font { get; set; }
 
-    /// <summary>Format zmiennej liczbowej w notacji VisiLogic, np. <c>9999</c> albo <c>999.9</c>.</summary>
-    [Description("numeric: format liczby; same cyfry '9' z opcjonalną jedną kropką, maks. 10 znaków, np. 9999 (domyślnie) lub 999.9.")]
+    /// <summary>Numeric variable format in VisiLogic notation, e.g. <c>9999</c> or <c>999.9</c>.</summary>
+    [Description("numeric: number format; only digits '9' with an optional single dot, max. 10 characters, e.g. 9999 (default) or 999.9.")]
     public string? Format { get; set; }
 
-    /// <summary>Tekst za wartością zmiennej liczbowej, np. jednostka.</summary>
-    [Description("numeric: tekst za wartością, np. jednostka ' %'; domyślnie pusty.")]
+    /// <summary>Text after the numeric variable value, e.g. a unit.</summary>
+    [Description("numeric: text after the value, e.g. the unit ' %'; default empty.")]
     public string? Postfix { get; set; }
 
-    [Description("binarytext: tekst wyświetlany przy wartości 0; domyślnie pusty.")]
+    [Description("binarytext: text shown for value 0; default empty.")]
     public string? TextOff { get; set; }
 
-    [Description("binarytext: tekst wyświetlany przy wartości 1; domyślnie pusty.")]
+    [Description("binarytext: text shown for value 1; default empty.")]
     public string? TextOn { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("binarytext: kolor tekstu przy wartości 0 (także kolor elementu w edytorze); domyślnie Navy (98).")]
+    [Description("binarytext: text color for value 0 (also the element color in the editor); default Navy (98).")]
     public string? ColorOff { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("binarytext: kolor tła przy wartości 0 (także kolor elementu w edytorze); domyślnie LightSteelBlue (103).")]
+    [Description("binarytext: background color for value 0 (also the element color in the editor); default LightSteelBlue (103).")]
     public string? BackgroundOff { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("binarytext: kolor tekstu przy wartości 1; domyślnie Navy (98).")]
+    [Description("binarytext: text color for value 1; default Navy (98).")]
     public string? ColorOn { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("binarytext: kolor tła przy wartości 1; domyślnie LightSteelBlue (103).")]
+    [Description("binarytext: background color for value 1; default LightSteelBlue (103).")]
     public string? BackgroundOn { get; set; }
 
-    /// <summary>Nazwa trendu z sekcji <c>trends</c> manifestu; czytana tylko przez <c>vlgen project</c>.</summary>
-    [Description("Nazwa trendu z sekcji trends manifestu (tylko vlgen project, typ trend).")]
+    /// <summary>Trend name from the manifest <c>trends</c> section; read only by <c>vlgen project</c>.</summary>
+    [Description("Trend name from the manifest trends section (vlgen project only, type trend).")]
     public string? Trend { get; set; }
 }
 
-/// <summary>Skok między ekranami wywoływany bitem MB.</summary>
-[Description("Skok do innego ekranu; wymaga na tym samym ekranie przycisku z tym samym bitem MB.")]
+/// <summary>Jump between screens triggered by an MB bit.</summary>
+[Description("Jump to another screen; requires a button with the same MB bit on the same screen.")]
 public sealed class HmiJumpDefinition
 {
-    /// <summary>Adres bitu MB, którego ustawienie wywołuje skok.</summary>
-    [Description("Adres bitu MB 0..8191, którego ustawienie wywołuje skok (wymagany).")]
+    /// <summary>Address of the MB bit whose setting triggers the jump.</summary>
+    [Description("Address of the MB bit 0..8191 whose setting triggers the jump (required).")]
     public int? Touch { get; set; }
 
-    /// <summary>Numer ekranu docelowego (1 = pierwszy ekran w pliku).</summary>
-    [Description("Numer ekranu docelowego, 1 = pierwszy ekran w pliku (wymagany).")]
+    /// <summary>Target screen number (1 = first screen in the file).</summary>
+    [Description("Target screen number, 1 = first screen in the file (required).")]
     public int? Target { get; set; }
 }
 
-/// <summary>Ekran HMI: nazwa, elementy i skoki.</summary>
-[Description("Ekran HMI: nazwa, znacznik ekranu startowego, elementy i skoki.")]
+/// <summary>HMI screen: name, elements and jumps.</summary>
+[Description("HMI screen: name, startup screen flag, elements and jumps.")]
 public sealed class HmiScreenDefinition
 {
-    [Description("Nazwa ekranu (wymagana, unikalna bez względu na wielkość liter, maks. 255 znaków).")]
+    [Description("Screen name (required, unique regardless of letter case, max. 255 characters).")]
     public string? Name { get; set; }
 
-    [Description("Czy to ekran startowy; tylko jeden ekran w pliku może mieć true. Domyślnie false. W poleceniu project --template przejmuje pusty ekran startowy szablonu (szablon z elementami na ekranie startowym: błąd PRJ034); w --base jest niedozwolony (PRJ032).")]
+    [Description("Whether this is the startup screen; only one screen in the file may have true. Default false. In the project --template command it takes over the empty startup screen of the template (template with elements on the startup screen: error PRJ034); in --base it is not allowed (PRJ032).")]
     public bool Startup { get; set; }
 
-    [Description("Elementy ekranu (opcjonalne).")]
+    [Description("Screen elements (optional).")]
     public List<HmiElementDefinition>? Elements { get; set; }
 
-    [Description("Skoki do innych ekranów; maks. 4 na ekran (V350).")]
+    [Description("Jumps to other screens; max. 4 per screen (V350).")]
     public List<HmiJumpDefinition>? Jumps { get; set; }
 }
 
-/// <summary>Plik wejściowy JSON generatora ekranów: <c>{"screen":"320x240","displays":[{"name":"1_Przeglad","startup":true,"elements":[...],"jumps":[...]}]}</c>.</summary>
-[Description("Plik wejściowy generatora ekranów HMI (.vld); rozdzielczość w polu 'screen' (domyślnie 320x240).")]
+/// <summary>JSON input file of the screen generator: <c>{"screen":"320x240","displays":[{"name":"1_Przeglad","startup":true,"elements":[...],"jumps":[...]}]}</c>.</summary>
+[Description("Input file of the HMI screen generator (.vld); resolution in the 'screen' field (default 320x240).")]
 public sealed class HmiDisplayDefinition
 {
-    [Description("Rozdzielczość panelu 'SZERxWYS' (opcjonalna, domyślnie 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Elementy muszą mieścić się w tym ekranie; w poleceniu project rozdzielczość musi odpowiadać modelowi sterownika.")]
+    [Description("Panel resolution 'WIDTHxHEIGHT' (optional, default 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Elements must fit on this screen; in the project command the resolution must match the controller model.")]
     public string? Screen { get; set; }
 
-    /// <summary>Czy plik podaje rozdzielczość (pole <c>screen</c> niepuste).</summary>
+    /// <summary>Whether the file specifies a resolution (non-empty <c>screen</c> field).</summary>
     [JsonIgnore]
     public bool HasScreen => !string.IsNullOrWhiteSpace(Screen);
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Brak lub niepoprawna rozdzielczość daje 320x240; błąd nieznanej wartości zgłasza dopiero Resolve.
-    /// <summary>Rozdzielczość używana do walidacji: z pola <c>screen</c> albo domyślna.</summary>
+    // [ERROR HANDLING AND EDGE CASES]
+    // A missing or invalid resolution yields 320x240; an unknown value is reported only by Resolve.
+    /// <summary>Resolution used for validation: from the <c>screen</c> field or the default.</summary>
     [JsonIgnore]
     public HmiScreen EffectiveScreen => HmiScreen.TryParse(Screen, out var parsed) ? parsed : HmiScreen.Default;
 
-    [Description("Niepusta lista ekranów; numery ekranów (dla skoków) liczone od 1 w kolejności listy.")]
+    [Description("Non-empty list of screens; screen numbers (for jumps) are counted from 1 in list order.")]
     public List<HmiScreenDefinition>? Displays { get; set; }
 
     public static HmiDisplayDefinition Load(string path) => DefinitionJson.Load<HmiDisplayDefinition>(path);
 
     public static HmiDisplayDefinition Parse(string json) => DefinitionJson.Parse<HmiDisplayDefinition>(json, "display");
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Wszystkie błędy (typ, kolor, adres, geometria, skoki) są zbierane i zgłaszane razem z numerem ekranu i elementu.
+    // [ERROR HANDLING AND EDGE CASES]
+    // All errors (type, color, address, geometry, jumps) are collected and reported together with the screen and element number.
     public IReadOnlyList<HmiDisplaySpec> Resolve(string source = "display")
     {
         var errors = new DefinitionErrors();
@@ -158,18 +160,18 @@ public sealed class HmiDisplayDefinition
 
         if (HasScreen && !HmiScreen.TryParse(Screen, out _))
         {
-            errors.Add("screen", $"nieznana rozdzielczość '{Screen}' ({HmiScreen.KnownText})");
+            errors.Add("screen", Msg.Format(CoreText.HmiDisplays_UnknownResolution, Screen, HmiScreen.KnownText));
         }
 
         if (Displays is null || Displays.Count == 0)
         {
-            errors.Add("displays", "brak ekranów (oczekiwano niepustej tablicy 'displays')");
+            errors.Add("displays", CoreText.HmiDisplays_NoScreensInFile);
         }
         else
         {
             for (var d = 0; d < Displays.Count; d++)
             {
-                specs.Add(ResolveScreen(Displays[d], $"ekran {d + 1}", errors));
+                specs.Add(ResolveScreen(Displays[d], Msg.Format(CoreText.HmiDisplays_ScreenPlace, d + 1), errors));
             }
 
             HmiPlanner.Validate(specs, errors, EffectiveScreen);
@@ -183,14 +185,14 @@ public sealed class HmiDisplayDefinition
     {
         if (screen is null)
         {
-            errors.Add(place, "pusty ekran");
+            errors.Add(place, CoreText.HmiDisplays_EmptyScreen);
             return new HmiDisplaySpec(string.Empty, false, [], []);
         }
 
         var elements = new List<HmiElementSpec>();
         for (var e = 0; e < (screen.Elements?.Count ?? 0); e++)
         {
-            var element = ResolveElement(screen.Elements![e], $"{place}, element {e + 1}", errors);
+            var element = ResolveElement(screen.Elements![e], Msg.Format(CoreText.HmiDisplays_ElementPlace, place, e + 1), errors);
             if (element is not null)
             {
                 elements.Add(element);
@@ -203,7 +205,7 @@ public sealed class HmiDisplayDefinition
             var jump = screen.Jumps![j];
             if (jump?.Touch is null || jump.Target is null)
             {
-                errors.Add($"{place}, skok {j + 1}", "wymagane pola 'touch' i 'target'");
+                errors.Add(Msg.Format(CoreText.HmiDisplays_JumpPlace, place, j + 1), CoreText.HmiDisplays_JumpFieldsRequired);
                 continue;
             }
 
@@ -217,14 +219,14 @@ public sealed class HmiDisplayDefinition
     {
         if (definition is null)
         {
-            errors.Add(place, "pusty element");
+            errors.Add(place, CoreText.HmiDisplays_EmptyElement);
             return null;
         }
 
         var type = definition.Type?.Trim().ToLowerInvariant();
         if (definition.X is null || definition.Y is null)
         {
-            errors.Add(place, "wymagane pola 'x' i 'y'");
+            errors.Add(place, CoreText.HmiDisplays_XyRequired);
             return null;
         }
 
@@ -233,9 +235,9 @@ public sealed class HmiDisplayDefinition
         var h = definition.Height ?? 0;
         var text = definition.Text ?? string.Empty;
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Domyślne kolory odpowiadają elementom tworzonym w VisiLogic i dają kontrast na LCD V350: czarny tekst na
-        // jasnym tle (etykiety), biały na niebieskim (przyciski), biały na czarnym (zmienne liczbowe).
+        // [INTENT AND RATIONALE]
+        // The default colors match elements created in VisiLogic and give contrast on the V350 LCD: black text on a
+        // light background (labels), white on blue (buttons), white on black (numeric variables).
         switch (type)
         {
             case "rectangle":
@@ -299,15 +301,15 @@ public sealed class HmiDisplayDefinition
             case "binarytext":
                 return ResolveBinaryText(definition, x, y, w, h, place, errors);
             default:
-                errors.Add(place, $"nieznany typ elementu '{definition.Type}' (rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext)");
+                errors.Add(place, Msg.Format(CoreText.HmiDisplays_UnknownElementType, definition.Type));
                 return null;
         }
     }
 
-    // [ARCHITEKTURA I ADR]
-    // Domyślne kolory obu stanów to neutralne 98/103 (granatowy tekst na tle panelu; decyzja użytkownika 19.12.2026).
-    // Wyróżnienie stanu (np. 7/97 dla „aktywne”) podaje się jawnie w colorOn/backgroundOn albo colorOff/backgroundOff.
-    // Kolory kolumn elementu są kolorami stanu 0, więc pola color/background nie mają tu znaczenia i są odrzucane.
+    // [ARCHITECTURE AND ADR]
+    // The default colors of both states are the neutral 98/103 (navy text on the panel background; user decision 19.12.2026).
+    // State highlighting (e.g. 7/97 for "active") is given explicitly in colorOn/backgroundOn or colorOff/backgroundOff.
+    // The element column colors are the state 0 colors, so the color/background fields have no meaning here and are rejected.
     private static HmiElementSpec? ResolveBinaryText(HmiElementDefinition d, int x, int y, int w, int h, string place, DefinitionErrors errors)
     {
         var operand = Operand(d, place, errors, required: true);
@@ -316,7 +318,7 @@ public sealed class HmiDisplayDefinition
         var font = Font(d, place, errors);
         if (d.Color is not null || d.Background is not null)
         {
-            errors.Add(place, "binarytext: pola 'color' i 'background' nie są używane (kolory elementu = stan 0); użyj colorOff/backgroundOff i colorOn/backgroundOn");
+            errors.Add(place, CoreText.HmiDisplays_BinaryTextColorsUnused);
             return null;
         }
 
@@ -343,13 +345,13 @@ public sealed class HmiDisplayDefinition
             return number;
         }
 
-        errors.Add(place, $"nieznana czcionka '{d.Font}' ({string.Join(", ", HmiFonts.KnownNames)} lub numer z tblFonts szablonu)");
+        errors.Add(place, Msg.Format(CoreText.HmiDisplays_UnknownFont, d.Font, string.Join(", ", HmiFonts.KnownNames)));
         return null;
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Format to cyfry '9' z opcjonalną jedną kropką dziesiętną; liczba cyfr ogranicza wyświetlaną wartość
-    // (format "99" pokazuje najwyżej dwie cyfry, więc temperatura 120 byłaby obcięta).
+    // [ERROR HANDLING AND EDGE CASES]
+    // The format consists of digits '9' with an optional single decimal dot; the digit count limits the displayed value
+    // (format "99" shows at most two digits, so a temperature of 120 would be truncated).
     private static string? NumericFormat(string? format, string place, DefinitionErrors errors)
     {
         if (format is null)
@@ -361,7 +363,7 @@ public sealed class HmiDisplayDefinition
         var parts = trimmed.Split('.');
         if (trimmed.Length is 0 or > 10 || parts.Length > 2 || parts.Any(p => p.Length == 0 || p.Any(ch => ch != '9')))
         {
-            errors.Add(place, $"niepoprawny format '{format}' (cyfry 9 i opcjonalnie jedna kropka, np. 9999 lub 999.9, maks. 10 znaków)");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_BadFormat, format));
             return null;
         }
 
@@ -374,7 +376,7 @@ public sealed class HmiDisplayDefinition
         {
             if (required)
             {
-                errors.Add(place, "wymagane pole 'operand'");
+                errors.Add(place, CoreText.HmiDisplays_OperandRequired);
                 return null;
             }
 
@@ -384,7 +386,7 @@ public sealed class HmiDisplayDefinition
         var typeName = d.OperandType ?? "MB";
         if (!HmiCodes.TryGetOperandType(typeName, out var code))
         {
-            errors.Add(place, $"nieznany typ operandu '{typeName}' ({string.Join(", ", HmiCodes.OperandTypeNames)})");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_UnknownOperandType, typeName, string.Join(", ", HmiCodes.OperandTypeNames)));
             return null;
         }
 
@@ -398,13 +400,13 @@ public sealed class HmiDisplayDefinition
         var backColor = defaultBack;
         if (fore is not null && !HmiColors.TryParse(fore, out foreColor))
         {
-            errors.Add(place, $"nieznany kolor '{fore}' ({string.Join(", ", HmiColors.KnownNames)} lub -1..255)");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_UnknownColor, fore, string.Join(", ", HmiColors.KnownNames)));
             ok = false;
         }
 
         if (back is not null && !HmiColors.TryParse(back, out backColor))
         {
-            errors.Add(place, $"nieznany kolor '{back}' ({string.Join(", ", HmiColors.KnownNames)} lub -1..255)");
+            errors.Add(place, Msg.Format(CoreText.HmiDisplays_UnknownColor, back, string.Join(", ", HmiColors.KnownNames)));
             ok = false;
         }
 

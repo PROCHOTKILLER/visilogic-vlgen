@@ -1,7 +1,7 @@
 namespace VisiLogicGenerators.Core.Inspection;
 
 /// <summary>
-/// Wynik <c>vlgen inspect</c> serializowany do JSON (camelCase). Sekcje pominięte filtrem mają wartość null i nie trafiają do JSON.
+/// Result of <c>vlgen inspect</c> serialized to JSON (camelCase). Sections skipped by the filter are null and do not go into the JSON.
 /// </summary>
 public sealed record InspectionReport(
     string File,
@@ -15,12 +15,12 @@ public sealed record InspectionReport(
     IReadOnlyList<DatabaseTableInfo>? Tables,
     IReadOnlyList<LadderSubroutineInfo>? Ladder = null);
 
-/// <summary>Drabinka jednej funkcji (sekcja <c>ladder</c>): szczeble numerowane od 1 w kolejności wykonania.</summary>
+/// <summary>Ladder of one function (<c>ladder</c> section): rungs numbered from 1 in execution order.</summary>
 public sealed record LadderSubroutineInfo(string Name, int FuncId, int FunctionType, IReadOnlyList<LadderRungInfo> Rungs);
 
 /// <summary>
-/// Szczebel drabinki. <see cref="StripId"/> to identyfikator w bazie, a <see cref="Fingerprint"/> to odcisk treści (<c>fp1:</c>...);
-/// oba można wpisać w <c>rungExpect</c> manifestu <c>ladder</c>.
+/// A ladder rung. <see cref="StripId"/> is the identifier in the database and <see cref="Fingerprint"/> is the content fingerprint (<c>fp1:</c>...);
+/// both can be entered in <c>rungExpect</c> of the <c>ladder</c> manifest.
 /// </summary>
 public sealed record LadderRungInfo(int Number, string? Comment, string? Label, bool IsReturn, int Height, IReadOnlyList<LadderElementInfo> Elements)
 {
@@ -29,17 +29,17 @@ public sealed record LadderRungInfo(int Number, string? Comment, string? Label, 
     public string? Fingerprint { get; init; }
 }
 
-/// <summary>Element szczebla; <see cref="Dx"/>, <see cref="Dy"/> i <see cref="Flow"/> są pomijane w JSON, gdy wynoszą 0.</summary>
+/// <summary>A rung element; <see cref="Dx"/>, <see cref="Dy"/> and <see cref="Flow"/> are omitted from the JSON when they are 0.</summary>
 public sealed record LadderElementInfo(int X, int Y, string Type, int? Dx, int? Dy, int? Flow, IReadOnlyList<LadderOperandInfo> Operands);
 
-/// <summary>Operand na pinie elementu w postaci tekstowej: <c>MB 257</c>, <c>#100</c> albo <c>call:nazwa</c>.</summary>
+/// <summary>Operand on an element pin in text form: <c>MB 257</c>, <c>#100</c> or <c>call:name</c>.</summary>
 public sealed record LadderOperandInfo(string Pin, string Operand);
 
 public sealed record HardwareInfo(string? PlcModel, IReadOnlyList<HardwareElementInfo> Elements, int IoAssignments);
 
 /// <summary>
-/// Element sprzętu. Pola dodatkowe są pomijane w JSON, gdy brak danych (odczyt podstawowy starszych schematów).
-/// <see cref="InputsPnp"/> i <see cref="OutputsPnp"/> to surowy tekst <c>liczbaXtyp</c>, grupy po przecinku.
+/// A hardware element. The additional fields are omitted from the JSON when there is no data (basic read of older schemas).
+/// <see cref="InputsPnp"/> and <see cref="OutputsPnp"/> are the raw text <c>countXtype</c>, groups separated by commas.
 /// </summary>
 public sealed record HardwareElementInfo(int GeneralType, string Model, int Rail, int Position)
 {
@@ -49,21 +49,21 @@ public sealed record HardwareElementInfo(int GeneralType, string Model, int Rail
 
     public string? OutputsPnp { get; init; }
 
-    /// <summary>Adresy wejść prostych (typ I) zwinięte w zakresy.</summary>
+    /// <summary>Addresses of simple inputs (type I) collapsed into ranges.</summary>
     public IReadOnlyList<HardwareAddressRange>? Inputs { get; init; }
 
-    /// <summary>Adresy wyjść prostych (typ O) zwinięte w zakresy.</summary>
+    /// <summary>Addresses of simple outputs (type O) collapsed into ranges.</summary>
     public IReadOnlyList<HardwareAddressRange>? Outputs { get; init; }
 
-    /// <summary>Wejścia i wyjścia powiązane z pamięcią (AI, AO, HSC, reload, PWM itd.).</summary>
+    /// <summary>Memory-linked inputs and outputs (AI, AO, HSC, reload, PWM etc.).</summary>
     public IReadOnlyList<HardwareMemoryLinkedInfo>? MemoryLinked { get; init; }
 }
 
-/// <summary>Zakres kolejnych adresów I/O, obustronnie włącznie.</summary>
+/// <summary>A range of consecutive I/O addresses, inclusive at both ends.</summary>
 public sealed record HardwareAddressRange(int From, int To);
 
 /// <summary>
-/// Pojedyncze Memory Linked IO elementu. <see cref="Fast"/> i <see cref="Filter"/> dotyczą tylko wejść analogowych (IOGeneralType 3).
+/// A single Memory Linked IO of an element. <see cref="Fast"/> and <see cref="Filter"/> apply only to analog inputs (IOGeneralType 3).
 /// </summary>
 public sealed record HardwareMemoryLinkedInfo(
     int IoId,
@@ -81,7 +81,7 @@ public sealed record HardwareMemoryLinkedInfo(
     public bool? Fast { get; init; }
 }
 
-/// <summary>Operand przypisany do Memory Linked IO; <see cref="NetworkId"/> tylko gdy różny od 0.</summary>
+/// <summary>An operand assigned to Memory Linked IO; <see cref="NetworkId"/> only when different from 0.</summary>
 public sealed record HardwareOperandBinding(int OperandIndex, string Type, int Address)
 {
     public int? NetworkId { get; init; }
@@ -94,7 +94,7 @@ public sealed record OperandTypeInfo(string Type, int Count, string Ranges, IRea
 public sealed record OperandInfo(int Address, string? Description, string? PowerUp, int LadderRefs, int HmiRefs, bool HardwareIo);
 
 /// <summary>
-/// Ekran HMI. <see cref="Guid"/> jest pomijany, gdy schemat nie ma kolumny GUID; <see cref="Details"/> (elementy z polami) tylko dla <c>--display</c>.
+/// An HMI screen. <see cref="Guid"/> is omitted when the schema has no GUID column; <see cref="Details"/> (elements with fields) only for <c>--display</c>.
 /// </summary>
 public sealed record DisplayInfo(int Id, string? Name, int Elements, int Jumps)
 {
@@ -103,12 +103,12 @@ public sealed record DisplayInfo(int Id, string? Name, int Elements, int Jumps)
     public IReadOnlyList<DisplayElementInfo>? Details { get; init; }
 }
 
-/// <summary>Operand elementu ekranu z <c>HMI_Operands</c>: cel (variable, touch, limits, visibility, unknown) i operand jako tekst.</summary>
+/// <summary>A screen element operand from <c>HMI_Operands</c>: purpose (variable, touch, limits, visibility, unknown) and the operand as text.</summary>
 public sealed record DisplayElementOperandInfo(string Purpose, string Operand);
 
 /// <summary>
-/// Szczegóły elementu ekranu (<c>inspect --section displays --display</c>). Pola bez danych (kolumna nie istnieje w schemacie,
-/// brak właściwości w bagu) są null i znikają z JSON.
+/// Screen element details (<c>inspect --section displays --display</c>). Fields without data (the column does not exist in the schema,
+/// the property is missing from the bag) are null and disappear from the JSON.
 /// </summary>
 public sealed record DisplayElementInfo(int Id, int Type, string TypeName)
 {

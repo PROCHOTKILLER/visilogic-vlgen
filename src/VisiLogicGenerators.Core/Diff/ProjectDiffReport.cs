@@ -1,10 +1,10 @@
 namespace VisiLogicGenerators.Core.Diff;
 
 /// <summary>
-/// Wynik <c>vlgen diff</c> (serializowany do JSON camelCase). Sekcje pominięte filtrem mają wartość null i nie trafiają do JSON.
+/// Result of <c>vlgen diff</c> (serialized to camelCase JSON). Sections left out by the filter are null and are not written to JSON.
 /// </summary>
-/// <param name="Base">Plik bazowy (strona „przed”).</param>
-/// <param name="File">Plik porównywany (strona „po”).</param>
+/// <param name="Base">Base file (the "before" side).</param>
+/// <param name="File">Compared file (the "after" side).</param>
 public sealed record ProjectDiffReport(
     string Base,
     string File,
@@ -13,10 +13,10 @@ public sealed record ProjectDiffReport(
     DiffDisplays? Displays,
     DiffHardware? Hardware);
 
-/// <summary>Zmiana jednego pola: wartości jako tekst (null = brak wartości).</summary>
+/// <summary>Change of a single field: values as text (null = no value).</summary>
 public sealed record DiffFieldChange(string Field, string? Before, string? After);
 
-// ---------------------------------------------------------------- operandy
+// ---------------------------------------------------------------- operands
 
 public sealed record DiffOperandRef(string Type, int Address, string? Description);
 
@@ -27,14 +27,14 @@ public sealed record DiffOperands(
     IReadOnlyList<DiffOperandRef> Removed,
     IReadOnlyList<DiffOperandChange> Changed);
 
-// ---------------------------------------------------------------- drabinka
+// ---------------------------------------------------------------- ladder
 
-/// <summary>Szczebel dodany lub usunięty: <see cref="Number"/> liczony w pliku, w którym szczebel istnieje.</summary>
+/// <summary>Added or removed rung: <see cref="Number"/> is counted in the file in which the rung exists.</summary>
 public sealed record DiffRungRef(int StripId, int Number, string? Comment, string? Fingerprint);
 
 /// <summary>
-/// Szczebel o tym samym <c>stripId</c> i innym odcisku. <see cref="LinesAdded"/> i <see cref="LinesRemoved"/> to linie
-/// <c>E|typ|x|y|dx|dy|flow|pin=operand;...</c> występujące tylko po jednej stronie.
+/// Rung with the same <c>stripId</c> and a different fingerprint. <see cref="LinesAdded"/> and <see cref="LinesRemoved"/> are the
+/// <c>E|typ|x|y|dx|dy|flow|pin=operand;...</c> lines that occur on one side only.
 /// </summary>
 public sealed record DiffRungChange(
     int StripId,
@@ -49,7 +49,7 @@ public sealed record DiffRungComment(int StripId, int Number, string? Before, st
 
 public sealed record DiffRungMove(int StripId, int From, int To);
 
-/// <summary>Zmiany drabinki jednego podprogramu występującego w obu plikach.</summary>
+/// <summary>Ladder changes of one subroutine that exists in both files.</summary>
 public sealed record DiffLadderSubroutine(
     string Name,
     IReadOnlyList<DiffRungRef> Added,
@@ -58,12 +58,12 @@ public sealed record DiffLadderSubroutine(
     IReadOnlyList<DiffRungComment> CommentChanged,
     IReadOnlyList<DiffRungMove> Moved);
 
-/// <summary>Podprogram dodany lub usunięty razem z liczbą szczebli.</summary>
+/// <summary>Subroutine added or removed, together with its number of rungs.</summary>
 public sealed record DiffSubroutineRef(string Name, int Rungs);
 
 /// <summary>
-/// Szczebel o tym samym <c>stripId</c> przeniesiony z jednego podprogramu do innego (oba występują w obu plikach).
-/// <see cref="Changed"/> oznacza dodatkowo inny odcisk szczebla po przeniesieniu.
+/// Rung with the same <c>stripId</c> moved from one subroutine to another (both exist in both files).
+/// <see cref="Changed"/> additionally means that the rung fingerprint differs after the move.
 /// </summary>
 public sealed record DiffRungTransfer(
     int StripId,
@@ -79,7 +79,7 @@ public sealed record DiffLadder(
     IReadOnlyList<DiffLadderSubroutine> Subroutines,
     IReadOnlyList<DiffRungTransfer> Transferred);
 
-// ---------------------------------------------------------------- ekrany
+// ---------------------------------------------------------------- screens
 
 public sealed record DiffDisplayRef(int Id, string? Name);
 
@@ -97,14 +97,14 @@ public sealed record DiffDisplays(
     IReadOnlyList<DiffElementRef> ElementsRemoved,
     IReadOnlyList<DiffElementChange> ElementsChanged);
 
-// ---------------------------------------------------------------- sprzęt
+// ---------------------------------------------------------------- hardware
 
-/// <summary>Element sprzętu (moduł, jednostka, konfiguracja I/O) wskazany kluczem <c>typ/szyna/pozycja</c>.</summary>
+/// <summary>Hardware element (module, unit, I/O configuration) identified by the key <c>type/rail/position</c>.</summary>
 public sealed record DiffHardwareElementRef(string Key, string Model);
 
 public sealed record DiffHardwareElementChange(string Key, IReadOnlyList<DiffFieldChange> Fields);
 
-/// <summary>Przypisanie Memory Linked IO wskazane kluczem <c>element, rodzaj kanału, indeks</c>.</summary>
+/// <summary>Memory Linked IO assignment identified by the key <c>element, channel kind, index</c>.</summary>
 public sealed record DiffHardwareAssignmentRef(string Key, string? Mode, string Operands);
 
 public sealed record DiffHardwareAssignmentChange(string Key, IReadOnlyList<DiffFieldChange> Fields);

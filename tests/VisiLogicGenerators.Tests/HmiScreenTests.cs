@@ -101,7 +101,7 @@ public sealed class HmiScreenTests
         var ex = Assert.Throws<DefinitionException>(() => HmiPlanner.Plan(displays));
 
         Assert.Single(plan.Elements);
-        Assert.Contains("poza ekranem 320x240", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("outside screen 320x240", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

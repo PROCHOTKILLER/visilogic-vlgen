@@ -1,11 +1,13 @@
 using System.Data.OleDb;
 using System.Globalization;
 using VisiLogicGenerators.Core.HmiDisplays;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Projects;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Verification;
 
-/// <summary>Kontrole układu i spójności elementów HMI: mieszczenie tekstów, nakładanie, kolumny lustrzane i zdublowany dotyk (PRJ133-PRJ137).</summary>
+/// <summary>HMI element layout and consistency checks: text fit, overlap, mirror columns and duplicated touch (PRJ133-PRJ137).</summary>
 public static partial class ProjectVerifier
 {
     private const int PurposeTouch = 2;
@@ -27,11 +29,11 @@ public static partial class ProjectVerifier
 
     private static string Inv(int value) => value.ToString(CultureInfo.InvariantCulture);
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Wymagany rozmiar elementu to wymiar tekstu w czcionce elementu plus ramka: Flat3D != 0 daje Dx >= w + 8 i Dy >= h + 7,
-    // płaski tekst statyczny (typ 4) Dx >= w + 2, pozostałe płaskie Dx >= w; wysokość płaskiego wymaga Dy >= h.
-    // Tekst zmiennej dwustanowej (VarType 2) mierzony jest szerszym ze stanów txt_1 i txt_2 w czcionce drawingtext_fontnumber,
-    // zmiennej liczbowej (VarType 8) tekstem format + postfix w czcionce fontnumber; pozostałe zmienne są pomijane.
+    // [ALGORITHM AND MATH]
+    // The required element size is the text size in the element font plus the frame: Flat3D != 0 gives Dx >= w + 8 and Dy >= h + 7,
+    // flat static text (type 4) Dx >= w + 2, other flat elements Dx >= w; the height of a flat element requires Dy >= h.
+    // The text of a binary variable (VarType 2) is measured with the wider of the states txt_1 and txt_2 in the drawingtext_fontnumber font,
+    // a numeric variable (VarType 8) with the text format + postfix in the fontnumber font; other variables are skipped.
     private static void CheckHmiText(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
         if (!snapshot.Scope.HmiLayout || !snapshot.Scope.HmiText || snapshot.HmiLayout.Count == 0)
@@ -86,24 +88,24 @@ public static partial class ProjectVerifier
             var shown = widest.Length > MaxTextInMessage ? widest[..MaxTextInMessage] + "..." : widest;
             report.Warning(
                 ProjectIssueCodes.VerifyHmiTextOverflow,
-                $"Element HMI {Inv(element.Id)} (ekran {Inv(element.DisplayId)}): tekst „{shown}” nie mieści się: Dx {Inv(element.Dx)}/wymagane {Inv(requiredDx)}, Dy {Inv(element.Dy)}/wymagane {Inv(requiredDy)}.");
+                Msg.Format(CoreText.Verification_HmiTextOverflow, element.Id, element.DisplayId, shown, element.Dx, requiredDx, element.Dy, requiredDy));
         }
 
         foreach (var (fontNumber, ids) in unknownFonts)
         {
             var sample = string.Join(", ", ids.Take(MaxListedIds).Select(Inv));
-            var suffix = ids.Count > MaxListedIds ? $" i {Inv(ids.Count - MaxListedIds)} kolejnych" : string.Empty;
+            var suffix = ids.Count > MaxListedIds ? Msg.Format(CoreText.Verification_MoreSuffix, ids.Count - MaxListedIds) : string.Empty;
             report.Warning(
                 ProjectIssueCodes.VerifyHmiFontUnknown,
-                $"Czcionka {Inv(fontNumber)} nie występuje w tblFonts albo ma uszkodzony FontHeader; nie sprawdzono mieszczenia tekstu elementów: {Inv(ids.Count)} (ID: {sample}{suffix}).");
+                Msg.Format(CoreText.Verification_HmiFontUnknown, fontNumber, ids.Count, sample, suffix));
         }
     }
 
     private sealed record FitSource(IReadOnlyList<string> Texts, int FontNumber);
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Uszkodzony property bag albo brak tekstu oznacza pominięcie elementu (bez ostrzeżenia): nie ma czego mierzyć,
-    // a poprawność samego bagu bada osobna kontrola ekranów.
+    // [ERROR HANDLING AND EDGE CASES]
+    // A corrupted property bag or missing text means the element is skipped (without a warning): there is nothing to measure,
+    // and the validity of the bag itself is examined by a separate screen check.
     private static FitSource? ReadFitSource(VerifyHmiLayoutRow element)
     {
         if (element.Type != HmiCodes.Variable)
@@ -174,13 +176,13 @@ public static partial class ProjectVerifier
         return result;
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Dwa prostokąty nakładają się, gdy ich przecięcie ma niepustą powierzchnię: a.Xs < b.Xs + b.Dx i b.Xs < a.Xs + a.Dx
-    // oraz to samo dla osi Y. Styk krawędzi nie jest nakładaniem. Para jest liczona raz (a.ID < b.ID).
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Elementy z różnymi operandami widoczności (cel 5) w tym samym miejscu to natywny wzorzec VisiLogic (komunikaty
-    // i przyciski zamienne pokazywane naprzemiennie), więc taka para nie jest nakładaniem. Ten sam operand widoczności
-    // albo warunek tylko po jednej stronie dalej daje ostrzeżenie, bo oba elementy mogą być widoczne jednocześnie.
+    // [ALGORITHM AND MATH]
+    // Two rectangles overlap when their intersection has a non-empty area: a.Xs < b.Xs + b.Dx and b.Xs < a.Xs + a.Dx,
+    // and the same for the Y axis. Touching edges are not an overlap. A pair is counted once (a.ID < b.ID).
+    // [ERROR HANDLING AND EDGE CASES]
+    // Elements with different visibility operands (purpose 5) in the same place are a native VisiLogic pattern (interchangeable
+    // messages and buttons shown alternately), so such a pair is not an overlap. The same visibility operand
+    // or a condition on one side only still gives a warning, because both elements can be visible at the same time.
     private static void CheckHmiOverlap(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
         if (!snapshot.Scope.HmiLayout || snapshot.HmiLayout.Count == 0)
@@ -225,17 +227,17 @@ public static partial class ProjectVerifier
                 continue;
             }
 
-            var suffix = count > MaxListedIds ? $" i {Inv(count - MaxListedIds)} kolejnych" : string.Empty;
+            var suffix = count > MaxListedIds ? Msg.Format(CoreText.Verification_MoreSuffix, count - MaxListedIds) : string.Empty;
             report.Warning(
                 ProjectIssueCodes.VerifyHmiOverlap,
-                $"Ekran {Inv(display.Key)}: nakładające się elementy tekstu, zmiennych i przycisków: {Inv(count)} par (ID: {string.Join(", ", pairs)}{suffix}).");
+                Msg.Format(CoreText.Verification_HmiOverlap, display.Key, count, string.Join(", ", pairs), suffix));
         }
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Operand widoczności bierzemy z HMI_Operands (typ i adres); bez wiersza celu 5 z kolumny lustrzanej VisibleOpAddr (sam adres).
-    // Para jest rozłączna, gdy oba elementy mają warunek i operandy są różne; przy znanym typie tylko po jednej stronie
-    // porównywany jest sam adres.
+    // [ALGORITHM AND MATH]
+    // The visibility operand is taken from HMI_Operands (type and address); without a purpose 5 row, from the mirror column VisibleOpAddr
+    // (address only). A pair is disjoint when both elements have a condition and the operands differ; when the type is known on one side only,
+    // just the address is compared.
     private static bool HaveExclusiveVisibility(VerifyHmiLayoutRow a, VerifyHmiLayoutRow b, Dictionary<int, VerifyHmiPurposeRow> visibility)
     {
         var hasA = visibility.TryGetValue(a.Id, out var rowA);
@@ -252,9 +254,9 @@ public static partial class ProjectVerifier
             : addressA != addressB;
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Kolumny lustrzane elementu (TouchOprndAddr, VisibleOpAddr) muszą wskazywać ten sam operand co wiersze HMI_Operands
-    // o celu 2 (dotyk) i 5 (widoczność); rozjazd powoduje, że VisiLogic zachowuje się inaczej niż pokazuje edytor.
+    // [INTENT AND RATIONALE]
+    // The mirror columns of an element (TouchOprndAddr, VisibleOpAddr) must point to the same operand as the HMI_Operands rows
+    // with purpose 2 (touch) and 5 (visibility); a mismatch makes VisiLogic behave differently from what the editor shows.
     private static void CheckHmiMirrors(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
         if (!snapshot.Scope.HmiLayout || !snapshot.Scope.HmiMirror || snapshot.HmiLayout.Count == 0)
@@ -280,8 +282,8 @@ public static partial class ProjectVerifier
         var visibleMismatch = new List<int>();
         foreach (var element in snapshot.HmiLayout.OrderBy(e => e.Id))
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // -2 oznacza pole wpisu z klawiatury: jest poprawne zarówno z wierszem celu 2, jak i bez niego (ta sama reguła co w planerze edycji HMI).
+            // [ERROR HANDLING AND EDGE CASES]
+            // -2 means a keypad entry field: it is valid both with and without a purpose 2 row (the same rule as in the HMI edit planner).
             var touchOk = element.TouchOprndAddr == TouchKeypadEntry
                 || (touch.TryGetValue(element.Id, out var touchAddress)
                     ? element.TouchOprndAddr == touchAddress
@@ -300,13 +302,13 @@ public static partial class ProjectVerifier
             }
         }
 
-        Report(report, ProjectIssueCodes.VerifyHmiMirrorMismatch, "TouchOprndAddr różni się od operandu dotyku w HMI_Operands (cel 2), elementów HMI", touchMismatch);
-        Report(report, ProjectIssueCodes.VerifyHmiMirrorMismatch, "VisibleOpAddr różni się od operandu widoczności w HMI_Operands (cel 5), elementów HMI", visibleMismatch);
+        Report(report, ProjectIssueCodes.VerifyHmiMirrorMismatch, CoreText.Verification_HmiTouchMirror, touchMismatch);
+        Report(report, ProjectIssueCodes.VerifyHmiMirrorMismatch, CoreText.Verification_HmiVisibilityMirror, visibleMismatch);
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Dwa elementy tego samego ekranu z tym samym bitem MB w kolumnie dotyku to konflikt operandu dotyku:
-    // VisiLogic (Build All) odrzuci projekt z komunikatem o tym samym adresie operandu dotyku.
+    // [WARNINGS AND CONSEQUENCES]
+    // Two elements of the same screen with the same MB bit in the touch column are a touch operand conflict:
+    // VisiLogic (Build All) rejects the project with a message about the same touch operand address.
     private static void CheckHmiDuplicateTouch(ProjectVerifySnapshot snapshot, VerificationReport report)
     {
         if (!snapshot.Scope.HmiLayout || !snapshot.Scope.HmiMirror || snapshot.HmiLayout.Count == 0)
@@ -329,23 +331,23 @@ public static partial class ProjectVerifier
 
             var ids = group.Select(e => e.Id).Order().ToList();
             var sample = string.Join(", ", ids.Take(MaxListedIds).Select(Inv));
-            var suffix = ids.Count > MaxListedIds ? $" i {Inv(ids.Count - MaxListedIds)} kolejnych" : string.Empty;
+            var suffix = ids.Count > MaxListedIds ? Msg.Format(CoreText.Verification_MoreSuffix, ids.Count - MaxListedIds) : string.Empty;
             report.Error(
                 ProjectIssueCodes.VerifyHmiDuplicateTouch,
-                $"Ekran {Inv(group.Key.DisplayId)}: operand dotyku MB{Inv(group.Key.Address)} jest użyty przez {Inv(ids.Count)} elementów (ID: {sample}{suffix}); VisiLogic odrzuci projekt (taki sam adres operandu dotyku).");
+                Msg.Format(CoreText.Verification_HmiDuplicateTouch, group.Key.DisplayId, group.Key.Address, ids.Count, sample, suffix));
         }
 
         if (listed > MaxListedDisplays)
         {
             report.Error(
                 ProjectIssueCodes.VerifyHmiDuplicateTouch,
-                $"Zdublowanych operandów dotyku jest więcej: pokazano {Inv(MaxListedDisplays)} z {Inv(listed)}.");
+                Msg.Format(CoreText.Verification_HmiMoreDuplicateTouch, MaxListedDisplays, listed));
         }
     }
 
-    // [OPTYMALIZACJA WYDAJNOŚCI (PERFORMANCE)]
-    // Jedno zapytanie o układ wszystkich elementów (z kolumnami zależnymi od schematu) zamiast zapytania na element;
-    // nazwy kolumn pochodzą ze stałych list, nie z danych wejściowych.
+    // [PERFORMANCE]
+    // One query for the layout of all elements (with schema-dependent columns) instead of a query per element;
+    // the column names come from constant lists, not from input data.
     private static List<VerifyHmiLayoutRow> ReadHmiLayout(OleDbConnection connection, ProjectSchemaProfile profile)
     {
         if (!LayoutRequiredColumns.All(c => profile.HasColumn("HMI_Elements", c)))

@@ -1,7 +1,9 @@
 using System.Globalization;
 using VisiLogicGenerators.Core.Hardware;
 using VisiLogicGenerators.Core.Inspection;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
@@ -644,12 +646,17 @@ public static partial class ProjectPlanner
                 }
 
                 var channels = conflict.Channels
-                    .Select(c => string.Create(CultureInfo.InvariantCulture, $"kanał {c.IoGeneralIndex} ({c.Kind})"));
-                ReportHardwareConflict(
-                    conflict.TouchesNew,
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"Szybkie {HardwareRules.DirectionName(conflict.Direction!.Value)} nr {conflict.DestOperand} {owner} ma kilka definicji: {string.Join(", ", channels)}; VisiLogic przy Build All zgłasza duplicate definition. Zostaw jedno przypisanie (pozostałe usuń wpisem remove)."));
+                    .Select(c => Msg.Format(CoreText.Hardware_ChannelWithKind, c.IoGeneralIndex, c.Kind));
+                var localizedOwner = slot.Position == HardwareConfigurationPosition
+                    ? Msg.Format(CoreText.Hardware_OwnerConfiguration, slot.Model)
+                    : Msg.Format(CoreText.Hardware_OwnerModule, slot.Model, slot.Position);
+                var definitions = Msg.Format(
+                    CoreText.Hardware_HighSpeedConflict,
+                    HardwareRules.DirectionName(conflict.Direction!.Value),
+                    conflict.DestOperand,
+                    localizedOwner,
+                    string.Join(", ", channels));
+                ReportHardwareConflict(conflict.TouchesNew, $"{definitions} {CoreText.Hardware_HighSpeedConflictRemoveHint}");
             }
         }
 

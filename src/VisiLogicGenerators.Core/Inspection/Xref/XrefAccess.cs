@@ -2,18 +2,18 @@ using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Inspection.Xref;
 
-/// <summary>Rodzaj dostępu elementu do operandu; <see cref="Inferred"/> oznacza kierunek wywnioskowany z pinu dla nieznanego kodu elementu.</summary>
+/// <summary>Kind of element access to an operand; <see cref="Inferred"/> means the direction was inferred from the pin for an unknown element code.</summary>
 public readonly record struct XrefAccessInfo(string Access, bool Inferred);
 
 /// <summary>
-/// Klasyfikator dostępu (odczyt, zapis, odczyt i zapis, wywołanie) elementu drabinki do operandu na danym pinie.
+/// Classifier of the access (read, write, read and write, call) of a ladder element to the operand on a given pin.
 /// </summary>
 /// <remarks>
-/// [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-/// Znane rodziny: styk i porównanie czytają operandy wejściowe; cewka zapisuje operand wyjściowy; matematyka, MOV (900) i LIN (1300)
-/// czytają wejścia i zapisują wynik; INC i DEC zmieniają operand w miejscu (odczyt i zapis); CALL i Load HMI mają dostęp „call”.
-/// Nieznany kod elementu (np. 1217, 1218, 1844): kierunek z pinu (<c>InIdx &gt; 0</c> to odczyt, <c>OutIdx &gt; 0</c> to zapis) z <c>Inferred = true</c>.
-/// Element bez żadnego pinu operandu (np. 1400) nie daje użycia (wynik null).
+/// [ALGORITHM AND MATH]
+/// Known families: contact and compare read the input operands; a coil writes the output operand; math, MOV (900) and LIN (1300)
+/// read the inputs and write the result; INC and DEC change the operand in place (read and write); CALL and Load HMI have the "call" access.
+/// Unknown element code (e.g. 1217, 1218, 1844): direction from the pin (<c>InIdx &gt; 0</c> is a read, <c>OutIdx &gt; 0</c> is a write) with <c>Inferred = true</c>.
+/// An element without any operand pin (e.g. 1400) gives no use (null result).
 /// </remarks>
 public static class XrefAccess
 {
@@ -25,14 +25,14 @@ public static class XrefAccess
 
     private const int LoadHmi = 603;
 
-    /// <summary>Czy kod elementu ma znaną semantykę dostępu (inaczej klasyfikator wnioskuje z pinu).</summary>
+    /// <summary>Whether the element code has known access semantics (otherwise the classifier infers from the pin).</summary>
     public static bool IsKnownElement(int elementType) =>
         VlxElementNames.FamilyOf(elementType) != VlxElementFamily.None
         || elementType is (int)VlxOpcode.Store or (int)VlxOpcode.Linearize or (int)VlxOpcode.Inc or (int)VlxOpcode.Dec
             or (int)VlxOpcode.CallSub or (int)VlxOpcode.Return or LoadHmi
         || VlxElementNames.IsWire(elementType);
 
-    /// <summary>Klasyfikuje dostęp; null, gdy element nieznany i bez pinu operandu.</summary>
+    /// <summary>Classifies the access; null when the element is unknown and has no operand pin.</summary>
     public static XrefAccessInfo? Classify(int elementType, int inIdx, int outIdx)
     {
         switch (VlxElementNames.FamilyOf(elementType))

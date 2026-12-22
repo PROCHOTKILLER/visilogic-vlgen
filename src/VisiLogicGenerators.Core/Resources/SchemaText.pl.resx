@@ -159,4 +159,112 @@
   <data name="SubroutineDefinition_Rungs" xml:space="preserve">
     <value>Niepusta lista rungów (numerowanych od 1 w komunikatach błędów).</value>
   </data>
+  <data name="HmiElementDefinition" xml:space="preserve">
+    <value>Element ekranu HMI; znaczenie pól zależy od 'type'. Kolor to nazwa (Red, Green, Blue, Yellow, Magenta, Cyan, White, Black, Gray, SteelBlue, ButtonRed, ButtonGreen, Navy, Olive, Silver, LightGray, DarkGray, LightSteelBlue, ButtonBlue, Transparent) albo indeks palety -1..255.</value>
+  </data>
+  <data name="HmiElementDefinition_Type" xml:space="preserve">
+    <value>Typ elementu: rectangle, line, label, button, numeric, bargraph, tank, gauge, trend, binarytext.</value>
+  </data>
+  <data name="HmiElementDefinition_X" xml:space="preserve">
+    <value>Współrzędna X lewego górnego rogu w pikselach (wymagana); element musi mieścić się w ekranie (pole 'screen', domyślnie 320x240).</value>
+  </data>
+  <data name="HmiElementDefinition_Y" xml:space="preserve">
+    <value>Współrzędna Y lewego górnego rogu w pikselach (wymagana); element musi mieścić się w ekranie (pole 'screen', domyślnie 320x240).</value>
+  </data>
+  <data name="HmiElementDefinition_Width" xml:space="preserve">
+    <value>Szerokość w pikselach (domyślnie 0); min. 1, dla line min. 0. Tekst wymaga liczby znaków x szerokość znaku czcionki + 2 px (przycisk + 4 px).</value>
+  </data>
+  <data name="HmiElementDefinition_Height" xml:space="preserve">
+    <value>Wysokość w pikselach (domyślnie 0); min. 1, dla line min. 0. Elementy z tekstem wymagają wysokości &gt;= komórka czcionki + 1 px.</value>
+  </data>
+  <data name="HmiElementDefinition_Text" xml:space="preserve">
+    <value>Tekst elementu (label, button; opis dla numeric, bargraph, tank, gauge, trend); maks. 255 znaków.</value>
+  </data>
+  <data name="HmiElementDefinition_Color" xml:space="preserve">
+    <value>Kolor tekstu lub linii. Domyślnie: label Black, button White, numeric White, line Black; binarytext nie używa (kolory w colorOff/colorOn).</value>
+  </data>
+  <data name="HmiElementDefinition_Background" xml:space="preserve">
+    <value>Kolor tła. Domyślnie: label LightSteelBlue, button ButtonBlue, numeric Black; binarytext nie używa (kolory w backgroundOff/backgroundOn).</value>
+  </data>
+  <data name="HmiElementDefinition_Border" xml:space="preserve">
+    <value>rectangle: kolor ramki; domyślnie Black.</value>
+  </data>
+  <data name="HmiElementDefinition_Fill" xml:space="preserve">
+    <value>rectangle: kolor wypełnienia; domyślnie Transparent (bez wypełnienia).</value>
+  </data>
+  <data name="HmiElementDefinition_Operand" xml:space="preserve">
+    <value>Adres operandu 0..8191. Wymagane dla button (bit MB), numeric, bargraph, tank, gauge, trend i binarytext.</value>
+  </data>
+  <data name="HmiElementDefinition_OperandType" xml:space="preserve">
+    <value>Typ operandu: MB (domyślnie), SB, MI, SI, ML, SL, MF, SF, I, O, T, C, MDW; bez względu na wielkość liter.</value>
+  </data>
+  <data name="HmiElementDefinition_Keypad" xml:space="preserve">
+    <value>numeric: czy operator może wpisać wartość z klawiatury ekranowej; domyślnie false.</value>
+  </data>
+  <data name="HmiElementDefinition_Flat3D" xml:space="preserve">
+    <value>label: parametr Flat3D etykiety (liczba całkowita przekazywana do elementu); domyślnie 0.</value>
+  </data>
+  <data name="HmiElementDefinition_Font" xml:space="preserve">
+    <value>Czcionka (label, button, numeric, binarytext): Small (domyślnie; komórka 13 px, 6 px na znak), Medium (16/7), MediumBold (16/8), Large (20/9), XLarge (24/11), ArialSmall (14/6), ArialLarge (22/11) albo numer z tblFonts szablonu.</value>
+  </data>
+  <data name="HmiElementDefinition_Format" xml:space="preserve">
+    <value>numeric: format liczby; same cyfry '9' z opcjonalną jedną kropką, maks. 10 znaków, np. 9999 (domyślnie) lub 999.9.</value>
+  </data>
+  <data name="HmiElementDefinition_Postfix" xml:space="preserve">
+    <value>numeric: tekst za wartością, np. jednostka ' %'; domyślnie pusty.</value>
+  </data>
+  <data name="HmiElementDefinition_TextOff" xml:space="preserve">
+    <value>binarytext: tekst wyświetlany przy wartości 0; domyślnie pusty.</value>
+  </data>
+  <data name="HmiElementDefinition_TextOn" xml:space="preserve">
+    <value>binarytext: tekst wyświetlany przy wartości 1; domyślnie pusty.</value>
+  </data>
+  <data name="HmiElementDefinition_ColorOff" xml:space="preserve">
+    <value>binarytext: kolor tekstu przy wartości 0 (także kolor elementu w edytorze); domyślnie Navy (98).</value>
+  </data>
+  <data name="HmiElementDefinition_BackgroundOff" xml:space="preserve">
+    <value>binarytext: kolor tła przy wartości 0 (także kolor elementu w edytorze); domyślnie LightSteelBlue (103).</value>
+  </data>
+  <data name="HmiElementDefinition_ColorOn" xml:space="preserve">
+    <value>binarytext: kolor tekstu przy wartości 1; domyślnie Navy (98).</value>
+  </data>
+  <data name="HmiElementDefinition_BackgroundOn" xml:space="preserve">
+    <value>binarytext: kolor tła przy wartości 1; domyślnie LightSteelBlue (103).</value>
+  </data>
+  <data name="HmiElementDefinition_Trend" xml:space="preserve">
+    <value>Nazwa trendu z sekcji trends manifestu (tylko vlgen project, typ trend).</value>
+  </data>
+  <data name="HmiJumpDefinition" xml:space="preserve">
+    <value>Skok do innego ekranu; wymaga na tym samym ekranie przycisku z tym samym bitem MB.</value>
+  </data>
+  <data name="HmiJumpDefinition_Touch" xml:space="preserve">
+    <value>Adres bitu MB 0..8191, którego ustawienie wywołuje skok (wymagany).</value>
+  </data>
+  <data name="HmiJumpDefinition_Target" xml:space="preserve">
+    <value>Numer ekranu docelowego, 1 = pierwszy ekran w pliku (wymagany).</value>
+  </data>
+  <data name="HmiScreenDefinition" xml:space="preserve">
+    <value>Ekran HMI: nazwa, znacznik ekranu startowego, elementy i skoki.</value>
+  </data>
+  <data name="HmiScreenDefinition_Name" xml:space="preserve">
+    <value>Nazwa ekranu (wymagana, unikalna bez względu na wielkość liter, maks. 255 znaków).</value>
+  </data>
+  <data name="HmiScreenDefinition_Startup" xml:space="preserve">
+    <value>Czy to ekran startowy; tylko jeden ekran w pliku może mieć true. Domyślnie false. W poleceniu project --template przejmuje pusty ekran startowy szablonu (szablon z elementami na ekranie startowym: błąd PRJ034); w --base jest niedozwolony (PRJ032).</value>
+  </data>
+  <data name="HmiScreenDefinition_Elements" xml:space="preserve">
+    <value>Elementy ekranu (opcjonalne).</value>
+  </data>
+  <data name="HmiScreenDefinition_Jumps" xml:space="preserve">
+    <value>Skoki do innych ekranów; maks. 4 na ekran (V350).</value>
+  </data>
+  <data name="HmiDisplayDefinition" xml:space="preserve">
+    <value>Plik wejściowy generatora ekranów HMI (.vld); rozdzielczość w polu 'screen' (domyślnie 320x240).</value>
+  </data>
+  <data name="HmiDisplayDefinition_Screen" xml:space="preserve">
+    <value>Rozdzielczość panelu 'SZERxWYS' (opcjonalna, domyślnie 320x240): 320x240 (V350, V560, V570, SM35, V-Color), 480x272 (V430, SM43), 800x480 (V700, SM70), 800x600 (V1040, V1210). Elementy muszą mieścić się w tym ekranie; w poleceniu project rozdzielczość musi odpowiadać modelowi sterownika.</value>
+  </data>
+  <data name="HmiDisplayDefinition_Displays" xml:space="preserve">
+    <value>Niepusta lista ekranów; numery ekranów (dla skoków) liczone od 1 w kolejności listy.</value>
+  </data>
 </root>
