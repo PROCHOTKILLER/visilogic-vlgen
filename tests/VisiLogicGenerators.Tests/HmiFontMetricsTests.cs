@@ -42,7 +42,7 @@ public sealed class HmiFontMetricsTests
     [Fact]
     public void Measure_PolishLetter_UsesSingleByteCp1250()
     {
-        // 0xB9 to "ą" w CP1250: jeden bajt, więc jedna szerokość znaku.
+        // 0xB9 is "ą" in CP1250: one byte, so one character width.
         var metrics = HmiFontMetrics.Parse(Header(10, 6, new Dictionary<byte, int> { [0xB9] = 7 }))!;
 
         Assert.Equal(7, metrics.Measure("\u0105"));

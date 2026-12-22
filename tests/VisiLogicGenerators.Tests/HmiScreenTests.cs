@@ -10,7 +10,7 @@ public sealed class HmiScreenTests
 {
     private static readonly HmiScreen Wide = new(800, 480);
 
-    // Etykieta w prawym dolnym rogu ekranu 800x480: mieści się tylko na panelu większym niż 320x240.
+    // Label in the bottom right corner of an 800x480 screen: it fits only on a panel larger than 320x240.
     private const string WideDisplays = """
         {"screen":"800x480","displays":[{"name":"E1","elements":[
           {"type":"label","x":700,"y":400,"width":50,"height":30,"text":"A"}]}]}

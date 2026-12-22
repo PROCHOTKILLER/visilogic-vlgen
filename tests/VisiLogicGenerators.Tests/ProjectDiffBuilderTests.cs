@@ -82,8 +82,8 @@ public sealed class ProjectDiffBuilderTests
         Assert.Equal(102, Assert.Single(subroutine.Added).StripId);
         Assert.Empty(subroutine.Removed);
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Wstawienie szczebla przed 100 i 101 tylko je przenumerowuje; kolejność względem siebie się nie zmienia, więc to nie jest przesunięcie.
+        // [INTENT AND RATIONALE]
+        // Inserting a rung before 100 and 101 only renumbers them; their relative order does not change, so this is not a move.
         Assert.Empty(subroutine.Moved);
         var comment = Assert.Single(subroutine.CommentChanged);
         Assert.Equal("stary", comment.Before);

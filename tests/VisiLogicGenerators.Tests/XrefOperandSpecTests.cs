@@ -2,7 +2,7 @@ using VisiLogicGenerators.Core.Inspection.Xref;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Parser zapytania operandu dla polecenia xref.</summary>
+/// <summary>Parser of the operand query for the xref command.</summary>
 public sealed class XrefOperandSpecTests
 {
     [Theory]

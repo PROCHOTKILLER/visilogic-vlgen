@@ -5,7 +5,7 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Strażnik szczebla <c>rungExpect</c> (stripId i odcisk) w manifeście ladder i w planerze, bez Jet.</summary>
+/// <summary>The <c>rungExpect</c> rung guard (stripId and fingerprint) in the ladder manifest and in the planner, without Jet.</summary>
 public sealed class RungExpectTests
 {
     private const string Rung1 = "{\"number\":1,\"comment\":\"Pompa\"}";

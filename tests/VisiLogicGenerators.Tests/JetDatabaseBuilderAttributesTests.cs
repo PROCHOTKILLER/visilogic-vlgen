@@ -3,9 +3,9 @@ using static VisiLogicGenerators.Tests.ScaffoldTestData;
 
 namespace VisiLogicGenerators.Tests;
 
-// [INTENCJA I POWÓD DZIAŁANIA]
-// Atrybuty ADOX przed Tables.Append muszą odtwarzać stan pustych projektów VisiLogic, a nie właściwości kolumny:
-// BIT z Nullable = True i BINARY(n) z Fixed Length = True z flagą przy Append dają błąd OLE DB.
+// [INTENT AND RATIONALE]
+// ADOX attributes before Tables.Append must reproduce the state of empty VisiLogic projects, not the column properties:
+// BIT with Nullable = True and BINARY(n) with Fixed Length = True set as a flag at Append cause an OLE DB error.
 public sealed class JetDatabaseBuilderAttributesTests
 {
     private const int TypeBinary = 204;

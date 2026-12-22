@@ -5,7 +5,7 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Szczegóły elementów ekranu (inspect --section displays --display), bez Jet.</summary>
+/// <summary>Screen element details (inspect --section displays --display), without Jet.</summary>
 public sealed class DisplayDetailsTests
 {
     private static readonly ExtractedDatabase RawSource = new("x.udb", VisiLogicFileKind.Database, null);

@@ -2,8 +2,8 @@ using VisiLogicGenerators.Core.Projects.Scaffold;
 
 namespace VisiLogicGenerators.Tests;
 
-// [INTENCJA I POWÓD DZIAŁANIA]
-// Wspólne budowniczy paczek modelu dla testów scaffoldingu. Testy nie używają Jet ani COM: operują wyłącznie na rekordach paczki.
+// [INTENT AND RATIONALE]
+// Shared model pack builders for scaffolding tests. The tests use neither Jet nor COM: they operate only on pack records.
 internal static class ScaffoldTestData
 {
     public const int TypeSmallInt = 2;
@@ -50,7 +50,7 @@ internal static class ScaffoldTestData
             schema ?? Schema(),
             data ?? new ModelPackData([]));
 
-    /// <summary>Schemat spełniający wszystkie wymagania zapisu manifestu (tabele i kolumny z <see cref="ProjectSchemaRequirements"/>).</summary>
+    /// <summary>A schema meeting all manifest write requirements (tables and columns from <see cref="ProjectSchemaRequirements"/>).</summary>
     public static ModelPackSchema FullRequirementsSchema()
     {
         var tables = ProjectSchemaRequirements.All()

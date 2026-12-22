@@ -30,9 +30,9 @@ public sealed class VisiLogicDatabaseOptionsTests
             () => VisiLogicDatabaseOptions.ResolveProvider(configured, is64BitProcess: false));
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Host testów może być procesem x64, a CreateConnection woła ResolveProvider() zależny od architektury procesu,
-    // dlatego connection string sprawdzamy przez statyczne BuildConnectionString z jawnym providerem.
+    // [WARNINGS AND CONSEQUENCES]
+    // The test host may be an x64 process, and CreateConnection calls ResolveProvider(), which depends on the process architecture,
+    // so the connection string is checked through the static BuildConnectionString with an explicit provider.
     [Fact]
     public void BuildConnectionString_WriteModeIsExclusive()
     {

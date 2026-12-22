@@ -293,7 +293,7 @@ public sealed class ProjectPlannerTests
         {"append":[{"subroutine":"! Main Routine","rungs":[{"elements":[{"type":"contact","kind":"no","operand":"MB 1"}],"output":{"type":"coil","kind":"direct","operand":"MB 2"}}]}]}
         """;
 
-    // Każdy skok ma na swoim ekranie przycisk z tym samym bitem MB (wymóg HmiPlanner.Validate).
+    // Every jump has a button with the same MB bit on its screen (required by HmiPlanner.Validate).
     private const string TwoDisplays = """
         {"displays":{"definition":{"displays":[
           {"name":"S1","startup":true,"elements":[
@@ -307,7 +307,7 @@ public sealed class ProjectPlannerTests
            "jumps":[{"touch":42,"target":1}]}]}}}
         """;
 
-    // Szablon: strona startowa (Id 1, Guid 2) i ! Main Routine z pustymi szczeblami 11, 12, szczeblem z elementem 13 i Return Strip 14.
+    // Template: startup page (Id 1, Guid 2) and ! Main Routine with empty rungs 11, 12, a rung with element 13 and Return Strip 14.
     private static ProjectSnapshot TemplateSnapshot(int startupElements = 0, IReadOnlyList<SnapshotStrip>? strips = null, int mainType = 2) => new()
     {
         MaxStripId = 100,

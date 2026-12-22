@@ -8,8 +8,8 @@ public sealed class VlxVerifierTests
     private static VlxPlan ExamplePlan() =>
         VlxLayoutPlanner.Plan(SubroutineDefinition.Load(ExampleFiles.Path("subroutine.json")).Resolve());
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Snapshot budowany z planu pozwala sprawdzić weryfikator na realistycznych danych bez providera OLE DB.
+    // [INTENT AND RATIONALE]
+    // A snapshot built from the plan allows checking the verifier on realistic data without an OLE DB provider.
     private static VlxSnapshot SnapshotOf(VlxPlan plan) => new(
         [new VlxFunctionRow(1, plan.FunctionName)],
         plan.Strips.Select(s => new VlxStripRow(s.StripId, s.SequenceNumber, s.IsReturn ? -1 : 0)).ToList(),
@@ -151,8 +151,8 @@ public sealed class VlxVerifierTests
     [Fact]
     public void Verify_FlagsOverlappingElements()
     {
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Pierwszy styk przesunięty do Xs=2 ma szerokość 6 (koniec w kolumnie 8) i zachodzi na styk zaczynający się w kolumnie 6.
+        // [ERROR HANDLING AND EDGE CASES]
+        // The first contact moved to Xs=2 has width 6 (ends in column 8) and overlaps the contact starting in column 6.
         var snapshot = WithFirstElement(ValidSnapshot(), (int)VlxOpcode.ContactNo, e => e with { Xs = 2 });
 
         var report = VlxVerifier.Verify(snapshot);
@@ -164,7 +164,7 @@ public sealed class VlxVerifierTests
     [Fact]
     public void Verify_AcceptsTouchingElementsWithoutWire()
     {
-        // Styk (0..6) i styk NC (6..12) w pierwszym rungu stykają się bez przewodu; koniec elementu to Xs + szerokość, a nie Dx.
+        // The contact (0..6) and the NC contact (6..12) in the first rung abut without a wire; the element end is Xs + width, not Dx.
         var snapshot = ValidSnapshot();
 
         var report = VlxVerifier.Verify(snapshot);
@@ -199,7 +199,7 @@ public sealed class VlxVerifierTests
     [Fact]
     public void Verify_UsesElementWidthForOverlapOfCoilAndBlock()
     {
-        // Cewka w kolumnie 30 ma szerokość 6; element zaczynający się w kolumnie 35 w tym samym rzędzie zachodzi na nią.
+        // The coil in column 30 has width 6; an element starting in column 35 in the same row overlaps it.
         var snapshot = ValidSnapshot();
         var coil = snapshot.Elements.First(e => e.ElementType == (int)VlxOpcode.CoilDirect);
         var extra = new VlxElementRow(9999, coil.StripId, (int)VlxOpcode.ContactNo, 35, coil.Ys, 0, 0);
@@ -263,8 +263,8 @@ public sealed class VlxVerifierTests
     {
         var report = VlxVerifier.Verify(ParallelSnapshot());
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Rzędy poniżej szyny w rungach z liniami 101 (OR, wiele wyjść) nie dają VLX034, a szczelne złączenia nie dają VLX037.
+        // [INTENT AND RATIONALE]
+        // Rows below the bus in rungs with 101 lines (OR, multiple outputs) do not raise VLX034, and tight junctions do not raise VLX037.
         Assert.True(report.IsValid, string.Join(Environment.NewLine, report.Issues));
         Assert.Equal(0, report.WarningCount);
         Assert.False(report.Has("VLX034"));
@@ -274,7 +274,7 @@ public sealed class VlxVerifierTests
     [Fact]
     public void Verify_FlagsLowerRowInStripWithoutVerticalLine()
     {
-        // Usunięcie linii 101 z rungu OR zostawia styk w rzędzie 11 bez połączenia: VLX034 nadal obowiązuje poza rungami z 101.
+        // Removing line 101 from the OR rung leaves the contact in row 11 unconnected: VLX034 still applies outside rungs with 101.
         var snapshot = ParallelSnapshot();
         var firstStrip = snapshot.Elements.First(e => e.ElementType == (int)VlxOpcode.WireVertical).StripId;
         snapshot = snapshot with

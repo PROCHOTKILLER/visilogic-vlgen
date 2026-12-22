@@ -14,8 +14,8 @@ public sealed class DataTableTests
 
     static DataTableTests()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Dekodowanie tekstu Windows-1250 w testach wymaga zarejestrowanego dostawcy stron kodowych.
+        // [INTENT AND RATIONALE]
+        // Decoding Windows-1250 text in tests requires a registered code page provider.
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 
@@ -225,8 +225,8 @@ public sealed class DataTableTests
     {
         var bytes = DecodeCells(DataTableXmlWriter.Build([AllTypesSpec()]));
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Wiersz = 1+2+2+4+4+4+2+8+4+3*2 = 37 B; dwa wiersze pokrywają całą zadeklarowaną macierz.
+        // [INTENT AND RATIONALE]
+        // Row = 1+2+2+4+4+4+2+8+4+3*2 = 37 B; two rows cover the whole declared matrix.
         Assert.Equal(74, bytes.Length);
         Assert.Equal(200, bytes[0]);
         Assert.Equal(-1234, BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(1)));

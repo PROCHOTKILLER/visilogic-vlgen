@@ -3,7 +3,7 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Odcisk szczebla drabinki (RungFingerprint) i jego udział w <c>inspect --section ladder</c>.</summary>
+/// <summary>Ladder rung fingerprint (RungFingerprint) and its part in <c>inspect --section ladder</c>.</summary>
 public sealed class RungFingerprintTests
 {
     private static readonly ExtractedDatabase RawSource = new("x.udb", VisiLogicFileKind.Database, null);

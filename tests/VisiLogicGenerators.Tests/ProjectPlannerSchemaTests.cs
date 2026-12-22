@@ -3,9 +3,9 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Tests;
 
-// [INTENCJA I POWÓD DZIAŁANIA]
-// Testy bramki funkcji schematu (PRJ042): planer odrzuca ekrany, trendy i styki zboczowe, których nie obsługuje
-// rodzina Compact lub Legacy, a snapshot bez profilu schematu zachowuje się jak dotąd.
+// [INTENT AND RATIONALE]
+// Tests of the schema feature gate (PRJ042): the planner rejects screens, trends and edge contacts not supported
+// by the Compact or Legacy family, and a snapshot without a schema profile behaves as before.
 public sealed class ProjectPlannerSchemaTests
 {
     private const string EdgeContactManifest = """

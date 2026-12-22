@@ -2,7 +2,7 @@ using VisiLogicGenerators.Core.Inspection.Xref;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Klasyfikator dostępu elementu drabinki do operandu (xref), bez bazy danych.</summary>
+/// <summary>Classifier of a ladder element's access to an operand (xref), without a database.</summary>
 public sealed class XrefAccessTests
 {
     [Theory]

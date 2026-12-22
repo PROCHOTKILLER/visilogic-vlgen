@@ -3,7 +3,7 @@ using VisiLogicGenerators.Core.Inspection;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Testy sekcji hardware w <c>inspect</c> (zakresy I/O, Memory Linked IO, fallback) bez Jet, na snapshocie w pamięci.</summary>
+/// <summary>Tests of the hardware section in <c>inspect</c> (I/O ranges, Memory Linked IO, fallback) without Jet, on an in-memory snapshot.</summary>
 public sealed class HardwareInspectionTests
 {
     private static readonly ExtractedDatabase RawSource = new("x.udb", VisiLogicFileKind.Database, null);

@@ -10,7 +10,7 @@
 
 Every generator has a matching `verify` command, and `inspect` reads an existing project without modifying it. The source project is never overwritten: results always go to a new file.
 
-> CLI messages and code comments are in Polish. The JSON result envelope (`--json`) uses stable ASCII codes.
+> CLI texts are available in English, German and Polish (see [Language](#language)). The JSON result envelope (`--json`) uses stable ASCII codes.
 
 ## Branches
 
@@ -126,13 +126,13 @@ When the project has the `HW_Elements` and `HW_Elements_Operands` tables, `verif
 
 Global options: `--json` (result envelope for scripts and AI agents), `--dry-run` (plan only, nothing is written). Exit codes: `0` success, `1` usage error, `3` invalid input or verification errors.
 
-Input examples and schemas: [`examples/`](examples/) (`PRZYKLADY.md`).
+Input examples and schemas: [`examples/`](examples/) ([`EXAMPLES.md`](examples/EXAMPLES.md)).
 
 Always open the generated project in VisiLogic and run **Build All** before downloading it to a PLC.
 
 ## Language
 
-The console texts (help, errors, messages) are available in English, German and Polish (`en`, `de`, `pl`). The language follows the system UI language; any other system language falls back to English. Override it with the global option `--lang <en|de|pl>` or the environment variable `VLGEN_LANG` (priority: `--lang`, then `VLGEN_LANG`, then the system language). An unsupported `--lang` value is a usage error (exit code `1`); an unsupported `VLGEN_LANG` value is ignored.
+English is the base language; the console texts (help, errors, messages) are available in English, German and Polish (`en`, `de`, `pl`). The language is chosen in this order: the global option `--lang <en|de|pl>`, then the environment variable `VLGEN_LANG`, then the system UI language, then English. An unsupported `--lang` value is a usage error (exit code `1`); an unsupported `VLGEN_LANG` value is ignored.
 
 The JSON envelope carries the active language in the `language` field, and `capabilities` lists the supported ones in `languages`. Command names, option names, finding codes, exit codes and JSON property names are never translated, so scripts and AI agents should rely on codes and JSON fields, not on message text.
 
@@ -161,10 +161,10 @@ examples/                      neutral input examples
 
 MIT
 
-Szczegóły: [LICENSE](LICENSE).
+See [LICENSE](LICENSE).
 
-## Współtworzenie i bezpieczeństwo
+## Contributing and security
 
-- [Współtworzenie](CONTRIBUTING.md)
-- [Zgłaszanie podatności](SECURITY.md)
-- [Kodeks postępowania](CODE_OF_CONDUCT.md)
+- [Contributing](CONTRIBUTING.md)
+- [Reporting vulnerabilities](SECURITY.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)

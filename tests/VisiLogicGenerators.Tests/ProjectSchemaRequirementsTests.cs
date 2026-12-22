@@ -48,8 +48,8 @@ public sealed class ProjectSchemaRequirementsTests
         Assert.Empty(ProjectSchemaRequirements.FindMissing(new ModelPackSchema(tables, [])));
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Tabele i kolumny rodziny Legacy (DatabaseVersion 28) według zrzutu projektu V280: tylko tabele używane przez zapis manifestu.
+    // [INTENT AND RATIONALE]
+    // Tables and columns of the Legacy family (DatabaseVersion 28) from a V280 project dump: only tables used by the manifest write.
     private static readonly (string Table, string[] Columns)[] LegacyDump =
     [
         ("HMI_Elements", ["ID", "DisplayID", "GroupID", "Type", "Xs", "Ys", "Dx", "Dy", "ColorBack", "ColorFore", "ColorHatch", "PenStyle", "PenWidth", "HatchStyle", "FontNumber", "Text", "Binary", "TouchOprndAddr", "VarType", "VarKeyPadEntry", "VarOprndType", "VarOprndAddr", "GlobalVarID", "DefaultDisplay"]),

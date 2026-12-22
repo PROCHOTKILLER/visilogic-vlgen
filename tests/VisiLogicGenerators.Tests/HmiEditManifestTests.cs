@@ -3,11 +3,11 @@ using VisiLogicGenerators.Core.Projects;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Walidacja składniowa <c>displays.operations</c> manifestu projektu (bez Jet i bez migawki projektu).</summary>
+/// <summary>Syntax validation of the project manifest <c>displays.operations</c> (without Jet and without a project snapshot).</summary>
 public sealed class HmiEditManifestTests
 {
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // JSON zawiera sekwencje '}}', więc szablon używa trzech znaków '$' i interpolacji '{{{...}}}'.
+    // [ERROR HANDLING AND EDGE CASES]
+    // The JSON contains '}}' sequences, so the template uses three '$' characters and '{{{...}}}' interpolation.
     private static ResolvedProjectManifest Resolve(string operations) =>
         ProjectManifest.Parse($$$"""{"displays":{"operations":[{{{operations}}}]}}""").Resolve(AppContext.BaseDirectory);
 

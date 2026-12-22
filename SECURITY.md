@@ -1,20 +1,20 @@
-# Polityka bezpieczeństwa
+# Security policy
 
-Nie zgłaszaj podatności przez publiczne issues.
+Do not report vulnerabilities through public issues.
 
-Zgłoszenie podatności wyślij przez kontakt dostępny na profilu właściciela repozytorium lub użyj funkcji **Private vulnerability reporting** GitHub, gdy jest dostępna.
+Send a vulnerability report through the contact available on the repository owner's profile, or use GitHub **Private vulnerability reporting** when it is available.
 
-Raport powinien zawierać:
+A report should contain:
 
-- wersję lub commit,
-- kroki odtworzenia,
-- wpływ podatności,
-- oczekiwane i faktyczne zachowanie,
-- dane techniczne lub dowód, bez udostępniania poufnych danych rzeczywistych klientów.
+- the version or commit,
+- steps to reproduce,
+- the impact of the vulnerability,
+- the expected and actual behavior,
+- technical data or proof, without sharing confidential real customer data.
 
-Nie umieszczaj haseł, poufnych plików baz i danych projektów VisiLogic w zgłoszeniu. Możesz udostępnić zanonimizowany, minimalny przykład.
+Do not put passwords, confidential database files or VisiLogic project data in a report. You may share an anonymized minimal example.
 
-## Model zagrożeń i świadome decyzje
+## Threat model and deliberate decisions
 
-- **Pliki wejściowe są niezaufane.** Archiwa `.vlp`/`.vld` mają limity liczby wpisów i rozmiaru po rozpakowaniu, paczki modeli limit rozmiaru JSON po rozpakowaniu, a pola `file` manifestu odrzucają ścieżki sieciowe (`\\host\udział`, `//host`) i ścieżki urządzeń (`\\?\`, `\\.\`, `CON`, `NUL`, `COM1`…). Pliki robocze zapisu mają losowe nazwy i są tworzone tylko jako nowe.
-- **CSV operandów nie jest arkuszem kalkulacyjnym (CWE-1236, decyzja „won't fix”).** Plik z `vlgen operands` jest formatem importu VisiLogic: kolumny, separator i treść opisów muszą zostać takie, jakie VisiLogic zapisuje i wczytuje. Poprzedzanie opisów zaczynających się od `=`, `+`, `-` lub `@` apostrofem albo spacją zmieniłoby opisy operandów po imporcie do sterownika. Nie otwieraj tego pliku w Excelu ani innym arkuszu; do przeglądu użyj edytora tekstu lub `vlgen inspect`.
+- **Input files are untrusted.** `.vlp`/`.vld` archives have limits on the number of entries and the unpacked size, model packs have a limit on the unpacked JSON size, and the `file` fields of the manifest reject network paths (`\\host\share`, `//host`) and device paths (`\\?\`, `\\.\`, `CON`, `NUL`, `COM1`…). Temporary files used for writing have random names and are created only as new files.
+- **The operand CSV is not a spreadsheet (CWE-1236, decision “won't fix”).** The file produced by `vlgen operands` is a VisiLogic import format: the columns, separator and description text must stay as VisiLogic writes and reads them. Prefixing descriptions that start with `=`, `+`, `-` or `@` with an apostrophe or a space would change the operand descriptions after import into the controller. Do not open this file in Excel or another spreadsheet; use a text editor or `vlgen inspect` to review it.

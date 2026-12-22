@@ -98,7 +98,7 @@ public sealed class ModelPackSerializerTests
             {
                 Assert.True(
                     ModelPackValues.AreEqual(expectedRows[r][c], actualRows[r][c]),
-                    $"Wiersz {r}, kolumna {pack.Data.Tables[0].Columns[c]}: oczekiwano '{expectedRows[r][c]}', odczytano '{actualRows[r][c]}'.");
+                    $"Row {r}, column {pack.Data.Tables[0].Columns[c]}: expected '{expectedRows[r][c]}', read '{actualRows[r][c]}'.");
             }
         }
     }

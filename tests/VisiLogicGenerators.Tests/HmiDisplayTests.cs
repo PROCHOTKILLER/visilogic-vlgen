@@ -55,9 +55,9 @@ public sealed class HmiDisplayTests
         Assert.Equal(8 - lastStart, BinaryPrimitives.ReadInt32LittleEndian(bag.AsSpan(lastStart + 8)));
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Wartości natywnego binarytext z projektu VisiLogic (124 pola): CRC czcionki zamiast 0, Flat3D 0,
-    // ColorForeTouch 98, kolory kolumn i drawingtext_* = stan 0. FontNumber 0 / Flat3D 3 dawały niewidoczny napis.
+    // [INTENT AND RATIONALE]
+    // Native binarytext values from a VisiLogic project (124 fields): font CRC instead of 0, Flat3D 0,
+    // ColorForeTouch 98, column colors and drawingtext_* = state 0. FontNumber 0 / Flat3D 3 produced invisible text.
     [Fact]
     public void BinaryText_WritesNativeFontFlat3DTouchColorsAndState0()
     {
@@ -291,8 +291,8 @@ public sealed class HmiDisplayTests
         Assert.True(report.Has("VLD022"));
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Szablony .bin leżą w projekcie Cli; szukamy ich w górę drzewa katalogów, tak jak plików przykładów.
+    // [INTENT AND RATIONALE]
+    // The .bin templates live in the Cli project; they are searched for up the directory tree, like the sample files.
     internal static string TemplatePath(string fileName)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -307,6 +307,6 @@ public sealed class HmiDisplayTests
             directory = directory.Parent;
         }
 
-        throw new FileNotFoundException($"Nie znaleziono szablonu {fileName} w drzewie katalogów.", fileName);
+        throw new FileNotFoundException($"Template {fileName} not found in the directory tree.", fileName);
     }
 }

@@ -7,9 +7,9 @@ obj/
 TestResults/
 publish/
 
-# Lokalne sekrety (hasło baz VisiLogic) — nigdy do repozytorium
+# Local secrets (VisiLogic database password) - never commit to the repository
 appsettings.Local.json
 
-# Wyniki generatorów
+# Generator output
 out/
 *.log

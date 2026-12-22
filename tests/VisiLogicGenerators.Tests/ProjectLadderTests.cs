@@ -4,7 +4,7 @@ using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Tests;
 
-/// <summary>Testy planowania edycji drabinki istniejącego podprogramu na ręcznie zbudowanym snapshocie (bez Jet).</summary>
+/// <summary>Tests of planning ladder edits of an existing subroutine on a hand-built snapshot (without Jet).</summary>
 public sealed class ProjectLadderTests
 {
     private static readonly int[] DeletedSecond = [11];
@@ -38,9 +38,9 @@ public sealed class ProjectLadderTests
         new SnapshotBinding(112, 1, 23, 0, 1),
     ];
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Parametr 'rung1' podmienia elementy szczebla 10 (Pompa) na zadaną geometrię, a 'rung1Height' ustawia jego wysokość w bazie;
-    // powiązania zostają tylko dla elementów, które istnieją w podmienionym szczeblu.
+    // [INTENT AND RATIONALE]
+    // The 'rung1' parameter replaces the elements of rung 10 (Pompa) with the given geometry, and 'rung1Height' sets its height in the database;
+    // bindings remain only for elements that exist in the replaced rung.
     private static ProjectSnapshot Snapshot(HashSet<(int Type, int Address)>? written = null, IReadOnlyList<SnapshotElement>? rung1 = null, int rung1Height = 1)
     {
         var first = rung1 ?? DefaultRung1;
@@ -304,7 +304,7 @@ public sealed class ProjectLadderTests
         Assert.Equal(201, inserted.ElementType);
         Assert.Equal(6, inserted.Xs);
 
-        // [INTENCJA I POWÓD DZIAŁANIA] Istniejąca linia (Id 101, 6..74) nie jest nowym elementem: skraca się do 12..74 i trafia do ElementChanges.
+        // [INTENT AND RATIONALE] The existing line (Id 101, 6..74) is not a new element: it shortens to 12..74 and goes to ElementChanges.
         Assert.Contains(edit.ElementChanges, c => c.ElementId == 101 && c.Type == 100 && c.Xs == 12 && c.Dx == 62);
     }
 
@@ -338,8 +338,8 @@ public sealed class ProjectLadderTests
         Assert.False(plan.HasErrors);
         var replaced = Assert.Single(Assert.Single(plan.LadderEdits).ReplacedStrips);
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Wysokość nowego szczebla i flow linii 101 trafiają do zapisu w LdrStrips i Ldr (nie stałe 14 i 0).
+        // [INTENT AND RATIONALE]
+        // The new rung height and the flow of line 101 are written to LdrStrips and Ldr (not the constants 14 and 0).
         Assert.Equal(21, replaced.Height);
         var vertical = Assert.Single(replaced.Elements, e => e.ElementType == (int)VlxOpcode.WireVertical);
         Assert.Equal(VlxGeometry.FlowJoin, vertical.Flow);
@@ -548,7 +548,7 @@ public sealed class ProjectLadderTests
         Assert.True(Has(plan, ProjectIssueCodes.ElementNotFound));
     }
 
-    // ---------------------------------------------------------------- przeniesienie szczebla do innego podprogramu
+    // ---------------------------------------------------------------- moving a rung to another subroutine
 
     private const string EndAnchor = "\"position\":\"end\"";
     private const string TargetA = """{"number":1,"comment":"A"}""";

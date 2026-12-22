@@ -1,12 +1,12 @@
-# Współtworzenie vlgen
+# Contributing to vlgen
 
-## Wymagania
+## Requirements
 
 - Windows x86
-- Visual Studio 2026 lub .NET 10 SDK
-- Microsoft Jet OLEDB 4.0 dla testów integrujących prawdziwe pliki VisiLogic
+- Visual Studio 2026 or the .NET 10 SDK
+- Microsoft Jet OLEDB 4.0 for tests that integrate real VisiLogic files
 
-## Przygotowanie
+## Setup
 
 ```powershell
 dotnet restore
@@ -14,15 +14,15 @@ dotnet build
 dotnet test
 ```
 
-Zmiany programistyczne kieruj do gałęzi `test`; gałąź `main` jest przeznaczona dla przyjętych wydanych wersji.
+Send code changes to the `test` branch; the `main` branch is reserved for accepted released versions.
 
-## Zasady
+## Rules
 
-- Nie commituj plików `.vlp`, baz, sekretów ani danych pochodzących z rzeczywistych projektów.
-- Nie commituj `appsettings.Local.json`, wyników generatorów i katalogów `bin`, `obj` oraz `publish`.
-- Dodaj testy xUnit dla zmian logiki.
-- Zachowaj kody błędów i formaty JSON zgodne z istniejącymi wzorcami.
-- Sprawdzaj wynik w VisiLogic i uruchom **Build All** przed rozpowszechnieniem wygenerowanych projektów.
-- Nie zmieniaj centralnych wersji pakietów bez osobnego uzasadnienia i sprawdzenia zależności.
+- Do not commit `.vlp` files, databases, secrets or data taken from real projects.
+- Do not commit `appsettings.Local.json`, generator output or the `bin`, `obj` and `publish` directories.
+- Add xUnit tests for logic changes.
+- Keep error codes and JSON formats consistent with the existing patterns.
+- Check the result in VisiLogic and run **Build All** before distributing generated projects.
+- Do not change the central package versions without a separate justification and a dependency check.
 
-Przed wysłaniem pull requestu uruchom `dotnet build` i `dotnet test`, a następnie opisz zakres zmian, wpływ na formaty wejściowe i sposób weryfikacji.
+Before sending a pull request, run `dotnet build` and `dotnet test`, then describe the scope of the changes, the impact on input formats and how you verified them.

@@ -4,16 +4,16 @@ using VisiLogicGenerators.Core.Verification;
 
 namespace VisiLogicGenerators.Tests;
 
-// [ARCHITEKTURA I ADR]
-// Testy kontroli sprzętu PRJ127-PRJ132 działają na snapshocie w pamięci (bez Jet) i na prawdziwym katalogu ini z repozytorium;
-// kanały konfiguracji I/O wybieramy z katalogu według rodzaju, a nie po numerach, żeby testy nie zależały od pojedynczego pliku ini.
+// [ARCHITECTURE AND ADR]
+// Hardware check tests PRJ127-PRJ132 run on an in-memory snapshot (without Jet) and on the real ini catalog from the repository;
+// I/O configuration channels are picked from the catalog by kind, not by number, so the tests do not depend on a single ini file.
 public sealed class ProjectVerifierHardwareTests
 {
     private const int UnitId = 1;
     private const int ConfigurationId = 2;
     private const string UnitModel = "V350-35";
 
-    /// <summary>RailIndex i ElementPosition jednostki i konfiguracji I/O w plikach zapisanych przez VisiLogic.</summary>
+    /// <summary>RailIndex and ElementPosition of the unit and I/O configuration in files saved by VisiLogic.</summary>
     private const int MainRow = -1;
 
     private static ProjectVerifySnapshot Snapshot(
@@ -39,8 +39,8 @@ public sealed class ProjectVerifierHardwareTests
         HwOperands = operands,
     };
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Jednostka dobierana z katalogu jako zgodna z konfiguracją I/O, żeby test poprawnego sprzętu nie dostawał ostrzeżenia o niezgodności.
+    // [INTENT AND RATIONALE]
+    // The unit is picked from the catalog as compatible with the I/O configuration so the valid hardware test gets no incompatibility warning.
     private static VerifyHwElementRow[] BasicElements(HardwareElement configuration)
     {
         var catalog = HardwareTestCatalog.Catalog;
@@ -52,9 +52,9 @@ public sealed class ProjectVerifierHardwareTests
         ];
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Wiersze poprawnego przypisania kanału zgodne z jego opisem w ini: tryb z opcji kanału, tyle operandów, ile wymaga kanał,
-    // typ operandu z dozwolonych dla slotu.
+    // [INTENT AND RATIONALE]
+    // Rows of a valid channel assignment matching its ini description: mode from the channel options, as many operands as the channel needs,
+    // operand type from those allowed for the slot.
     private static List<VerifyHwOperandRow> ChannelRows(int elementId, int ioId, HardwareMemoryLinkedIo channel, int firstAddress, int ioType)
     {
         var rows = new List<VerifyHwOperandRow>();

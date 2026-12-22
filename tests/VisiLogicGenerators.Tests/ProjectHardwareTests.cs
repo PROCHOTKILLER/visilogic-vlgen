@@ -4,8 +4,8 @@ using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Tests;
 
-// [ARCHITEKTURA I ADR]
-// Testy planera sekcji hardware na snapshotach w pamięci i prawdziwym katalogu templates\hwcfg (bez bazy Jet).
+// [ARCHITECTURE AND ADR]
+// Tests of the hardware section planner on in-memory snapshots and the real templates\hwcfg catalog (without a Jet database).
 public sealed class ProjectHardwareTests
 {
     private const int UnitId = 1;
@@ -42,8 +42,8 @@ public sealed class ProjectHardwareTests
     private static SnapshotHwOperand Assignment(int elementId, int ioId, int ioGeneralType, int ioType, int ioGeneralIndex, int address) =>
         new(elementId, ioId, ioGeneralType, ioType, ioGeneralIndex, 1, TypeMi, address, 0, 0, 0);
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Snapshot bazowy: jednostka V350-35 i konfiguracja I/O w ElementID 2 z jej prostymi I/O (opcjonalnie moduły, przypisania i użycie I/O).
+    // [INTENT AND RATIONALE]
+    // Base snapshot: V350-35 unit and I/O configuration in ElementID 2 with its plain I/O (optionally modules, assignments and I/O usage).
     private static ProjectSnapshot Snapshot(
         string config = "V350-35-RA22",
         int inputs = 12,
@@ -221,9 +221,9 @@ public sealed class ProjectHardwareTests
     [Fact]
     public void Plan_HscReplacedByReload_ExistingPlaceholderGetsSlotCaptionWithoutWarning()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // MI 30 z opisem zastępczym "\0" (dawny HSC bez podpisu slotu) przechodzi do przeładowania i dostaje podpis "Counter Value",
-        // jak w VisiLogic. HSC jest usuwany w tym samym manifeście, bo oba kanały leżą na tym samym fizycznym wejściu (PRJ070).
+        // [INTENT AND RATIONALE]
+        // MI 30 with the placeholder caption "\0" (former HSC without a slot caption) moves to reload and gets the caption "Counter Value",
+        // as in VisiLogic. HSC is removed in the same manifest because both channels use the same physical input (PRJ070).
         const string json = """
             {"hardware":{"memoryLinked":[
               {"position":0,"ioGeneralIndex":1,"remove":true},
@@ -251,8 +251,8 @@ public sealed class ProjectHardwareTests
     [Fact]
     public void Plan_HscAndReloadOnSameInput_IsConflictError()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // REF hw04: Build All w VisiLogic odrzuca HSC (kanał 1) i HSC z przeładowaniem (kanał 7) na wejściu 0 (DestOperand 0).
+        // [INTENT AND RATIONALE]
+        // REF hw04: VisiLogic Build All rejects HSC (channel 1) and HSC with reload (channel 7) on input 0 (DestOperand 0).
         const string json = """
             {"hardware":{"memoryLinked":[
               {"position":0,"ioGeneralIndex":1,"mode":"Counter","operands":["MI 30"]},
@@ -284,8 +284,8 @@ public sealed class ProjectHardwareTests
     [Fact]
     public void Plan_PwmAndStepperOnSameOutput_IsConflictError()
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // REF hw05: PWM (kanał 11) i sterowanie krokowe (kanał 16) TA24 na wyjściu 0 (DestOperand 0).
+        // [INTENT AND RATIONALE]
+        // REF hw05: TA24 PWM (channel 11) and stepper control (channel 16) on output 0 (DestOperand 0).
         const string json = """
             {"hardware":{"memoryLinked":[
               {"position":0,"ioGeneralIndex":11,"mode":"21","operands":["MI 50","MI 51","MB 52"]},
@@ -317,8 +317,8 @@ public sealed class ProjectHardwareTests
     [Fact]
     public void Plan_ChannelAssignedTwiceInBase_IsWarningAndManifestFixesIt()
     {
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Ten sam kanał dwa razy w manifeście odrzuca już Resolve; tu dwa IOID jednego kanału pochodzą z pliku bazowego.
+        // [ERROR HANDLING AND EDGE CASES]
+        // Resolve already rejects the same channel twice in the manifest; here two IOIDs of one channel come from the base file.
         var snapshot = Snapshot(extraRows:
         [
             Assignment(ConfigId, 0, 3, 12, 5, 7),
@@ -476,8 +476,8 @@ public sealed class ProjectHardwareTests
         Assert.False(plan.Stats.HardwareIoConfigurationChanged);
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Snapshot projektu bez snap-in (np. V-570): tylko wiersz jednostki, bez GeneralType 2 i bez operandów sprzętowych.
+    // [INTENT AND RATIONALE]
+    // Project snapshot without a snap-in (e.g. V-570): only the unit row, no GeneralType 2 and no hardware operands.
     private static ProjectSnapshot UnitOnlySnapshot(bool withUnit = true) => new()
     {
         MaxStripId = 100,
@@ -540,8 +540,8 @@ public sealed class ProjectHardwareTests
         Assert.Contains("unit", issue.Message, StringComparison.Ordinal);
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Katalog szablonów nie jest kopiowany do wyniku testów; szukamy go w górę drzewa, jak ExampleFiles szuka examples/.
+    // [INTENT AND RATIONALE]
+    // The template directory is not copied to the test output; it is searched for up the tree, as ExampleFiles searches for examples/.
     private static string RepositoryCatalogDirectory()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -557,6 +557,6 @@ public sealed class ProjectHardwareTests
         }
 
         throw new DirectoryNotFoundException(
-            $"Nie znaleziono src/VisiLogicGenerators.Cli/templates/hwcfg powyżej {AppContext.BaseDirectory}.");
+            $"src/VisiLogicGenerators.Cli/templates/hwcfg not found above {AppContext.BaseDirectory}.");
     }
 }

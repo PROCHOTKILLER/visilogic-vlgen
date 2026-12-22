@@ -171,8 +171,8 @@ public sealed class SubroutineTests
         Assert.Equal("Pompa1Sterowanie", plan.FunctionName);
         Assert.Equal(4, plan.Strips.Count);
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Rung 1: dwa styki stykają się bez przewodu (0 i 6), a po ostatnim styku przewód sięga do kolumny cewki 30.
+        // [INTENT AND RATIONALE]
+        // Rung 1: two contacts abut without a wire (0 and 6), and after the last contact a wire reaches coil column 30.
         Assert.Equal(
             new[]
             {
@@ -183,8 +183,8 @@ public sealed class SubroutineTests
             },
             Shape(plan.Strips[0]));
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Rung 2: blok porównania (szerokość 13).
+        // [INTENT AND RATIONALE]
+        // Rung 2: compare block (width 13).
         Assert.Equal(
             new[]
             {
@@ -194,8 +194,8 @@ public sealed class SubroutineTests
             },
             Shape(plan.Strips[1]));
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Rung 3: timer jest zapisywany jako element wyjściowy w kolumnie cewki.
+        // [INTENT AND RATIONALE]
+        // Rung 3: the timer is written as an output element in the coil column.
         Assert.Equal(
             new[]
             {
@@ -269,8 +269,8 @@ public sealed class SubroutineTests
     {
         var plan = VlxLayoutPlanner.Plan(ResolveExample());
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // MB 20, MB 21, MB 22, MI 10, stała 10, MB 23, T 1 (MB 22 użyty dwukrotnie, ale zarejestrowany raz).
+        // [INTENT AND RATIONALE]
+        // MB 20, MB 21, MB 22, MI 10, constant 10, MB 23, T 1 (MB 22 used twice but registered once).
         Assert.Equal(7, plan.Operands.Count);
         Assert.Equal(plan.Operands.Count, plan.Operands.Select(o => (o.TypeCode, o.Address)).Distinct().Count());
 
@@ -386,8 +386,8 @@ public sealed class SubroutineTests
         VlxElementSpec block = new(VlxOpcode.CompareLt, VlxGeometry.BlockWidth, []);
         var group = new VlxParallelSpec([[contact, contact], [block]]);
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Gałąź 1: 6 + 6 = 12 (elementy stykają się), gałąź 2: 13; grupa zajmuje 13, a z poprzedzającym stykiem 6 + 13.
+        // [ALGORITHM AND MATH]
+        // Branch 1: 6 + 6 = 12 (elements abut), branch 2: 13; the group takes 13, and with the preceding contact 6 + 13.
         Assert.Equal(13, VlxLayoutPlanner.WidthOfItem(group));
         Assert.Equal(6 + 13, VlxLayoutPlanner.MeasureRungEnd([contact, group]));
     }
@@ -493,9 +493,9 @@ public sealed class SubroutineTests
         Assert.Equal(4, plan.Strips.Count);
         Assert.Contains(plan.Strips.SelectMany(s => s.Elements), e => e.ElementType == (int)VlxOpcode.WireVertical);
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Rung 1 (OR dwóch styków): dolny rząd 11, wysokość 7, zapas 3 => 21. Rung 2 (dwie cewki): 11 + 7 + 3 = 21.
-        // Rung 3 (OR porównania z dwoma stykami): rząd 14 + 7 + 3 = 24.
+        // [ALGORITHM AND MATH]
+        // Rung 1 (OR of two contacts): bottom row 11, height 7, margin 3 => 21. Rung 2 (two coils): 11 + 7 + 3 = 21.
+        // Rung 3 (OR of a compare with two contacts): row 14 + 7 + 3 = 24.
         Assert.Equal(new[] { 21, 21, 24, VlxGeometry.StripHeight }, plan.Strips.Select(s => s.Height).ToArray());
     }
 }
