@@ -253,7 +253,9 @@ public sealed class HmiMonoTests
     [Fact]
     public void Manifest_DeferredDisplayError_IsKeptOrThrownWithTheSameMessage()
     {
-        var parsed = ProjectManifest.Parse(MonoManifest);
+        // The operand keeps the manifest non-empty when the screens are rejected.
+        var parsed = ProjectManifest.Parse(
+            MonoManifest.Replace("{\"displays\":{\"definition\"", "{\"operands\":[{\"address\":\"MI 10\",\"description\":\"Level\"}],\"displays\":{\"definition\"", StringComparison.Ordinal));
 
         var direct = Assert.Throws<DefinitionException>(() => parsed.Resolve(AppContext.BaseDirectory));
         var deferred = parsed.Resolve(AppContext.BaseDirectory, "manifest", deferDisplayErrors: true);
@@ -262,6 +264,17 @@ public sealed class HmiMonoTests
 
         Assert.NotNull(deferred.Displays?.Deferred);
         Assert.Equal(direct.Message, applied.Message);
+    }
+
+    [Fact]
+    public void Manifest_DeferredDisplayErrorOnly_IsNotReportedAsEmptyManifest()
+    {
+        var deferred = ProjectManifest.Parse(MonoManifest).Resolve(AppContext.BaseDirectory, "manifest", deferDisplayErrors: true);
+        var applied = Assert.Throws<DefinitionException>(
+            () => ProjectDisplayTargeting.Apply(deferred, Snapshot(null), "V350-35-R34", "manifest"));
+
+        Assert.NotEmpty(applied.Issues);
+        Assert.All(applied.Issues, i => Assert.StartsWith(ProjectManifest.DisplaysLocation, i.Location, StringComparison.Ordinal));
     }
 
     [Theory]
