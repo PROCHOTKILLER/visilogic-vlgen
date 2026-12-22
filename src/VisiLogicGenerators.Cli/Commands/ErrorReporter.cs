@@ -18,22 +18,26 @@ internal static class ErrorReporter
         exception is UsageException or CommandFailedException or DefinitionException or NotSupportedException
             or IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or OleDbException;
 
-    public static int Report(string command, Exception exception, bool json)
+    /// <param name="command">Command name for the envelope; empty when it is not known yet.</param>
+    /// <param name="exception">Exception that ended the command.</param>
+    /// <param name="json">JSON envelope on stdout instead of text on stderr.</param>
+    /// <param name="dryRun">Whether <c>--dry-run</c> was given, so the envelope reports it also for a failed command.</param>
+    public static int Report(string command, Exception exception, bool json, bool dryRun)
     {
         ArgumentNullException.ThrowIfNull(exception);
         if (json)
         {
-            return ResultWriter.Write(ToResult(command, exception), json: true);
+            return ResultWriter.Write(ToResult(command, exception, dryRun), json: true);
         }
 
         WriteText(exception);
         return ExitCodeFor(exception);
     }
 
-    public static ToolResult ToResult(string command, Exception exception)
+    public static ToolResult ToResult(string command, Exception exception, bool dryRun)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        var result = new ToolResult(command) { ExitCode = ExitCodeFor(exception) };
+        var result = new ToolResult(command) { ExitCode = ExitCodeFor(exception), DryRun = dryRun };
 
         // [ERROR HANDLING AND EDGE CASES]
         // DefinitionException derives from Exception (InvalidDataException is sealed), so it has its own case.

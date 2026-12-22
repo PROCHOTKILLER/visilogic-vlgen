@@ -38,7 +38,11 @@ internal static class Program
         }
         catch (UsageException ex)
         {
-            return ErrorReporter.Report(string.Empty, ex, args.Contains("--json", StringComparer.OrdinalIgnoreCase));
+            return ErrorReporter.Report(
+                string.Empty,
+                ex,
+                args.Contains("--json", StringComparer.OrdinalIgnoreCase),
+                args.Contains("--dry-run", StringComparer.OrdinalIgnoreCase));
         }
 
         if (global.Language is not null)
@@ -51,7 +55,8 @@ internal static class Program
                 return ErrorReporter.Report(
                     rest.Length > 0 ? rest[0] : string.Empty,
                     new UsageException(Msg.Format(CliText.Error_LangUnsupported, global.Language, string.Join(", ", UiLanguage.Supported))),
-                    global.Json);
+                    global.Json,
+                    global.DryRun);
             }
 
             UiLanguage.Apply(language);
@@ -72,7 +77,7 @@ internal static class Program
         {
             // [ERROR HANDLING AND EDGE CASES]
             // In JSON mode even a missing command yields an envelope (an agent does not parse the help text).
-            return ErrorReporter.Report(string.Empty, new UsageException(CliText.Error_NoCommand), json: true);
+            return ErrorReporter.Report(string.Empty, new UsageException(CliText.Error_NoCommand), json: true, global.DryRun);
         }
 
         if (rest.Length == 0 || rest[0] is "-h" or "--help")
@@ -84,7 +89,7 @@ internal static class Program
         var command = rest[0];
         if (!KnownCommands.Contains(command, StringComparer.Ordinal))
         {
-            return UnknownCommand(command, global.Json);
+            return UnknownCommand(command, global.Json, global.DryRun);
         }
 
         // [ARCHITECTURE AND ADR]
@@ -100,7 +105,8 @@ internal static class Program
                     CliIssueCodes.UnsupportedArchitecture,
                     CliText.Error_X86Only,
                     ExitCodes.Error),
-                global.Json);
+                global.Json,
+                global.DryRun);
         }
 
         var context = CommandContext.Create(database, global.DryRun);
@@ -116,7 +122,7 @@ internal static class Program
         }
         catch (Exception ex) when (ErrorReporter.IsHandled(ex))
         {
-            return ErrorReporter.Report(command, ex, global.Json);
+            return ErrorReporter.Report(command, ex, global.Json, global.DryRun);
         }
     }
 
@@ -141,11 +147,11 @@ internal static class Program
         _ => throw new UsageException(Msg.Format(CliText.Error_UnknownCommand, command)),
     };
 
-    private static int UnknownCommand(string command, bool json)
+    private static int UnknownCommand(string command, bool json, bool dryRun)
     {
         if (json)
         {
-            var result = new ToolResult(command) { ExitCode = ExitUsage };
+            var result = new ToolResult(command) { ExitCode = ExitUsage, DryRun = dryRun };
             result.Issues.Add(new ToolIssue(ToolIssueSeverity.Error, ToolIssueCodes.UnknownCommand, Msg.Format(CliText.Error_UnknownCommand, command)));
             return ResultWriter.Write(result, json: true);
         }

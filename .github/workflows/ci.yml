@@ -95,6 +95,7 @@ jobs:
             $status = 'OK'
             if ($exit -ne $ExpectedExit) { $status = "exit $exit, expected $ExpectedExit" }
             elseif ($null -eq $result) { $status = 'no JSON envelope' }
+            elseif ($result.dryRun -ne ($Arguments -contains '--dry-run')) { $status = "dryRun is $($result.dryRun)" }
             else { foreach ($c in $ExpectedCodes) { if ($codes -notcontains $c) { $status = "missing $c" } } }
             Write-Host ("{0,-22} {1,-24} [{2}]" -f $Name, $status, (($codes | Sort-Object -Unique) -join ','))
             if ($status -ne 'OK') { $script:failures.Add("${Name}: $status") }
@@ -142,6 +143,7 @@ jobs:
           $neg = Join-Path $out 'neg_V130.vlp'
           Invoke-VlgenCase 'negative-v130-hmi' 3 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/demo-zbiornik/manifest-320x240.json', '--output', $neg, '--dry-run') @('INPUT_INVALID')
           Invoke-VlgenCase 'negative-v130-edit' 3 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/project-hmi-edit.json', '--output', $neg, '--dry-run') @('PRJ042')
+          Invoke-VlgenCase 'negative-no-manifest' 3 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/no-such-file.json', '--output', $neg, '--dry-run') @('FILE_NOT_FOUND')
           if (Test-Path $neg) { $script:failures.Add('negative-v130: output file was written') }
 
           # Interface language: --lang selects the language of texts (satellite resource assemblies must travel in the single-file
