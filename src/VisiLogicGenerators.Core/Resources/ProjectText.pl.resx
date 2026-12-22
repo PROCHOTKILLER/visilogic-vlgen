@@ -1,0 +1,816 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Archive_TooManyEntries" xml:space="preserve">
+    <value>Archiwum źródłowe ma {0} wpisów; dozwolone jest najwyżej {1}.</value>
+  </data>
+  <data name="Archive_NoDatabase" xml:space="preserve">
+    <value>Archiwum źródłowe nie zawiera bazy .udb (oczekiwano wpisu w katalogu głównym).</value>
+  </data>
+  <data name="Archive_TotalLimit" xml:space="preserve">
+    <value>Wpisy archiwum źródłowego przekraczają łącznie dozwolone {0} bajtów po rozpakowaniu (przerwano na '{1}').</value>
+  </data>
+  <data name="Archive_EntryLimit" xml:space="preserve">
+    <value>Wpis archiwum '{0}' przekracza dozwolone {1} bajtów.</value>
+  </data>
+  <data name="Signer_MissingComLibrary" xml:space="preserve">
+    <value>Brak biblioteki COM {0} (wymaga instalacji VisiLogic i procesu x86).</value>
+  </data>
+  <data name="Signer_MissingAdodb" xml:space="preserve">
+    <value>Brak biblioteki COM {0}.</value>
+  </data>
+  <data name="Signer_CrcComError" xml:space="preserve">
+    <value>Błąd COM przy liczeniu CRC tabeli funkcji (0x{0:X8}).</value>
+  </data>
+  <data name="Signer_UnexpectedInterface" xml:space="preserve">
+    <value>Biblioteka COM VisiLogic ma nieoczekiwany interfejs (GenerateCrcFromResulSetData).</value>
+  </data>
+  <data name="Signer_SourceSignatureMismatch" xml:space="preserve">
+    <value>Podpis kopii źródłowej (ProjectTable 58) nie odpowiada wzorowi z ProjectTable 121 i CRC tabeli funkcji; projektu nie podpisano. Otwórz i zapisz źródło w VisiLogic, potem powtórz.</value>
+  </data>
+  <data name="Signer_VerificationFailed" xml:space="preserve">
+    <value>Zapisany podpis projektu nie przeszedł kontroli wzoru i CRC.</value>
+  </data>
+  <data name="Signer_NoValidSignature" xml:space="preserve">
+    <value>Nie udało się dobrać poprawnego podpisu projektu (część środkowa poza 10 cyframi dla VscrlPos 0..200).</value>
+  </data>
+  <data name="Signer_UpdateFailed" xml:space="preserve">
+    <value>Nie zaktualizowano ProjectTable 58 (oczekiwano jednego wiersza).</value>
+  </data>
+  <data name="Writer_PlanHasErrors" xml:space="preserve">
+    <value>Nie można zapisać planu zawierającego błędy.</value>
+  </data>
+  <data name="Writer_RungNotEmpty" xml:space="preserve">
+    <value>Szczebel {0} funkcji '{1}' ma elementy, a plan zakładał, że jest pusty (stan bazy niezgodny z planem).</value>
+  </data>
+  <data name="Writer_NoTemplateDlu" xml:space="preserve">
+    <value>Projekt nie zawiera wzorcowego DLU kodu (TopicType 1, DLU_Type 0).</value>
+  </data>
+  <data name="Writer_UnsupportedColumnType" xml:space="preserve">
+    <value>Nieobsługiwany typ kolumny przy kopiowaniu wiersza: {0}.</value>
+  </data>
+  <data name="Writer_NoFreeDluSlot" xml:space="preserve">
+    <value>Brak wolnego slotu w DownloadDLUs (TopicType -1, InUse = False) do zastąpienia usuwanego elementu HMI.</value>
+  </data>
+  <data name="Writer_OpRemoveElement" xml:space="preserve">
+    <value>usunięcie elementu HMI {0}</value>
+  </data>
+  <data name="Writer_OpRemoveDlu" xml:space="preserve">
+    <value>usunięcie DLU {0} elementu HMI {1}</value>
+  </data>
+  <data name="Writer_CloneSourceMissing" xml:space="preserve">
+    <value>Element HMI {0} (źródło klona) nie istnieje w bazie.</value>
+  </data>
+  <data name="Writer_ElementDluMissing" xml:space="preserve">
+    <value>DLU {0} elementu HMI {1} nie istnieje w bazie.</value>
+  </data>
+  <data name="Writer_ColumnNotEditable" xml:space="preserve">
+    <value>Kolumna '{0}' nie podlega edycji elementu HMI.</value>
+  </data>
+  <data name="Writer_UnsupportedValueType" xml:space="preserve">
+    <value>Kolumna '{0}' ma nieobsługiwany typ wartości.</value>
+  </data>
+  <data name="Writer_OpUpdateElement" xml:space="preserve">
+    <value>aktualizacja elementu HMI {0}</value>
+  </data>
+  <data name="Writer_OpRenameScreen" xml:space="preserve">
+    <value>zmiana nazwy ekranu {0}</value>
+  </data>
+  <data name="Writer_OpScreenChangeBit" xml:space="preserve">
+    <value>bit zmian ekranu {0}</value>
+  </data>
+  <data name="Writer_OpMarkDlu" xml:space="preserve">
+    <value>oznaczenie DLU {0} do ponownej kompilacji</value>
+  </data>
+  <data name="Writer_UnexpectedRowCount" xml:space="preserve">
+    <value>Edycja ekranu HMI: {0} zmieniła {1} wierszy zamiast 1.</value>
+  </data>
+  <data name="Writer_RungMoveFailed" xml:space="preserve">
+    <value>Przeniesienie szczebla {0} z funkcji {1} do {2} nie zmieniło dokładnie jednego wiersza (baza różni się od odczytanego snapshotu).</value>
+  </data>
+  <data name="Writer_RungOrderMismatch" xml:space="preserve">
+    <value>Kolejność szczebli funkcji {0} z planu nie zgadza się z zawartością bazy; zapis wycofano.</value>
+  </data>
+  <data name="Schema_FamilyCurrent" xml:space="preserve">
+    <value>bieżąca</value>
+  </data>
+  <data name="Schema_FamilyUnknown" xml:space="preserve">
+    <value>nieznana</value>
+  </data>
+  <data name="Schema_VersionMissing" xml:space="preserve">
+    <value>brak</value>
+  </data>
+  <data name="Schema_Description" xml:space="preserve">
+    <value>{0} (DatabaseVersion {1})</value>
+  </data>
+  <data name="Schema_HmiUnsupported" xml:space="preserve">
+    <value>Ekrany HMI w rodzinie {0} nie są jeszcze obsługiwane.</value>
+  </data>
+  <data name="Schema_TrendsOtherLayout" xml:space="preserve">
+    <value>Trendy w rodzinie {0} nie są obsługiwane (schemat bazy: inny układ trendów).</value>
+  </data>
+  <data name="Schema_TrendsNoTables" xml:space="preserve">
+    <value>Trendy w rodzinie {0} nie są obsługiwane (schemat bazy: brak tabel Trends i Curves).</value>
+  </data>
+  <data name="Schema_PlaceSubroutineRung" xml:space="preserve">
+    <value>podprogram '{0}', szczebel {1}</value>
+  </data>
+  <data name="Schema_EdgeContactsUnsupported" xml:space="preserve">
+    <value>Styki zboczowe (narastające i opadające) wymagają tabeli RiseFallTbl, której brak w schemacie bazy projektu.</value>
+  </data>
+  <data name="Planner_AddressOutOfRange" xml:space="preserve">
+    <value>{0}: adres {1} poza zakresem 0..{2}.</value>
+  </data>
+  <data name="Planner_DescriptionOverwritten" xml:space="preserve">
+    <value>Operand typ {0} adres {1}: opis '{2}' zastąpiono opisem '{3}'.</value>
+  </data>
+  <data name="Planner_PlaceRung" xml:space="preserve">
+    <value>{0}, rung {1}</value>
+  </data>
+  <data name="Planner_OperandTypeLabel" xml:space="preserve">
+    <value>typ {0}</value>
+  </data>
+  <data name="Planner_CallMissing" xml:space="preserve">
+    <value>Wywołanie nieistniejącego podprogramu '{0}'.</value>
+  </data>
+  <data name="Planner_MultipleWrite" xml:space="preserve">
+    <value>Operand typ {0} adres {1} jest zapisywany w więcej niż jednym miejscu programu.</value>
+  </data>
+  <data name="Planner_SubroutineExists" xml:space="preserve">
+    <value>Podprogram '{0}' już istnieje w projekcie.</value>
+  </data>
+  <data name="Planner_PlaceSubroutine" xml:space="preserve">
+    <value>podprogram '{0}'</value>
+  </data>
+  <data name="Planner_SubroutineToVlx" xml:space="preserve">
+    <value>Podprogram '{0}' trafi do osobnego pliku .vlx (zapis funkcji do .vlp wymaga podpisu COM).</value>
+  </data>
+  <data name="Planner_PlaceAppend" xml:space="preserve">
+    <value>append, podprogram '{0}'</value>
+  </data>
+  <data name="Planner_AppendSubroutineMissing" xml:space="preserve">
+    <value>Podprogram '{0}' nie istnieje w projekcie ani w sekcji subroutines.</value>
+  </data>
+  <data name="Planner_RungCallsExternal" xml:space="preserve">
+    <value>Rung wywołuje nowy podprogram zapisany poza .vlp; pominięto go (dopisz ręcznie po imporcie .vlx).</value>
+  </data>
+  <data name="Planner_RemovedEmptyRungs" xml:space="preserve">
+    <value>Usunięto {0} pustych szczebli szablonu z '{1}'.</value>
+  </data>
+  <data name="Planner_UnknownPanelModel" xml:space="preserve">
+    <value>nieznany</value>
+  </data>
+  <data name="Planner_NoPanelResolution" xml:space="preserve">
+    <value>Model sterownika '{0}' nie ma znanej rozdzielczości panelu; ekrany sprawdzone tylko względem {1}.</value>
+  </data>
+  <data name="Planner_ScreenTooBig" xml:space="preserve">
+    <value>Ekrany przygotowane dla {0}, a panel modelu '{1}' ma {2}; zmień pole 'screen' i układ elementów.</value>
+  </data>
+  <data name="Planner_ScreenSmaller" xml:space="preserve">
+    <value>Ekrany przygotowane dla {0} na panelu {1} (model '{2}'); zajmą lewy górny róg ekranu. Ustaw 'screen': "{1}" i rozmieść elementy na całym panelu.</value>
+  </data>
+  <data name="Planner_StartupNotAllowed" xml:space="preserve">
+    <value>Ekran startowy nie może być dodany do istniejącego projektu (zmieniłby kolejność ekranów); usuń 'startup' albo użyj --template.</value>
+  </data>
+  <data name="Planner_PlaceScreen" xml:space="preserve">
+    <value>displays, ekran {0}</value>
+  </data>
+  <data name="Planner_ScreenExists" xml:space="preserve">
+    <value>Ekran '{0}' już istnieje w projekcie.</value>
+  </data>
+  <data name="Planner_PlaceElement" xml:space="preserve">
+    <value>{0}, element {1}</value>
+  </data>
+  <data name="Planner_TouchNotMb" xml:space="preserve">
+    <value>Operand dotyku nie jest bitem MB; dotyk działa tylko na MB.</value>
+  </data>
+  <data name="Planner_JumpMissingScreen" xml:space="preserve">
+    <value>Skok do nieistniejącego ekranu {0} (dostępne 1..{1}).</value>
+  </data>
+  <data name="Planner_MultipleStartup" xml:space="preserve">
+    <value>Tylko jeden ekran może mieć 'startup' (znaleziono {0}).</value>
+  </data>
+  <data name="Planner_StartupPageNotEmpty" xml:space="preserve">
+    <value>Ekran startowy szablonu '{0}' nie jest pusty ({1} elementów); użyj pustego projektu albo usuń 'startup'.</value>
+  </data>
+  <data name="Planner_TouchAlsoWritten" xml:space="preserve">
+    <value>Bit MB {0} ustawiany dotykiem HMI jest też zapisywany w LAD; zamierzone tylko, gdy LAD kasuje go po obsłużeniu.</value>
+  </data>
+  <data name="Planner_TrendFieldMissing" xml:space="preserve">
+    <value>Element typu trend nie ma pola 'trend' z nazwą trendu z sekcji trends.</value>
+  </data>
+  <data name="Planner_TrendUnknown" xml:space="preserve">
+    <value>Element odwołuje się do nieznanego trendu '{0}'.</value>
+  </data>
+  <data name="Planner_TrendTooSmall" xml:space="preserve">
+    <value>Element trendu ma {0}x{1} px; minimum to 200x140.</value>
+  </data>
+  <data name="Planner_TrendTooManyCurves" xml:space="preserve">
+    <value>Trend '{0}' ma {1} krzywych; element ekranu obsługuje najwyżej {2}.</value>
+  </data>
+  <data name="Planner_TrendBagMissingKeys" xml:space="preserve">
+    <value>Szablon trendu nie zawiera kluczy: {0}.</value>
+  </data>
+  <data name="Planner_TrendBagDamaged" xml:space="preserve">
+    <value>Szablon trendu jest uszkodzony: {0}</value>
+  </data>
+  <data name="Planner_TrendExists" xml:space="preserve">
+    <value>Trend '{0}' już istnieje w projekcie albo w manifeście.</value>
+  </data>
+  <data name="Planner_TrendRunDeprecated" xml:space="preserve">
+    <value>Pole 'run' trendu jest przestarzałe; użyj 'eraseHistory' (bit MB kasowania historii).</value>
+  </data>
+  <data name="Planner_TrendHistoryLimit" xml:space="preserve">
+    <value>Suma punktów historii trendów ({0}) przekracza limit {1}; zmniejsz 'historyPoints' albo liczbę krzywych.</value>
+  </data>
+  <data name="Planner_IdRangeExceeded" xml:space="preserve">
+    <value>Identyfikator {0} przekroczył {1} (wartość {2}).</value>
+  </data>
+  <data name="Hardware_CatalogNotLoaded" xml:space="preserve">
+    <value>Katalog sprzętu nie został wczytany; sekcja hardware wymaga katalogu templates\hwcfg.</value>
+  </data>
+  <data name="Hardware_NoUnit" xml:space="preserve">
+    <value>Projekt nie ma jednostki (GeneralType 1) w HW_Elements; sekcja hardware wymaga wiersza jednostki.</value>
+  </data>
+  <data name="Hardware_UnitNotInCatalog" xml:space="preserve">
+    <value>Jednostka projektu '{0}' nie występuje w katalogu sprzętu.</value>
+  </data>
+  <data name="Hardware_ModelNotInCatalog" xml:space="preserve">
+    <value>Model '{0}' nie występuje w katalogu sprzętu.</value>
+  </data>
+  <data name="Hardware_NotIoConfiguration" xml:space="preserve">
+    <value>Model '{0}' nie jest konfiguracją I/O (GeneralType {1}).</value>
+  </data>
+  <data name="Hardware_ConfigurationIncompatible" xml:space="preserve">
+    <value>Konfiguracja I/O '{0}' jest niezgodna z jednostką '{1}'.</value>
+  </data>
+  <data name="Hardware_ConfigurationAdded" xml:space="preserve">
+    <value>Dodano konfigurację I/O '{0}' do projektu bez snap-in.</value>
+  </data>
+  <data name="Hardware_ConfigurationUnchanged" xml:space="preserve">
+    <value>Konfiguracja I/O '{0}' jest już ustawiona; bez zmian.</value>
+  </data>
+  <data name="Hardware_ChangedConfiguration" xml:space="preserve">
+    <value>konfiguracji I/O</value>
+  </data>
+  <data name="Hardware_OwnerModuleReplaced" xml:space="preserve">
+    <value>modułu '{0}' (pozycja {1}, zamiana)</value>
+  </data>
+  <data name="Hardware_PlaceModule" xml:space="preserve">
+    <value>hardware.modules, pozycja {0}</value>
+  </data>
+  <data name="Hardware_ModulePositionOutOfRange" xml:space="preserve">
+    <value>Pozycja modułu {0} poza zakresem 1..{1}.</value>
+  </data>
+  <data name="Hardware_PositionRepeated" xml:space="preserve">
+    <value>Pozycja {0} powtarza się w sekcji modules.</value>
+  </data>
+  <data name="Hardware_PositionEmpty" xml:space="preserve">
+    <value>Pozycja {0} jest pusta; nie ma modułu do usunięcia.</value>
+  </data>
+  <data name="Hardware_InternalAdapter" xml:space="preserve">
+    <value>Moduł '{0}' (pozycja {1}) ma wewnętrzny adapter i musi być jedynym modułem na szynie.</value>
+  </data>
+  <data name="Hardware_NotExpansionModule" xml:space="preserve">
+    <value>Model '{0}' nie jest modułem rozszerzeń (GeneralType {1}).</value>
+  </data>
+  <data name="Hardware_ModuleIncompatible" xml:space="preserve">
+    <value>Moduł '{0}' jest niezgodny z jednostką '{1}'.</value>
+  </data>
+  <data name="Hardware_ModuleUnchanged" xml:space="preserve">
+    <value>Moduł '{0}' już jest w pozycji {1}; bez zmian.</value>
+  </data>
+  <data name="Hardware_AssignmentsRemoved" xml:space="preserve">
+    <value>Zmiana {0} kasuje przypisania Memory Linked IO ({1}): {2}.</value>
+  </data>
+  <data name="Hardware_ChannelDescription" xml:space="preserve">
+    <value>kanał {0}, tryb {1} ({2})</value>
+  </data>
+  <data name="Hardware_PlaceMemoryLinked" xml:space="preserve">
+    <value>hardware.memoryLinked, pozycja {0}</value>
+  </data>
+  <data name="Hardware_PositionOutOfRange" xml:space="preserve">
+    <value>Pozycja {0} poza zakresem 0..{1} (0 = konfiguracja I/O).</value>
+  </data>
+  <data name="Hardware_NoIoConfiguration" xml:space="preserve">
+    <value>Projekt nie ma konfiguracji I/O (snap-in); dodaj hardware.ioConfiguration.</value>
+  </data>
+  <data name="Hardware_NoElementAtPosition" xml:space="preserve">
+    <value>W pozycji {0} nie ma elementu (po zmianach z sekcji modules).</value>
+  </data>
+  <data name="Hardware_ElementChannelsUnknown" xml:space="preserve">
+    <value>Element '{0}' (pozycja {1}) nie występuje w katalogu sprzętu; nie znam jego kanałów.</value>
+  </data>
+  <data name="Hardware_NoMemoryLinkedChannel" xml:space="preserve">
+    <value>Element '{0}' nie ma kanału Memory Linked o ioGeneralIndex {1}.</value>
+  </data>
+  <data name="Hardware_NoAssignmentToRemove" xml:space="preserve">
+    <value>Kanał {0} elementu '{1}' nie ma przypisania; nic do usunięcia.</value>
+  </data>
+  <data name="Hardware_FilterUnsupported" xml:space="preserve">
+    <value>Kanał {0} elementu '{1}' nie obsługuje filtra (wymaga kanału analogowego elementu z NeedsFilter).</value>
+  </data>
+  <data name="Hardware_UnitsUnsupported" xml:space="preserve">
+    <value>Element '{0}' nie obsługuje jednostek (NeedsUnits = 0).</value>
+  </data>
+  <data name="Hardware_UnknownMode" xml:space="preserve">
+    <value>Nieznana nazwa trybu '{0}' dla kanału {1}; użyj kodu liczbowego z opcji kanału ({2}).</value>
+  </data>
+  <data name="Hardware_ModeNotAvailable" xml:space="preserve">
+    <value>Tryb {0} nie należy do opcji kanału {1} ({2}).</value>
+  </data>
+  <data name="Hardware_OperandCount" xml:space="preserve">
+    <value>Kanał {0} wymaga {1} operandów, podano {2}.</value>
+  </data>
+  <data name="Hardware_OperandTypeNotAllowed" xml:space="preserve">
+    <value>Operand {0} ({1} {2}) ma typ niedozwolony dla slotu kanału {3} (dozwolone kody typów: {4}).</value>
+  </data>
+  <data name="Hardware_IoInUse" xml:space="preserve">
+    <value>Zmiana sprzętu usuwa wejścia lub wyjścia używane w LAD albo HMI: {0}.</value>
+  </data>
+  <data name="Hardware_KeptDescribedOperands" xml:space="preserve">
+    <value>Zachowano {0} opisanych operandów I/O poza nowym zakresem sprzętu: {1}.</value>
+  </data>
+  <data name="Hardware_DuplicateChannel" xml:space="preserve">
+    <value>Kanał {0} {1} ma {2} przypisania Memory Linked; dozwolone jest jedno.</value>
+  </data>
+  <data name="Hardware_ConflictInBase" xml:space="preserve">
+    <value>{0} Konflikt jest już w pliku bazowym.</value>
+  </data>
+  <data name="HmiEdit_SchemaUnsupported" xml:space="preserve">
+    <value>Edycja ekranów HMI wymaga tabel HMI_Elements, HMI_Operands, Pages i DownloadDLUs w pełnym schemacie; rodzina {0} jej nie obsługuje.</value>
+  </data>
+  <data name="HmiEdit_PlaceOperation" xml:space="preserve">
+    <value>displays, operacja {0}</value>
+  </data>
+  <data name="HmiEdit_AliasInvalid" xml:space="preserve">
+    <value>Alias '@{0}' nie wskazuje klona utworzonego wcześniejszą operacją clone.</value>
+  </data>
+  <data name="HmiEdit_ElementAlreadyRemoved" xml:space="preserve">
+    <value>Element {0} został usunięty wcześniejszą operacją remove.</value>
+  </data>
+  <data name="HmiEdit_ElementNotFound" xml:space="preserve">
+    <value>Element {0} nie istnieje w tabeli HMI_Elements projektu.</value>
+  </data>
+  <data name="HmiEdit_MismatchType" xml:space="preserve">
+    <value>typ: oczekiwano '{0}', jest '{1}'</value>
+  </data>
+  <data name="HmiEdit_MismatchDisplay" xml:space="preserve">
+    <value>ekran: oczekiwano '{0}', jest {1} '{2}'</value>
+  </data>
+  <data name="HmiEdit_MismatchDisplayName" xml:space="preserve">
+    <value>nazwa ekranu: oczekiwano '{0}', jest '{1}'</value>
+  </data>
+  <data name="HmiEdit_TextsUnreadable" xml:space="preserve">
+    <value>Nie można odczytać tekstów elementu {0}: {1}</value>
+  </data>
+  <data name="HmiEdit_MismatchText" xml:space="preserve">
+    <value>tekst: oczekiwano '{0}', jest '{1}'</value>
+  </data>
+  <data name="HmiEdit_MismatchTexts" xml:space="preserve">
+    <value>teksty: oczekiwano ['{0}', '{1}'], jest ['{2}', '{3}']</value>
+  </data>
+  <data name="HmiEdit_MismatchOperand" xml:space="preserve">
+    <value>operand: oczekiwano '{0}', jest '{1}'</value>
+  </data>
+  <data name="HmiEdit_MismatchGeometry" xml:space="preserve">
+    <value>{0}: oczekiwano {1}, jest {2}</value>
+  </data>
+  <data name="HmiEdit_MismatchName" xml:space="preserve">
+    <value>nazwa: oczekiwano '{0}', jest '{1}'</value>
+  </data>
+  <data name="HmiEdit_ElementExpectFailed" xml:space="preserve">
+    <value>Element {0} nie spełnia 'expect': {1}.</value>
+  </data>
+  <data name="HmiEdit_ElementHasNoBag" xml:space="preserve">
+    <value>element nie ma property bag</value>
+  </data>
+  <data name="HmiEdit_OperationUnsupported" xml:space="preserve">
+    <value>Operacja '{0}' nie jest obsługiwana.</value>
+  </data>
+  <data name="HmiEdit_SingleTextOnly" xml:space="preserve">
+    <value>Label i button mają jeden tekst: użyj pola 'text', nie 'texts'.</value>
+  </data>
+  <data name="HmiEdit_TextInvalid" xml:space="preserve">
+    <value>Tekst elementu musi mieć do {0} znaków i nie może zawierać znaków sterujących.</value>
+  </data>
+  <data name="HmiEdit_RelabelUnsupported" xml:space="preserve">
+    <value>relabel obsługuje label, button i tekst dwustanowy; element {0} to '{1}'.</value>
+  </data>
+  <data name="HmiEdit_BagUnreadable" xml:space="preserve">
+    <value>Element {0} nie ma czytelnego property bag.</value>
+  </data>
+  <data name="HmiEdit_TextPatternMissing" xml:space="preserve">
+    <value>Teksty elementu {0} ('{1}', '{2}') nie mają wzorca '&lt;tekst&gt;:0' i '&lt;tekst&gt;:1'; użyj pola 'texts'.</value>
+  </data>
+  <data name="HmiEdit_NoBag" xml:space="preserve">
+    <value>Element {0} nie ma property bag.</value>
+  </data>
+  <data name="HmiEdit_BagRoundTripFailed" xml:space="preserve">
+    <value>Property bag elementu {0} nie przechodzi bajt-w-bajt przez odczyt i zapis; edycja przerwana.</value>
+  </data>
+  <data name="HmiEdit_BagVerificationFailed" xml:space="preserve">
+    <value>Kontrola po zapisie property bag elementu {0} nie potwierdziła nowych wartości. {1}</value>
+  </data>
+  <data name="HmiEdit_BagError" xml:space="preserve">
+    <value>Property bag elementu {0}: {1}</value>
+  </data>
+  <data name="HmiEdit_NotAVariable" xml:space="preserve">
+    <value>Element {0} nie jest zmienną; purpose 'variable' dotyczy tylko elementów z operandem zmiennej.</value>
+  </data>
+  <data name="HmiEdit_VariableOperandRequired" xml:space="preserve">
+    <value>Operand zmiennej nie może być usunięty; podaj nowy operand.</value>
+  </data>
+  <data name="HmiEdit_NoTouchOperandToReplace" xml:space="preserve">
+    <value>Element {0} nie ma operandu dotyku MB do podmiany (brak albo pole wpisu z klawiatury).</value>
+  </data>
+  <data name="HmiEdit_VisibilityNeedsMb" xml:space="preserve">
+    <value>Widoczność elementu działa tylko na bicie MB (albo 'none' usuwa operand widoczności).</value>
+  </data>
+  <data name="HmiEdit_GeometryNotChecked" xml:space="preserve">
+    <value>Model sterownika '{0}' nie ma znanej rozdzielczości panelu i pole 'screen' nie jest podane; geometria elementów nie jest sprawdzana względem ekranu.</value>
+  </data>
+  <data name="HmiEdit_OutOfScreen" xml:space="preserve">
+    <value>Element {0} ({1},{2} {3}x{4}) wykracza poza ekran {5}.</value>
+  </data>
+  <data name="HmiEdit_ColorsOnlyText" xml:space="preserve">
+    <value>Kolory 'color' i 'background' dotyczą tylko label i button; element {0} to '{1}'.</value>
+  </data>
+  <data name="HmiEdit_CloneCannotBeRemoved" xml:space="preserve">
+    <value>Klon utworzony w tym manifeście nie może być usunięty; pomiń operację clone.</value>
+  </data>
+  <data name="HmiEdit_NoFreeDluSlot" xml:space="preserve">
+    <value>Usunięcie elementu wymaga wolnego slotu w DownloadDLUs (TopicType -1, InUse = False) jako wzorca; w projekcie go nie ma.</value>
+  </data>
+  <data name="HmiEdit_CloneOfClone" xml:space="preserve">
+    <value>Klonowanie klona nie jest obsługiwane; sklonuj element z projektu.</value>
+  </data>
+  <data name="HmiEdit_CloneOutOfScreen" xml:space="preserve">
+    <value>Klon elementu {0} ({1},{2} {3}x{4}) wykracza poza ekran {5}.</value>
+  </data>
+  <data name="HmiEdit_CloneTouchDuplicate" xml:space="preserve">
+    <value>Element {0} ma operand dotyku; klon bez nowego 'touchOperand' dublowałby dotyk.</value>
+  </data>
+  <data name="HmiEdit_CloneTouchNotApplicable" xml:space="preserve">
+    <value>Element {0} nie ma operandu dotyku, więc 'touchOperand' nie ma zastosowania.</value>
+  </data>
+  <data name="HmiEdit_ScreenNotFound" xml:space="preserve">
+    <value>Ekran '{0}' nie istnieje w projekcie.</value>
+  </data>
+  <data name="HmiEdit_ScreenNameAmbiguous" xml:space="preserve">
+    <value>Nazwa ekranu '{0}' jest niejednoznaczna; użyj Id ekranu.</value>
+  </data>
+  <data name="HmiEdit_RenameExpectFields" xml:space="preserve">
+    <value>W rename-display 'expect' obsługuje tylko pola 'display' i 'name'.</value>
+  </data>
+  <data name="HmiEdit_ScreenExpectFailed" xml:space="preserve">
+    <value>Ekran {0} nie spełnia 'expect': {1}.</value>
+  </data>
+  <data name="HmiEdit_ScreenNameInvalid" xml:space="preserve">
+    <value>Nazwa ekranu musi mieć 1..{0} znaków bez znaków sterujących.</value>
+  </data>
+  <data name="HmiEdit_ScreenNameTaken" xml:space="preserve">
+    <value>Nazwa ekranu '{0}' jest już zajęta.</value>
+  </data>
+  <data name="HmiEdit_TouchCollision" xml:space="preserve">
+    <value>Operand dotyku MB {0} powtarza się na ekranie {1} (elementy {2} i {3}); VisiLogic odrzuci taki projekt.</value>
+  </data>
+  <data name="Ladder_PlaceSubroutine" xml:space="preserve">
+    <value>ladder, podprogram '{0}'</value>
+  </data>
+  <data name="Ladder_PlaceOperation" xml:space="preserve">
+    <value>ladder, podprogram '{0}', operacja {1}</value>
+  </data>
+  <data name="Ladder_DuplicateSubroutine" xml:space="preserve">
+    <value>Podprogram '{0}' występuje w sekcji ladder więcej niż raz; połącz operacje w jednej pozycji.</value>
+  </data>
+  <data name="Ladder_SubroutineMissing" xml:space="preserve">
+    <value>Podprogram '{0}' nie istnieje w projekcie (nowe podprogramy z sekcji subroutines nie są celem 'ladder').</value>
+  </data>
+  <data name="Ladder_SubroutineNotEditable" xml:space="preserve">
+    <value>Podprogram '{0}' (typ funkcji {1}) nie jest edytowalny; dozwolone są tylko 00_MAIN (2) i podprogramy użytkownika (3).</value>
+  </data>
+  <data name="Ladder_NoRungs" xml:space="preserve">
+    <value>Podprogram '{0}': nie odczytano żadnych szczebli (snapshot bez drabinki).</value>
+  </data>
+  <data name="Ladder_TargetMissing" xml:space="preserve">
+    <value>{0}: podprogram docelowy '{1}' nie istnieje w projekcie (nowe podprogramy z sekcji subroutines nie są celem przeniesienia).</value>
+  </data>
+  <data name="Ladder_TargetIsSource" xml:space="preserve">
+    <value>{0}: podprogram docelowy '{1}' jest tym samym podprogramem co źródło; pomiń 'toSubroutine' przy przeniesieniu w obrębie podprogramu.</value>
+  </data>
+  <data name="Ladder_TargetTypeInvalid" xml:space="preserve">
+    <value>{0}: podprogram docelowy '{1}' (typ funkcji {2}) nie przyjmuje szczebli; dozwolone są tylko 00_MAIN (2) i podprogramy użytkownika (3).</value>
+  </data>
+  <data name="Ladder_TargetNoRungs" xml:space="preserve">
+    <value>{0}: podprogram docelowy '{1}': nie odczytano żadnych szczebli (snapshot bez drabinki).</value>
+  </data>
+  <data name="Ladder_TargetAnchorChanged" xml:space="preserve">
+    <value>kotwica (szczebel {0} podprogramu '{1}') jest usuwana albo przenoszona.</value>
+  </data>
+  <data name="Ladder_RungOutOfRange" xml:space="preserve">
+    <value>{0}: '{1}' wskazuje szczebel {2}, a podprogram ma szczeble 1..{3}.</value>
+  </data>
+  <data name="Ladder_CommentMismatch" xml:space="preserve">
+    <value>{0}: '{1}' szczebel {2}: oczekiwano komentarza '{3}', w projekcie jest '{4}'.</value>
+  </data>
+  <data name="Ladder_StripIdMismatch" xml:space="preserve">
+    <value>{0}: '{1}' szczebel {2}: oczekiwano stripId {3}, w projekcie jest {4}.</value>
+  </data>
+  <data name="Ladder_FingerprintMismatch" xml:space="preserve">
+    <value>{0}: '{1}' szczebel {2}: oczekiwano odcisku {3}, w projekcie jest {4} (szczebel zmieniono od odczytu inspect albo numer wskazuje inny szczebel).</value>
+  </data>
+  <data name="Ladder_ReturnStripTarget" xml:space="preserve">
+    <value>{0}: Return Strip (szczebel {1}) nie może być celem operacji '{2}'.</value>
+  </data>
+  <data name="Ladder_AnchorFieldTarget" xml:space="preserve">
+    <value>{0} (podprogram docelowy '{1}')</value>
+  </data>
+  <data name="Ladder_AfterReturnStrip" xml:space="preserve">
+    <value>{0}: nie można wstawiać ani przenosić za Return Strip (szczebel {1}); użyj 'position': 'end'.</value>
+  </data>
+  <data name="Ladder_RungInMultipleOperations" xml:space="preserve">
+    <value>szczebel {0} występuje w więcej niż jednej operacji delete/replace/move.</value>
+  </data>
+  <data name="Ladder_LabelledRungTransfer" xml:space="preserve">
+    <value>{0}: szczebel {1} ma etykietę '{2}'; przeniesienie do innego podprogramu zerwałoby skoki do niej (usuń etykietę albo przenieś szczebel inaczej).</value>
+  </data>
+  <data name="Ladder_LabelledRungChanged" xml:space="preserve">
+    <value>{0}: szczebel {1} ma etykietę '{2}' (skoki do niej mogą przestać działać).</value>
+  </data>
+  <data name="Ladder_RungDeletedElsewhere" xml:space="preserve">
+    <value>szczebel {0} jest usuwany inną operacją.</value>
+  </data>
+  <data name="Ladder_RungReplaced" xml:space="preserve">
+    <value>szczebel {0} jest zastępowany (replace); zmień go w definicji nowego szczebla.</value>
+  </data>
+  <data name="Ladder_AnchorChanged" xml:space="preserve">
+    <value>kotwica (szczebel {0}) jest usuwana albo przenoszona.</value>
+  </data>
+  <data name="Ladder_NewSubroutineCall" xml:space="preserve">
+    <value>Szczebel wywołuje nowy podprogram zapisywany poza .vlp; dodaj go po imporcie .vlx.</value>
+  </data>
+  <data name="Ladder_OperandClassMismatch" xml:space="preserve">
+    <value>{0}: operand typ {1} nie może być zamieniony na typ {2} (bit tylko z bitem, wartość liczbowa z liczbową, T z T, C z C).</value>
+  </data>
+  <data name="Ladder_RebindNoMatch" xml:space="preserve">
+    <value>{0}: nie znaleziono powiązań z operandem typ {1} adres {2}.</value>
+  </data>
+  <data name="Ladder_ElementCount" xml:space="preserve">
+    <value>{0}: w szczeblu {1} pod ({2}, {3}) znaleziono {4} elementów (oczekiwano dokładnie jednego; linie 100/101 są pomijane).</value>
+  </data>
+  <data name="Ladder_ElementTypeMismatch" xml:space="preserve">
+    <value>{0}: element ({1}, {2}) w szczeblu {3} ma typ '{4}', oczekiwano '{5}'.</value>
+  </data>
+  <data name="Ladder_ElementOperandMismatch" xml:space="preserve">
+    <value>{0}: operand elementu ({1}, {2}) w szczeblu {3} różni się od oczekiwanego w 'expect.operand'.</value>
+  </data>
+  <data name="Ladder_SetKindFamily" xml:space="preserve">
+    <value>{0}: zmiana typu '{1}' na '{2}' wykracza poza rodzinę elementu (dozwolone tylko w obrębie styków, cewek, porównań albo matematyki).</value>
+  </data>
+  <data name="Ladder_CallOperandNotEditable" xml:space="preserve">
+    <value>{0}: operand wywołania podprogramu nie jest edytowalny; użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_PinRequired" xml:space="preserve">
+    <value>{0}: element ma {1} operandów; podaj pole 'pin' (in1..in5, out1).</value>
+  </data>
+  <data name="Ladder_PinMissing" xml:space="preserve">
+    <value>{0}: element nie ma operandu na wskazanym pinie.</value>
+  </data>
+  <data name="Ladder_ConstantOnOutput" xml:space="preserve">
+    <value>{0}: stała jest niedozwolona na pinie wyjściowym.</value>
+  </data>
+  <data name="Ladder_RemoveUnsupported" xml:space="preserve">
+    <value>{0}: akcja 'remove' obsługuje tylko styki i porównania (element ma typ '{1}'); użyj replace.</value>
+  </data>
+  <data name="Ladder_WidthUnknown" xml:space="preserve">
+    <value>{0}: nie można ustalić szerokości elementu '{1}'; użyj replace.</value>
+  </data>
+  <data name="Ladder_NoWireAfter" xml:space="preserve">
+    <value>{0}: brak linii poziomej o szerokości co najmniej {1} za elementem ({2}, {3}); użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_NoWireBefore" xml:space="preserve">
+    <value>{0}: brak linii poziomej o szerokości co najmniej {1} przed elementem ({2}, {3}); użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_JunctionAtInsert" xml:space="preserve">
+    <value>{0}: w miejscu wstawienia (kolumny {1}..{2}) znajduje się złączenie linii; użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_ElementsBelowCompare" xml:space="preserve">
+    <value>{0}: pod miejscem wstawienia porównania (kolumny {1}..{2}) są inne elementy; użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_ParallelSeriesOnly" xml:space="preserve">
+    <value>add-parallel obsługuje zakres ograniczony stykami i porównaniami (element 'at' i 'until'); użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_ParallelUntilPosition" xml:space="preserve">
+    <value>element 'until' musi leżeć w tym samym rzędzie co 'at' i nie na lewo od niego.</value>
+  </data>
+  <data name="Ladder_ParallelBranchTooWide" xml:space="preserve">
+    <value>gałąź ma szerokość {0}, a zakres ({1}..{2}) tylko {3}; gałąź szersza niż zakres nie jest obsługiwana, użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_ParallelAnchorRows" xml:space="preserve">
+    <value>istniejące gałęzie zakresu mają różne rzędy kotwicy w kolumnach {0} i {1}; użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_ParallelBandCrossed" xml:space="preserve">
+    <value>odcinek 101 przechodzi przez pas wstawiony w rzędzie {0} w kolumnach zakresu ({1}..{2}); użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_RangeCutsElement" xml:space="preserve">
+    <value>granice zakresu ({0}..{1}) przecinają element '{2}' ({3}..{4}) w rzędzie {5}; użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_RangeForbiddenElement" xml:space="preserve">
+    <value>w zakresie ({0}..{1}) rzędu {2} jest niedozwolony element '{3}' (dozwolone tylko styki, porównania i linie poziome); użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_RangeGap" xml:space="preserve">
+    <value>zakres ({0}..{1}) w rzędzie {2} nie jest ciągły (przerwa od kolumny {3} do {4}); użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_RangeShort" xml:space="preserve">
+    <value>zakres ({0}..{1}) w rzędzie {2} nie jest ciągły (brak elementów od kolumny {3}); użyj operacji replace.</value>
+  </data>
+  <data name="Ladder_RangeCrossesJunction" xml:space="preserve">
+    <value>zakres ({0}..{1}) przecina złączenie linii (101) w rzędzie {2}; użyj operacji replace.</value>
+  </data>
+  <data name="Scaffold_NoUnitOrIo" xml:space="preserve">
+    <value>Brak modelu jednostki i konfiguracji I/O.</value>
+  </data>
+  <data name="Scaffold_ModelPackName" xml:space="preserve">
+    <value>Paczka modelu</value>
+  </data>
+  <data name="Scaffold_AdoxTypeNotSupportedInPack" xml:space="preserve">
+    <value>Typ kolumny ADOX {0} nie jest obsługiwany w paczce modelu.</value>
+  </data>
+  <data name="Scaffold_BinaryColumnType" xml:space="preserve">
+    <value>Kolumna binarna zawiera wartość innego typu niż byte[].</value>
+  </data>
+  <data name="Scaffold_UnsafeObjectName" xml:space="preserve">
+    <value>Niedozwolona nazwa obiektu bazy w paczce: '{0}'.</value>
+  </data>
+  <data name="Scaffold_BuildFailed" xml:space="preserve">
+    <value>Budowa bazy Jet z paczki modelu nie powiodła się: {0}</value>
+  </data>
+  <data name="Scaffold_DataWriteFailed" xml:space="preserve">
+    <value>Zapis danych do bazy Jet z paczki modelu nie powiódł się: {0}</value>
+  </data>
+  <data name="Scaffold_CyclicViews" xml:space="preserve">
+    <value>Widoki w paczce modelu zależą od siebie cyklicznie: {0}</value>
+  </data>
+  <data name="Scaffold_ColumnPropertyFailed" xml:space="preserve">
+    <value>Właściwość kolumny {0}.{1}: {2}</value>
+  </data>
+  <data name="Scaffold_ColumnPropertyNotSet" xml:space="preserve">
+    <value>{0}.{1}: nie ustawiono właściwości '{2}' na {3}: {4}</value>
+  </data>
+  <data name="Scaffold_AdoxTypeNotSupportedInInsert" xml:space="preserve">
+    <value>Typ kolumny ADOX {0} nie jest obsługiwany przy wstawianiu danych.</value>
+  </data>
+  <data name="Scaffold_DaoUnavailableRelation" xml:space="preserve">
+    <value>{0}.{1}: DAO ({2}) niedostępne, relacja bez wymuszania powstała jako wymuszana (ADOX).</value>
+  </data>
+  <data name="Scaffold_SeedNotSet" xml:space="preserve">
+    <value>{0}.{1}: nie ustawiono Seed={2}: {3}</value>
+  </data>
+  <data name="Scaffold_RelationNotCreated" xml:space="preserve">
+    <value>{0}.{1}: nie utworzono relacji: {2}</value>
+  </data>
+  <data name="Scaffold_ComClassUnavailable" xml:space="preserve">
+    <value>Klasa COM {0} jest niedostępna.</value>
+  </data>
+  <data name="Scaffold_ComClassNotRegistered" xml:space="preserve">
+    <value>Klasa COM {0} nie jest zarejestrowana (wymagany Jet/ADO w procesie x86).</value>
+  </data>
+  <data name="Scaffold_DaoRelationFailed" xml:space="preserve">
+    <value>DAO relacja {0}.{1}: {2}</value>
+  </data>
+  <data name="Scaffold_DiffMissingTable" xml:space="preserve">
+    <value>schemat: brak tabeli {0}</value>
+  </data>
+  <data name="Scaffold_DiffExtraTable" xml:space="preserve">
+    <value>schemat: nadmiarowa tabela {0}</value>
+  </data>
+  <data name="Scaffold_DiffMissingView" xml:space="preserve">
+    <value>schemat: brak widoku {0}</value>
+  </data>
+  <data name="Scaffold_DiffExtraView" xml:space="preserve">
+    <value>schemat: nadmiarowy widok {0}</value>
+  </data>
+  <data name="Scaffold_DiffViewCommand" xml:space="preserve">
+    <value>schemat: widok {0} ma inne polecenie SQL</value>
+  </data>
+  <data name="Scaffold_DiffSchemaPath" xml:space="preserve">
+    <value>schemat: {0}</value>
+  </data>
+  <data name="Scaffold_DiffColumnCount" xml:space="preserve">
+    <value>{0}: liczba kolumn {1} -&gt; {2}</value>
+  </data>
+  <data name="Scaffold_DiffMissingColumn" xml:space="preserve">
+    <value>{0}: brak kolumny {1}</value>
+  </data>
+  <data name="Scaffold_DiffColumnPosition" xml:space="preserve">
+    <value>{0}.{1}: pozycja {2} -&gt; {3}</value>
+  </data>
+  <data name="Scaffold_DiffExtraColumn" xml:space="preserve">
+    <value>{0}: nadmiarowa kolumna {1}</value>
+  </data>
+  <data name="Scaffold_DiffIndexLabel" xml:space="preserve">
+    <value>{0}: indeks {1}</value>
+  </data>
+  <data name="Scaffold_DiffNotFound" xml:space="preserve">
+    <value>{0} nie istnieje</value>
+  </data>
+  <data name="Scaffold_DiffExtraIndex" xml:space="preserve">
+    <value>{0}: nadmiarowy indeks {1}</value>
+  </data>
+  <data name="Scaffold_DiffKeyLabel" xml:space="preserve">
+    <value>{0}: klucz {1}</value>
+  </data>
+  <data name="Scaffold_DiffExtraKey" xml:space="preserve">
+    <value>{0}: nadmiarowy klucz {1}</value>
+  </data>
+  <data name="Scaffold_DiffMissingTableData" xml:space="preserve">
+    <value>dane: brak danych tabeli {0}</value>
+  </data>
+  <data name="Scaffold_DiffExtraTableData" xml:space="preserve">
+    <value>dane: nadmiarowe dane tabeli {0}</value>
+  </data>
+  <data name="Scaffold_DiffDataPath" xml:space="preserve">
+    <value>dane: {0}</value>
+  </data>
+  <data name="Scaffold_DiffColumnsChanged" xml:space="preserve">
+    <value>{0}: inne kolumny ({1} -&gt; {2})</value>
+  </data>
+  <data name="Scaffold_DiffRowCount" xml:space="preserve">
+    <value>{0}: liczba wierszy {1} -&gt; {2}</value>
+  </data>
+  <data name="Scaffold_DiffCell" xml:space="preserve">
+    <value>{0}: wiersz {1}, kolumna {2}: {3} -&gt; {4}</value>
+  </data>
+  <data name="Scaffold_DiffTruncated" xml:space="preserve">
+    <value>... pominięto {0} kolejnych różnic (łącznie {1})</value>
+  </data>
+  <data name="Scaffold_SourceMissing" xml:space="preserve">
+    <value>Brak pliku źródłowego: {0}</value>
+  </data>
+  <data name="Scaffold_NotProjectOrDatabase" xml:space="preserve">
+    <value>Plik nie jest projektem .vlp ani bazą .udb: {0}</value>
+  </data>
+  <data name="Scaffold_ModelNotDetected" xml:space="preserve">
+    <value>Nie ustalono modelu z tabeli HW_Elements; podaj identyfikator opcją --id.</value>
+  </data>
+  <data name="Scaffold_NoColumnSchema" xml:space="preserve">
+    <value>Provider nie zwrócił schematu kolumn.</value>
+  </data>
+  <data name="Scaffold_SchemaReadFailed" xml:space="preserve">
+    <value>Odczyt schematu bazy (ADOX) nie powiódł się: {0}</value>
+  </data>
+  <data name="Scaffold_AdoxOpenFailed" xml:space="preserve">
+    <value>Nie można otworzyć bazy projektu przez ADOX: {0}</value>
+  </data>
+  <data name="Scaffold_EmptyProjectNotVerified" xml:space="preserve">
+    <value>Weryfikacja PRJ1xx nie obsługuje schematu modelu '{0}' (brakuje {1} pozycji, np. {2}); pusty projekt odpowiada paczce modelu sprawdzonej przy imporcie. Potwierdź otwarciem i Build All w VisiLogic.</value>
+  </data>
+  <data name="Scaffold_NoPacks" xml:space="preserve">
+    <value>(brak paczek)</value>
+  </data>
+  <data name="Scaffold_PackNotFound" xml:space="preserve">
+    <value>Nie znaleziono paczki modelu '{0}' w {1}. Dostępne Id: {2}.</value>
+  </data>
+  <data name="Scaffold_AmbiguousModel" xml:space="preserve">
+    <value>Model '{0}' jest niejednoznaczny; podaj jedno z Id: {1}.</value>
+  </data>
+  <data name="Scaffold_InvalidPackFormat" xml:space="preserve">
+    <value>Paczka modelu ma niepoprawny format: {0}</value>
+  </data>
+  <data name="Scaffold_DataTableNotInSchema" xml:space="preserve">
+    <value>Dane tabeli '{0}' nie mają jej w schemacie paczki.</value>
+  </data>
+  <data name="Scaffold_DataColumnNotInSchema" xml:space="preserve">
+    <value>Kolumna '{0}.{1}' z danych nie istnieje w schemacie paczki.</value>
+  </data>
+  <data name="Scaffold_RowValueCount" xml:space="preserve">
+    <value>Wiersz tabeli '{0}' ma {1} wartości zamiast {2}.</value>
+  </data>
+  <data name="Scaffold_PackNotObject" xml:space="preserve">
+    <value>Paczka modelu musi być obiektem JSON.</value>
+  </data>
+  <data name="Scaffold_UnsupportedFormatVersion" xml:space="preserve">
+    <value>Nieobsługiwana wersja formatu paczki modelu: {0} (obsługiwana: {1}).</value>
+  </data>
+  <data name="Scaffold_NoSchema" xml:space="preserve">
+    <value>Paczka modelu nie zawiera schematu.</value>
+  </data>
+  <data name="Scaffold_RowTooManyValues" xml:space="preserve">
+    <value>Wiersz tabeli '{0}' ma więcej wartości niż kolumn ({1}).</value>
+  </data>
+  <data name="Scaffold_PackFieldMissing" xml:space="preserve">
+    <value>Paczka modelu nie zawiera pola '{0}'.</value>
+  </data>
+</root>

@@ -9,7 +9,7 @@ namespace VisiLogicGenerators.Tests;
 /// <remarks>
 /// [ARCHITECTURE AND ADR]
 /// The .resx files are parsed as XML instead of through ResourceManager: the CLI assembly is x86 and cannot be loaded by this
-/// AnyCPU test host. Adding a resource set (for example ProjectText or SchemaText) means adding one line to <see cref="ResourceSets"/>.
+/// AnyCPU test host. Adding a resource set means adding one line to <see cref="ResourceSets"/>.
 /// </remarks>
 public sealed partial class ResourceParityTests
 {
@@ -19,6 +19,8 @@ public sealed partial class ResourceParityTests
     {
         { "src/VisiLogicGenerators.Cli/Resources", "CliText" },
         { "src/VisiLogicGenerators.Core/Resources", "CoreText" },
+        { "src/VisiLogicGenerators.Core/Resources", "ManifestText" },
+        { "src/VisiLogicGenerators.Core/Resources", "ProjectText" },
     };
 
     [Theory]

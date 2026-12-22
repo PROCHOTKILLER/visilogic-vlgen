@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="IoOptionConflict" xml:space="preserve">
+    <value>Option --io '{0}' contradicts hardware.ioConfiguration '{1}' in the manifest.</value>
+  </data>
+  <data name="HistoryLimitNotPositive" xml:space="preserve">
+    <value>the limit must be positive</value>
+  </data>
+  <data name="ManifestEmpty" xml:space="preserve">
+    <value>empty manifest (expected at least one of the sections: operands, subroutines, append, ladder, displays, trends, dataTables, hardware)</value>
+  </data>
+  <data name="ExactlyOneFileOrDefinition" xml:space="preserve">
+    <value>give exactly one of the fields 'file' or 'definition'</value>
+  </data>
+  <data name="EntryLocation" xml:space="preserve">
+    <value>{0}, entry {1}</value>
+  </data>
+  <data name="UnknownOperandType" xml:space="preserve">
+    <value>unknown operand type '{0}' (allowed: {1})</value>
+  </data>
+  <data name="DescriptionTooLong" xml:space="preserve">
+    <value>description longer than {0} characters</value>
+  </data>
+  <data name="PowerUpInvalid" xml:space="preserve">
+    <value>invalid 'powerUp': '{0}'</value>
+  </data>
+  <data name="PowerUpBitValue" xml:space="preserve">
+    <value>'powerUp' of a bit must be 0, 1 or 2 (MB SET)</value>
+  </data>
+  <data name="SubroutineNameRepeated" xml:space="preserve">
+    <value>the subroutine name '{0}' is repeated in the manifest</value>
+  </data>
+  <data name="AppendTargetMissing" xml:space="preserve">
+    <value>the target subroutine name ('subroutine') is missing</value>
+  </data>
+  <data name="DisplaysSourceRequired" xml:space="preserve">
+    <value>give at least one of the fields 'file', 'definition' or 'operations'</value>
+  </data>
+  <data name="TrendNameInvalid" xml:space="preserve">
+    <value>the trend name is empty, longer than {0} characters or contains control characters</value>
+  </data>
+  <data name="SamplingIntervalRange" xml:space="preserve">
+    <value>'samplingInterval' must be in the range 1..{0} (unit 0.1 s)</value>
+  </data>
+  <data name="HistoryPointsMinimum" xml:space="preserve">
+    <value>'historyPoints' must be at least {0}</value>
+  </data>
+  <data name="EraseHistoryAndRun" xml:space="preserve">
+    <value>give only 'eraseHistory' (the field 'run' is its deprecated alias)</value>
+  </data>
+  <data name="EraseHistoryRequired" xml:space="preserve">
+    <value>'eraseHistory' is required</value>
+  </data>
+  <data name="FieldError" xml:space="preserve">
+    <value>field '{0}': {1}</value>
+  </data>
+  <data name="MustBeMbBit" xml:space="preserve">
+    <value>'{0}' must be an MB bit 0..8191</value>
+  </data>
+  <data name="DescriptionOperandNotMi" xml:space="preserve">
+    <value>'descriptionOperand' must be an MI operand 0..{0}</value>
+  </data>
+  <data name="TrendCurveCount" xml:space="preserve">
+    <value>a trend requires 1 to {0} curves ('curves')</value>
+  </data>
+  <data name="CurveLocation" xml:space="preserve">
+    <value>{0}, curve {1}</value>
+  </data>
+  <data name="CurveEmpty" xml:space="preserve">
+    <value>empty curve</value>
+  </data>
+  <data name="CurveNameInvalid" xml:space="preserve">
+    <value>the curve name is empty, longer than {0} characters or contains control characters</value>
+  </data>
+  <data name="CurveOperandNotMi" xml:space="preserve">
+    <value>the curve 'operand' must be an MI operand 0..8191</value>
+  </data>
+  <data name="CurveMaxNotAboveMin" xml:space="preserve">
+    <value>'max' must be greater than 'min'</value>
+  </data>
+  <data name="CurveColorRange" xml:space="preserve">
+    <value>'color' must be a palette index 0..255</value>
+  </data>
+  <data name="IoConfigurationEmpty" xml:space="preserve">
+    <value>the field 'ioConfiguration' is empty</value>
+  </data>
+  <data name="FieldMissing" xml:space="preserve">
+    <value>the field '{0}' is missing</value>
+  </data>
+  <data name="ExactlyOneModelOrRemove" xml:space="preserve">
+    <value>give exactly one of the fields 'model' or 'remove'</value>
+  </data>
+  <data name="ChannelRepeated" xml:space="preserve">
+    <value>the channel (position {0}, ioGeneralIndex {1}) is repeated in the manifest</value>
+  </data>
+  <data name="RemoveExcludesFields" xml:space="preserve">
+    <value>'remove' excludes the fields 'mode', 'operands', 'filter' and 'units'</value>
+  </data>
+  <data name="ModeMissing" xml:space="preserve">
+    <value>the field 'mode' is missing (numeric code or mode name)</value>
+  </data>
+  <data name="OperandsListMissing" xml:space="preserve">
+    <value>a non-empty 'operands' list is missing</value>
+  </data>
+  <data name="OperandNumberRange" xml:space="preserve">
+    <value>operand number outside the range 0..{0}</value>
+  </data>
+  <data name="FilterInvalid" xml:space="preserve">
+    <value>invalid 'filter': '{0}' (expected 0..3 or 'medium')</value>
+  </data>
+  <data name="UnitsNegative" xml:space="preserve">
+    <value>'units' must be an integer >= 0</value>
+  </data>
+  <data name="OperationsEmptyList" xml:space="preserve">
+    <value>'operations' must not be an empty list</value>
+  </data>
+  <data name="OperationLocation" xml:space="preserve">
+    <value>{0}, operation {1}</value>
+  </data>
+  <data name="UnknownOperation" xml:space="preserve">
+    <value>unknown operation 'op' '{0}' (allowed: {1})</value>
+  </data>
+  <data name="ExpectRequiredForExisting" xml:space="preserve">
+    <value>the field 'expect' is required for an element or screen that exists in the project</value>
+  </data>
+  <data name="RelabelTextOrTexts" xml:space="preserve">
+    <value>relabel requires exactly one of the fields 'text' or 'texts'</value>
+  </data>
+  <data name="TextsTwoStates" xml:space="preserve">
+    <value>the field 'texts' must contain exactly two texts: state 0 and state 1</value>
+  </data>
+  <data name="RebindOperandRequired" xml:space="preserve">
+    <value>rebind requires the field 'operand' (e.g. 'MB 42'; for purpose visible also 'none')</value>
+  </data>
+  <data name="StyleFieldRequired" xml:space="preserve">
+    <value>style requires at least one of the fields 'font', 'flat3D', 'color', 'background'</value>
+  </data>
+  <data name="Flat3DRange" xml:space="preserve">
+    <value>'flat3D' must be in the range 0..{0}</value>
+  </data>
+  <data name="RenameDisplayNeedsDisplay" xml:space="preserve">
+    <value>rename-display requires the field 'display'</value>
+  </data>
+  <data name="RenameDisplayNeedsName" xml:space="preserve">
+    <value>rename-display requires a non-empty field 'name'</value>
+  </data>
+  <data name="ElementMissing" xml:space="preserve">
+    <value>the field 'element' is missing (HMI_Elements.ID or '@alias')</value>
+  </data>
+  <data name="AliasInvalid" xml:space="preserve">
+    <value>alias '{0}' is invalid (letters, digits, '_' and '-')</value>
+  </data>
+  <data name="ElementReferenceInvalid" xml:space="preserve">
+    <value>'element' '{0}' must be a number >= 1 (HMI_Elements.ID) or '@alias'</value>
+  </data>
+  <data name="AliasInvalidWithLength" xml:space="preserve">
+    <value>alias '{0}' is invalid (letters, digits, '_' and '-', max. 32 characters)</value>
+  </data>
+  <data name="AliasRepeated" xml:space="preserve">
+    <value>alias '{0}' is repeated in the manifest</value>
+  </data>
+  <data name="ExpectTypeUnknown" xml:space="preserve">
+    <value>expect.type '{0}' is unknown (allowed: {1})</value>
+  </data>
+  <data name="ExpectTextsTwo" xml:space="preserve">
+    <value>expect.texts must contain exactly two texts: txt_1 and txt_2</value>
+  </data>
+  <data name="ExpectEmpty" xml:space="preserve">
+    <value>the field 'expect' must contain at least one value</value>
+  </data>
+  <data name="PurposeOnlyRebind" xml:space="preserve">
+    <value>the field 'purpose' applies only to the rebind operation</value>
+  </data>
+  <data name="PurposeUnknown" xml:space="preserve">
+    <value>'purpose' '{0}' is unknown (allowed: variable, touch, visible)</value>
+  </data>
+  <data name="HmiOperandInvalid" xml:space="preserve">
+    <value>'{0}' '{1}' is invalid (expected e.g. 'MB 42', type: {2}, address 0..{3})</value>
+  </data>
+  <data name="FontUnknown" xml:space="preserve">
+    <value>'font' '{0}' is unknown (allowed: {1} or a font number from the template)</value>
+  </data>
+  <data name="ColorUnknown" xml:space="preserve">
+    <value>'{0}' '{1}' is unknown (color name: {2} or index -1..255)</value>
+  </data>
+  <data name="FieldRequiredNonNegative" xml:space="preserve">
+    <value>the field '{0}' is required and must be a number >= 0</value>
+  </data>
+  <data name="FieldRequiredPositive" xml:space="preserve">
+    <value>the field '{0}' is required and must be a number >= 1</value>
+  </data>
+  <data name="SubroutineNameMissing" xml:space="preserve">
+    <value>the subroutine name is missing ('subroutine', 1..{0} characters without control characters)</value>
+  </data>
+  <data name="OperationsMissing" xml:space="preserve">
+    <value>no operations (expected a non-empty 'operations' array)</value>
+  </data>
+  <data name="OperationEmpty" xml:space="preserve">
+    <value>empty operation</value>
+  </data>
+  <data name="RungExpectRequiresRung" xml:space="preserve">
+    <value>'rungExpect' requires the field 'rung' and does not apply to the insert operation</value>
+  </data>
+  <data name="ToSubroutineOnlyMove" xml:space="preserve">
+    <value>'toSubroutine' applies only to the move operation</value>
+  </data>
+  <data name="ToSubroutineLength" xml:space="preserve">
+    <value>'toSubroutine' must have 1..{0} characters without control characters</value>
+  </data>
+  <data name="CommentTextMissing" xml:space="preserve">
+    <value>the field 'text' is missing (new comment; an empty text removes the comment)</value>
+  </data>
+  <data name="CommentTextInvalid" xml:space="preserve">
+    <value>'text' is longer than {0} characters or contains control characters</value>
+  </data>
+  <data name="RebindSameOperand" xml:space="preserve">
+    <value>'from' and 'to' refer to the same operand</value>
+  </data>
+  <data name="UnknownAction" xml:space="preserve">
+    <value>unknown action 'action' '{0}' (allowed: {1})</value>
+  </data>
+  <data name="AddParallelOnlyFields" xml:space="preserve">
+    <value>the fields 'until', 'untilExpect' and 'branch' are allowed only with the 'add-parallel' action</value>
+  </data>
+  <data name="KindInvalid" xml:space="preserve">
+    <value>invalid 'kind' '{0}' (allowed: {1})</value>
+  </data>
+  <data name="UntilExpectRequiresUntil" xml:space="preserve">
+    <value>'untilExpect' requires the field 'until'</value>
+  </data>
+  <data name="UntilRequiresXy" xml:space="preserve">
+    <value>'until' requires 'x' and 'y' (integers >= 0)</value>
+  </data>
+  <data name="UntilRowMismatch" xml:space="preserve">
+    <value>'until.y' ({0}) must equal 'at.y' ({1}): the range lies in one row</value>
+  </data>
+  <data name="UntilColumnBeforeAt" xml:space="preserve">
+    <value>'until.x' ({0}) must not be less than 'at.x' ({1})</value>
+  </data>
+  <data name="BranchMissing" xml:space="preserve">
+    <value>the field 'branch' is missing (a non-empty list of contact or compare elements is required)</value>
+  </data>
+  <data name="BranchElementType" xml:space="preserve">
+    <value>'branch', element {0}: only 'contact' and 'compare' are allowed (given '{1}')</value>
+  </data>
+  <data name="NestedBranchNotAllowed" xml:space="preserve">
+    <value>'branch' must not contain nested branches</value>
+  </data>
+  <data name="RungReferenceMissing" xml:space="preserve">
+    <value>the field '{0}' is missing (required: rung number and comment)</value>
+  </data>
+  <data name="RungNumberInvalid" xml:space="preserve">
+    <value>'{0}': 'number' is missing or less than 1</value>
+  </data>
+  <data name="RungCommentMissing" xml:space="preserve">
+    <value>'{0}': 'comment' is missing (the guard comment is required; an empty text means a rung without a comment)</value>
+  </data>
+  <data name="RungExpectEmpty" xml:space="preserve">
+    <value>'rungExpect' requires at least one field: 'stripId' or 'fingerprint'</value>
+  </data>
+  <data name="RungExpectStripId" xml:space="preserve">
+    <value>'rungExpect.stripId' must be a number >= 1</value>
+  </data>
+  <data name="RungExpectFingerprint" xml:space="preserve">
+    <value>'rungExpect.fingerprint' must have the format 'fp1:' followed by 16 hexadecimal digits (value from inspect --section ladder)</value>
+  </data>
+  <data name="PlacementExactlyOne" xml:space="preserve">
+    <value>give exactly one of the fields 'before', 'after' or 'position'</value>
+  </data>
+  <data name="PositionOnlyEnd" xml:space="preserve">
+    <value>'position' can only be 'end' (given '{0}')</value>
+  </data>
+  <data name="RungsExactly" xml:space="preserve">
+    <value>'rungs' must contain exactly {0} rung</value>
+  </data>
+  <data name="RungsAtLeast" xml:space="preserve">
+    <value>'rungs' must contain at least {0} rung</value>
+  </data>
+  <data name="InsertedElementMissing" xml:space="preserve">
+    <value>the field 'element' is missing (element to insert: contact or compare)</value>
+  </data>
+  <data name="InsertedElementType" xml:space="preserve">
+    <value>the inserted element must be of type 'contact' or 'compare' (given '{0}')</value>
+  </data>
+  <data name="AtMissing" xml:space="preserve">
+    <value>the field 'at' is missing (element coordinates x and y)</value>
+  </data>
+  <data name="AtRequiresXy" xml:space="preserve">
+    <value>'at' requires 'x' and 'y' (integers >= 0)</value>
+  </data>
+  <data name="ExpectMissing" xml:space="preserve">
+    <value>the field 'expect' is missing (at least 'type' is required)</value>
+  </data>
+  <data name="ElementTypeUnknown" xml:space="preserve">
+    <value>'{0}.type': unknown type '{1}' (names as in the command inspect --section ladder)</value>
+  </data>
+  <data name="PinInvalid" xml:space="preserve">
+    <value>invalid 'pin' '{0}' (allowed: in1..in{1}, out1)</value>
+  </data>
+  <data name="ConstantNotAllowed" xml:space="preserve">
+    <value>'{0}': constant '{1}' is not allowed here (an operand address is expected)</value>
+  </data>
+  <data name="NotAddressNorNumber" xml:space="preserve">
+    <value>'{0}': '{1}' is neither an operand address nor a number</value>
+  </data>
+  <data name="FieldUnsupportedType" xml:space="preserve">
+    <value>'{0}': unsupported type '{1}' (allowed: {2})</value>
+  </data>
+  <data name="FieldAddressOutOfRange" xml:space="preserve">
+    <value>'{0}': {1} is outside the range 0..{2}</value>
+  </data>
+</root>

@@ -163,9 +163,9 @@ public sealed class HmiEditPlannerTests
 
         Assert.True(plan.HasErrors);
         var issue = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.HmiExpectMismatch);
-        Assert.Contains("typ", issue.Message, StringComparison.Ordinal);
-        Assert.Contains("tekst", issue.Message, StringComparison.Ordinal);
-        Assert.Contains("x: oczekiwano 99", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("type", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("text", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("x: expected 99", issue.Message, StringComparison.Ordinal);
         Assert.Null(plan.HmiEdits);
     }
 

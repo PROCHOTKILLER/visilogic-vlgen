@@ -7,19 +7,21 @@ using Microsoft.CSharp.RuntimeBinder;
 using VisiLogicGenerators.Core.Database;
 using VisiLogicGenerators.Core.HmiDisplays;
 using VisiLogicGenerators.Core.Inspection;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
-/// <summary>Import paczki modelu z pustego projektu (.vlp) albo surowej bazy (.udb): schemat przez ADOX, dane przez OleDb.</summary>
+/// <summary>Import of a model pack from an empty project (.vlp) or a raw database (.udb): schema through ADOX, data through OleDb.</summary>
 public static class ModelPackImporter
 {
     private const int GeneralTypeUnit = 1;
     private const int GeneralTypeIo = 2;
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Plik źródłowy nigdy nie jest modyfikowany: baza jest kopiowana do katalogu roboczego i otwierana tylko do odczytu.
-    // Hasło trafia wyłącznie do connection stringu i nie jest zapisywane w paczce ani w komunikatach.
-    /// <summary>Wczytuje paczkę ze <paramref name="sourcePath"/>; <paramref name="idOverride"/> zastępuje wyliczony identyfikator.</summary>
+    // [WARNINGS AND CONSEQUENCES]
+    // The source file is never modified: the database is copied to a work directory and opened read-only.
+    // The password goes only into the connection string and is not stored in the pack or in messages.
+    /// <summary>Loads a pack from <paramref name="sourcePath"/>; <paramref name="idOverride"/> replaces the computed identifier.</summary>
     public static ModelPack Import(string sourcePath, VisiLogicDatabaseOptions database, string? idOverride = null, string? vlgenVersion = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourcePath);
@@ -27,7 +29,7 @@ public static class ModelPackImporter
         var fullSource = Path.GetFullPath(sourcePath);
         if (!File.Exists(fullSource))
         {
-            throw new FileNotFoundException($"Brak pliku źródłowego: {fullSource}", fullSource);
+            throw new FileNotFoundException(Msg.Format(ProjectText.Scaffold_SourceMissing, fullSource), fullSource);
         }
 
         var sha256 = ComputeSha256(fullSource);
@@ -37,19 +39,19 @@ public static class ModelPackImporter
             var extracted = VisiLogicContainer.Extract(fullSource, work);
             if (extracted.Kind is not (VisiLogicFileKind.Project or VisiLogicFileKind.Database))
             {
-                throw new ArgumentException($"Plik nie jest projektem .vlp ani bazą .udb: {fullSource}");
+                throw new ArgumentException(Msg.Format(ProjectText.Scaffold_NotProjectOrDatabase, fullSource));
             }
 
             var (schema, rawData) = ReadDatabase(database, extracted.DatabasePath);
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Paczki trafiają do publicznego repozytorium: zerowana jest ścieżka projektu (ProjectTable 24) oraz usuwane
-            // artefakty kompilacji, w których VisiLogic zapisuje ścieżkę i nazwę konta Windows.
+            // [WARNINGS AND CONSEQUENCES]
+            // Packs go into a public repository: the project path (ProjectTable 24) is cleared and the build artifacts,
+            // in which VisiLogic stores the path and the Windows account name, are removed.
             var data = ModelPackBuildArtifacts.Strip(ModelPackProjectName.Clear(rawData)).Data;
             var (cpu, io) = DetectModel(data);
             var id = !string.IsNullOrWhiteSpace(idOverride)
                 ? idOverride.Trim()
                 : cpu is null && io is null
-                    ? throw new InvalidDataException("Nie ustalono modelu z tabeli HW_Elements; podaj identyfikator opcją --id.")
+                    ? throw new InvalidDataException(ProjectText.Scaffold_ModelNotDetected)
                     : ModelPackId.Compose(cpu, io);
 
             return new ModelPack(
@@ -82,9 +84,9 @@ public static class ModelPackImporter
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // GeneralType 1 to jednostka (CPU lub panel), GeneralType 2 to konfiguracja I/O (wbudowana albo snap-in). Przy kilku
-    // wierszach danego rodzaju wybierany jest pierwszy w porządku wierszy tabeli (klucz główny).
+    // [INTENT AND RATIONALE]
+    // GeneralType 1 is the unit (CPU or panel), GeneralType 2 is the I/O configuration (built-in or snap-in). With several
+    // rows of a given kind, the first one in the table row order (primary key) is chosen.
     internal static (string? Cpu, string? Io) DetectModel(ModelPackData data)
     {
         var table = data.Tables.FirstOrDefault(t => string.Equals(t.Name, "HW_Elements", StringComparison.OrdinalIgnoreCase));
@@ -147,7 +149,7 @@ public static class ModelPackImporter
         return -1;
     }
 
-    // ---- odczyt bazy ----------------------------------------------------------------------------------------------
+    // ---- reading the database -------------------------------------------------------------------------------------
 
     private static (ModelPackSchema Schema, ModelPackData Data) ReadDatabase(VisiLogicDatabaseOptions database, string databasePath)
     {
@@ -163,7 +165,7 @@ public static class ModelPackImporter
             oleConnection = new OleDbConnection(connectionString);
             oleConnection.Open();
             using var columnSchema = oleConnection.GetOleDbSchemaTable(OleDbSchemaGuid.Columns, [null, null, null, null])
-                ?? throw new InvalidDataException("Provider nie zwrócił schematu kolumn.");
+                ?? throw new InvalidDataException(ProjectText.Scaffold_NoColumnSchema);
 
             var tables = new List<ModelPackTable>();
             int tableCount = catalog.Tables.Count;
@@ -203,7 +205,7 @@ public static class ModelPackImporter
         }
         catch (Exception ex) when (ex is COMException or RuntimeBinderException)
         {
-            throw new InvalidDataException("Odczyt schematu bazy (ADOX) nie powiódł się: " + Mask(ex.Message, password), ex);
+            throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_SchemaReadFailed, Mask(ex.Message, password)), ex);
         }
         finally
         {
@@ -221,8 +223,8 @@ public static class ModelPackImporter
                 }
                 catch (Exception ex) when (ex is COMException or RuntimeBinderException)
                 {
-                    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                    // Połączenie ADOX mogło się nie otworzyć do końca; zwolnienie obiektu COM następuje poniżej.
+                    // [ERROR HANDLING AND EDGE CASES]
+                    // The ADOX connection may not have opened completely; the COM object is released below.
                 }
 
                 Release(catalogObject);
@@ -234,9 +236,9 @@ public static class ModelPackImporter
         }
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Kolejność prób: hasło dostawcy z trybem Read, potem to samo bez trybu, następnie bez hasła (kopia z innego źródła).
-    // Zwracany jest connection string, który zadziałał (używany też przez OleDb); nie jest nigdzie logowany.
+    // [ERROR HANDLING AND EDGE CASES]
+    // Order of attempts: the vendor password with Read mode, then the same without the mode, then without a password (a copy
+    // from another source). The connection string that worked is returned (also used by OleDb); it is not logged anywhere.
     private static string OpenCatalog(string provider, string path, string password, out object? catalogObject)
     {
         var notes = new List<string>();
@@ -257,7 +259,7 @@ public static class ModelPackImporter
 
                 var connectionString = builder.ConnectionString;
                 var type = Type.GetTypeFromProgID("ADOX.Catalog")
-                    ?? throw new PlatformNotSupportedException("Klasa COM ADOX.Catalog nie jest zarejestrowana (wymagany Jet/ADO w procesie x86).");
+                    ?? throw new PlatformNotSupportedException(Msg.Format(ProjectText.Scaffold_ComClassNotRegistered, "ADOX.Catalog"));
                 dynamic catalog = Activator.CreateInstance(type)!;
                 try
                 {
@@ -274,7 +276,7 @@ public static class ModelPackImporter
         }
 
         catalogObject = null;
-        throw new InvalidDataException("Nie można otworzyć bazy projektu przez ADOX: " + string.Join(" | ", notes.Distinct()));
+        throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_AdoxOpenFailed, string.Join(" | ", notes.Distinct())));
     }
 
     private static ModelPackTable ReadTable(object tableObject, string name, DataTable columnSchema)
@@ -381,8 +383,8 @@ public static class ModelPackImporter
         return new ModelPackTable(name, sortedColumns, indexes, keys);
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Odczyt RelatedTable/RelatedColumn kluczy głównych potrafi rzucić wyjątek COM; wtedy wartość to null, a pusty tekst też.
+    // [ERROR HANDLING AND EDGE CASES]
+    // Reading RelatedTable/RelatedColumn of primary keys may throw a COM exception; the value is then null, and so is empty text.
     private static string? SafeText(Func<string?> read)
     {
         try
@@ -396,8 +398,8 @@ public static class ModelPackImporter
         }
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Właściwości z nazwą zawierającą "Password" są pomijane, żeby hasło nie trafiło do paczki.
+    // [WARNINGS AND CONSEQUENCES]
+    // Properties whose name contains "Password" are skipped, so that the password does not get into the pack.
     private static Dictionary<string, object?> ReadProperties(object? propertiesObject)
     {
         var result = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
@@ -453,7 +455,7 @@ public static class ModelPackImporter
         return string.IsNullOrEmpty(text) ? null : text;
     }
 
-    // ---- odczyt danych --------------------------------------------------------------------------------------------
+    // ---- reading the data -----------------------------------------------------------------------------------------
 
     private static ModelPackData ReadData(OleDbConnection connection, ModelPackSchema schema)
     {
@@ -463,8 +465,8 @@ public static class ModelPackImporter
             var columnNames = table.Columns.Select(c => c.Name).ToList();
             var kinds = table.Columns.Select(c => ModelPackValues.KindOf(c.Type)).ToArray();
 
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Nazwy pochodzą ze schematu bazy i są walidowane (bez nawiasów kwadratowych); zapytanie nie zawiera wartości wejściowych.
+            // [WARNINGS AND CONSEQUENCES]
+            // The names come from the database schema and are validated (no square brackets); the query contains no input values.
             var sql = $"SELECT {string.Join(", ", columnNames.Select(n => ModelPackValues.Bracket(n)))} FROM {ModelPackValues.Bracket(table.Name)}";
             var rows = new List<object?[]>();
 #pragma warning disable CA2100
@@ -500,8 +502,8 @@ public static class ModelPackImporter
             }
             catch (ArgumentException)
             {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Obiekt został już zwolniony; ponowne zwolnienie można pominąć.
+                // [ERROR HANDLING AND EDGE CASES]
+                // The object has already been released; the repeated release can be skipped.
             }
         }
     }

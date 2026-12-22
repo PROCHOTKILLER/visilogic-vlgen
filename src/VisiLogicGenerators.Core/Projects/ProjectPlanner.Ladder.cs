@@ -1,11 +1,13 @@
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
 
 public static partial class ProjectPlanner
 {
-    /// <summary>Zmienny stan planowania jednego edytowanego podprogramu (zebrane zmiany i miejsca wstawień względem kotwic).</summary>
+    /// <summary>Mutable planning state of one edited subroutine (collected changes and insertion points relative to anchors).</summary>
     private sealed class LadderWork
     {
         public List<PlannedProjectStrip> NewStrips { get; } = [];
@@ -88,10 +90,10 @@ public static partial class ProjectPlanner
 
         private static string CommentOf(SnapshotStrip strip) => strip.Comment.Replace("\0", string.Empty, StringComparison.Ordinal).Trim();
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Faza 1 sekcji ladder działa PRZED jakimkolwiek CheckWrites: sprawdza odwołania do szczebli (numer + komentarz-strażnik),
-        // konflikty operacji i zwalnia operandy zapisywane wyłącznie przez usuwane lub zastępowane szczeble, żeby nowe szczeble
-        // z tym samym zapisem nie dostały fałszywego ostrzeżenia PRJ011.
+        // [INTENT AND RATIONALE]
+        // Phase 1 of the ladder section runs BEFORE any CheckWrites: it checks rung references (number + guard comment),
+        // operation conflicts and releases operands written only by deleted or replaced rungs, so that new rungs
+        // with the same write do not get a false PRJ011 warning.
         private void PrepareLadder()
         {
             if (_manifest.Ladder.Count == 0)
@@ -103,10 +105,10 @@ public static partial class ProjectPlanner
             var explicitContexts = new List<LadderContext>();
             foreach (var entry in _manifest.Ladder)
             {
-                var place = $"ladder, podprogram '{entry.Subroutine}'";
+                var place = Msg.Format(ProjectText.Ladder_PlaceSubroutine, entry.Subroutine);
                 if (!seen.Add(entry.Subroutine))
                 {
-                    Error(ProjectIssueCodes.LadderConflict, $"Podprogram '{entry.Subroutine}' występuje w sekcji ladder więcej niż raz; połącz operacje w jednej pozycji.", place);
+                    Error(ProjectIssueCodes.LadderConflict, Msg.Format(ProjectText.Ladder_DuplicateSubroutine, entry.Subroutine), place);
                     continue;
                 }
 
@@ -114,7 +116,7 @@ public static partial class ProjectPlanner
                 var isNewName = _manifest.Subroutines.Any(s => string.Equals(s.Name, entry.Subroutine, StringComparison.OrdinalIgnoreCase));
                 if (function is null || isNewName)
                 {
-                    Error(ProjectIssueCodes.FunctionNotEditable, $"Podprogram '{entry.Subroutine}' nie istnieje w projekcie (nowe podprogramy z sekcji subroutines nie są celem 'ladder').", place);
+                    Error(ProjectIssueCodes.FunctionNotEditable, Msg.Format(ProjectText.Ladder_SubroutineMissing, entry.Subroutine), place);
                     continue;
                 }
 
@@ -122,7 +124,7 @@ public static partial class ProjectPlanner
                 {
                     Error(
                         ProjectIssueCodes.FunctionNotEditable,
-                        $"Podprogram '{entry.Subroutine}' (typ funkcji {function.FunctionType}) nie jest edytowalny; dozwolone są tylko 00_MAIN (2) i podprogramy użytkownika (3).",
+                        Msg.Format(ProjectText.Ladder_SubroutineNotEditable, entry.Subroutine, function.FunctionType),
                         place);
                     continue;
                 }
@@ -130,7 +132,7 @@ public static partial class ProjectPlanner
                 var strips = _snapshot.Strips.Where(s => s.FuncId == function.FuncId).OrderBy(s => s.SeqNum).ToList();
                 if (strips.Count == 0)
                 {
-                    Error(ProjectIssueCodes.FunctionNotEditable, $"Podprogram '{entry.Subroutine}': nie odczytano żadnych szczebli (snapshot bez drabinki).", place);
+                    Error(ProjectIssueCodes.FunctionNotEditable, Msg.Format(ProjectText.Ladder_NoRungs, entry.Subroutine), place);
                     continue;
                 }
 
@@ -140,9 +142,9 @@ public static partial class ProjectPlanner
                 _ladderContexts.Add(context);
             }
 
-            // [ARCHITEKTURA I ADR]
-            // Konteksty jawne powstają wszystkie przed rozwiązywaniem kroków, więc cel przeniesienia jest znajdowany niezależnie od
-            // kolejności pozycji w manifeście. Cel bez własnej pozycji ladder dostaje kontekst niejawny (dopisany na koniec listy).
+            // [ARCHITECTURE AND ADR]
+            // All explicit contexts are created before steps are resolved, so a move target is found regardless of
+            // the order of entries in the manifest. A target without its own ladder entry gets an implicit context (appended to the list).
             foreach (var context in explicitContexts)
             {
                 ResolveLadderSteps(context);
@@ -155,22 +157,22 @@ public static partial class ProjectPlanner
             }
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Cel przeniesienia musi być istniejącym podprogramem typu 2 lub 3, innym niż źródło i nie nowym z sekcji subroutines.
-        // Każde naruszenie to PRJ059 (plan odrzucony), a kontekst źródłowy zostaje unieważniony przez wywołującego.
+        // [ERROR HANDLING AND EDGE CASES]
+        // A move target must be an existing subroutine of type 2 or 3, different from the source and not a new one from the subroutines section.
+        // Every violation is PRJ059 (plan rejected), and the caller invalidates the source context.
         private LadderContext? ResolveTransferTarget(LadderContext source, string name, string place)
         {
             var function = _snapshot.Functions.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
             var isNewName = _manifest.Subroutines.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
             if (function is null || isNewName)
             {
-                Error(ProjectIssueCodes.RungTransferInvalid, $"{place}: podprogram docelowy '{name}' nie istnieje w projekcie (nowe podprogramy z sekcji subroutines nie są celem przeniesienia).");
+                Error(ProjectIssueCodes.RungTransferInvalid, Msg.Format(ProjectText.Ladder_TargetMissing, place, name));
                 return null;
             }
 
             if (function.FuncId == source.Function.FuncId)
             {
-                Error(ProjectIssueCodes.RungTransferInvalid, $"{place}: podprogram docelowy '{name}' jest tym samym podprogramem co źródło; pomiń 'toSubroutine' przy przeniesieniu w obrębie podprogramu.");
+                Error(ProjectIssueCodes.RungTransferInvalid, Msg.Format(ProjectText.Ladder_TargetIsSource, place, name));
                 return null;
             }
 
@@ -178,7 +180,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.RungTransferInvalid,
-                    $"{place}: podprogram docelowy '{name}' (typ funkcji {function.FunctionType}) nie przyjmuje szczebli; dozwolone są tylko 00_MAIN (2) i podprogramy użytkownika (3).");
+                    Msg.Format(ProjectText.Ladder_TargetTypeInvalid, place, name, function.FunctionType));
                 return null;
             }
 
@@ -190,7 +192,7 @@ public static partial class ProjectPlanner
             var strips = _snapshot.Strips.Where(s => s.FuncId == function.FuncId).OrderBy(s => s.SeqNum).ToList();
             if (strips.Count == 0)
             {
-                Error(ProjectIssueCodes.RungTransferInvalid, $"{place}: podprogram docelowy '{name}': nie odczytano żadnych szczebli (snapshot bez drabinki).");
+                Error(ProjectIssueCodes.RungTransferInvalid, Msg.Format(ProjectText.Ladder_TargetNoRungs, place, name));
                 return null;
             }
 
@@ -201,9 +203,9 @@ public static partial class ProjectPlanner
             return implicitContext;
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Kotwica w podprogramie docelowym nie może być tam usuwana ani przenoszona. Sprawdzenie musi wystąpić po rozwiązaniu
-        // wszystkich pozycji, bo zbiory Deleted i Moved celu powstają dopiero w jego własnym CheckLadderConflicts.
+        // [ERROR HANDLING AND EDGE CASES]
+        // An anchor in the target subroutine must not be deleted or moved there. The check has to run after all entries
+        // are resolved, because the target's Deleted and Moved sets are only filled in its own CheckLadderConflicts.
         private void CheckTransferAnchors()
         {
             foreach (var context in _ladderContexts)
@@ -217,15 +219,15 @@ public static partial class ProjectPlanner
                         LadderConflict(
                             context,
                             step,
-                            $"kotwica (szczebel {target.NumberOf(anchor)} podprogramu '{target.Function.Name}') jest usuwana albo przenoszona.");
+                            Msg.Format(ProjectText.Ladder_TargetAnchorChanged, target.NumberOf(anchor), target.Function.Name));
                     }
                 }
             }
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // owner to kontekst, który zostaje unieważniony przy błędzie odwołania. Dla kotwicy w podprogramie docelowym jest to kontekst
-        // źródłowy, a nie cel (błąd w manifeście źródła nie może blokować edycji celu).
+        // [INTENT AND RATIONALE]
+        // owner is the context invalidated on a reference error. For an anchor in the target subroutine this is the source
+        // context, not the target (an error in the source manifest must not block editing of the target).
         private SnapshotStrip? ResolveRung(LadderContext context, ResolvedRungRef reference, string place, string field, LadderContext? owner = null)
         {
             var failed = owner ?? context;
@@ -233,7 +235,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.RungGuardMismatch,
-                    $"{place}: '{field}' wskazuje szczebel {reference.Number}, a podprogram ma szczeble 1..{context.Strips.Count}.");
+                    Msg.Format(ProjectText.Ladder_RungOutOfRange, place, field, reference.Number, context.Strips.Count));
                 failed.Valid = false;
                 return null;
             }
@@ -244,7 +246,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.RungGuardMismatch,
-                    $"{place}: '{field}' szczebel {reference.Number}: oczekiwano komentarza '{reference.Comment}', w projekcie jest '{actual}'.");
+                    Msg.Format(ProjectText.Ladder_CommentMismatch, place, field, reference.Number, reference.Comment, actual));
                 failed.Valid = false;
                 return null;
             }
@@ -257,16 +259,16 @@ public static partial class ProjectPlanner
             return strip;
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // rungExpect (stripId i/lub odcisk z inspect) potwierdza, że numer szczebla nadal wskazuje ten sam szczebel, który agent widział.
-        // Niezgodność kończy się błędem PRJ043 (plan odrzucony także przy --dry-run), więc nic nie jest zapisywane.
+        // [INTENT AND RATIONALE]
+        // rungExpect (stripId and/or fingerprint from inspect) confirms that the rung number still points to the same rung the agent saw.
+        // A mismatch ends with error PRJ043 (plan rejected also with --dry-run), so nothing is written.
         private bool CheckRungExpect(LadderContext context, ResolvedRungRef reference, SnapshotStrip strip, string place, string field)
         {
             if (reference.StripId is { } expectedId && expectedId != strip.StripId)
             {
                 Error(
                     ProjectIssueCodes.RungExpectMismatch,
-                    $"{place}: '{field}' szczebel {reference.Number}: oczekiwano stripId {expectedId}, w projekcie jest {strip.StripId}.");
+                    Msg.Format(ProjectText.Ladder_StripIdMismatch, place, field, reference.Number, expectedId, strip.StripId));
                 context.Valid = false;
                 return false;
             }
@@ -278,7 +280,7 @@ public static partial class ProjectPlanner
                 {
                     Error(
                         ProjectIssueCodes.RungExpectMismatch,
-                        $"{place}: '{field}' szczebel {reference.Number}: oczekiwano odcisku {expectedFingerprint}, w projekcie jest {actual} (szczebel zmieniono od odczytu inspect albo numer wskazuje inny szczebel).");
+                        Msg.Format(ProjectText.Ladder_FingerprintMismatch, place, field, reference.Number, expectedFingerprint, actual));
                     context.Valid = false;
                     return false;
                 }
@@ -338,7 +340,7 @@ public static partial class ProjectPlanner
         {
             foreach (var op in context.Entry.Operations)
             {
-                var place = $"ladder, podprogram '{context.Function.Name}', operacja {op.Index}";
+                var place = Msg.Format(ProjectText.Ladder_PlaceOperation, context.Function.Name, op.Index);
                 SnapshotStrip? strip = null;
                 SnapshotStrip? anchor = null;
                 var placement = op.Placement;
@@ -358,7 +360,7 @@ public static partial class ProjectPlanner
                     ok = strip is not null && ok;
                     if (strip is { IsReturn: true } && op.Op != LadderOp.Rebind)
                     {
-                        Error(ProjectIssueCodes.ReturnStripProtected, $"{place}: Return Strip (szczebel {op.Rung.Number}) nie może być celem operacji '{op.Op}'.");
+                        Error(ProjectIssueCodes.ReturnStripProtected, Msg.Format(ProjectText.Ladder_ReturnStripTarget, place, op.Rung.Number, op.Op));
                         ok = false;
                     }
                 }
@@ -368,7 +370,7 @@ public static partial class ProjectPlanner
                     var anchorField = placement == LadderPlacement.Before ? "before" : "after";
                     if (target is not null)
                     {
-                        anchorField = $"{anchorField} (podprogram docelowy '{target.Function.Name}')";
+                        anchorField = Msg.Format(ProjectText.Ladder_AnchorFieldTarget, anchorField, target.Function.Name);
                     }
 
                     anchor = ResolveRung(target ?? context, op.Anchor, place, anchorField, context);
@@ -380,7 +382,7 @@ public static partial class ProjectPlanner
                     {
                         if (placement == LadderPlacement.After)
                         {
-                            Error(ProjectIssueCodes.ReturnStripProtected, $"{place}: nie można wstawiać ani przenosić za Return Strip (szczebel {op.Anchor.Number}); użyj 'position': 'end'.");
+                            Error(ProjectIssueCodes.ReturnStripProtected, Msg.Format(ProjectText.Ladder_AfterReturnStrip, place, op.Anchor.Number));
                             ok = false;
                         }
                         else
@@ -422,7 +424,7 @@ public static partial class ProjectPlanner
                 var strip = step.Strip!;
                 if (!structural.Add(strip.StripId))
                 {
-                    LadderConflict(context, step, $"szczebel {context.NumberOf(strip)} występuje w więcej niż jednej operacji delete/replace/move.");
+                    LadderConflict(context, step, Msg.Format(ProjectText.Ladder_RungInMultipleOperations, context.NumberOf(strip)));
                     continue;
                 }
 
@@ -438,14 +440,14 @@ public static partial class ProjectPlanner
                 {
                     Error(
                         ProjectIssueCodes.RungTransferInvalid,
-                        $"{step.Place}: szczebel {context.NumberOf(strip)} ma etykietę '{strip.Label.Trim()}'; przeniesienie do innego podprogramu zerwałoby skoki do niej (usuń etykietę albo przenieś szczebel inaczej).");
+                        Msg.Format(ProjectText.Ladder_LabelledRungTransfer, step.Place, context.NumberOf(strip), strip.Label.Trim()));
                     context.Valid = false;
                 }
                 else if (!string.IsNullOrWhiteSpace(strip.Label))
                 {
                     Warning(
                         ProjectIssueCodes.LabelledRungChanged,
-                        $"{step.Place}: szczebel {context.NumberOf(strip)} ma etykietę '{strip.Label.Trim()}' (skoki do niej mogą przestać działać).");
+                        Msg.Format(ProjectText.Ladder_LabelledRungChanged, step.Place, context.NumberOf(strip), strip.Label.Trim()));
                 }
             }
 
@@ -455,17 +457,17 @@ public static partial class ProjectPlanner
                 {
                     if (context.Deleted.Contains(step.Strip.StripId))
                     {
-                        LadderConflict(context, step, $"szczebel {context.NumberOf(step.Strip)} jest usuwany inną operacją.");
+                        LadderConflict(context, step, Msg.Format(ProjectText.Ladder_RungDeletedElsewhere, context.NumberOf(step.Strip)));
                     }
                     else if (context.Replaced.Contains(step.Strip.StripId))
                     {
-                        LadderConflict(context, step, $"szczebel {context.NumberOf(step.Strip)} jest zastępowany (replace); zmień go w definicji nowego szczebla.");
+                        LadderConflict(context, step, Msg.Format(ProjectText.Ladder_RungReplaced, context.NumberOf(step.Strip)));
                     }
                 }
 
                 if (step.Anchor is not null && step.Target is null && (context.Deleted.Contains(step.Anchor.StripId) || context.Moved.Contains(step.Anchor.StripId)))
                 {
-                    LadderConflict(context, step, $"kotwica (szczebel {context.NumberOf(step.Anchor)}) jest usuwana albo przenoszona.");
+                    LadderConflict(context, step, Msg.Format(ProjectText.Ladder_AnchorChanged, context.NumberOf(step.Anchor)));
                 }
             }
         }
@@ -508,15 +510,15 @@ public static partial class ProjectPlanner
             {
                 Warning(
                     ProjectIssueCodes.MultipleWrite,
-                    $"Operand typ {key.Type} adres {key.Address} jest zapisywany w więcej niż jednym miejscu programu.",
+                    Msg.Format(ProjectText.Planner_MultipleWrite, key.Type, key.Address),
                     place);
             }
         }
 
-        // [ARCHITEKTURA I ADR]
-        // Kroki wszystkich podprogramów są planowane przed zakończeniem edycji celu: przeniesienie wpisuje szczebel do LadderWork
-        // celu, więc CompleteLadderEdit celu może ruszyć dopiero po zaplanowaniu wszystkich jego źródeł. Bez przeniesień
-        // edycje kończą się w tej samej kolejności co kroki, więc numeracja nowych identyfikatorów jest taka jak dotąd.
+        // [ARCHITECTURE AND ADR]
+        // Steps of all subroutines are planned before a target edit is completed: a move writes the rung into the target's
+        // LadderWork, so the target's CompleteLadderEdit can run only after all its sources are planned. Without moves
+        // the edits complete in the same order as the steps, which determines the numbering of new identifiers.
         private void PlanLadder()
         {
             var contexts = _ladderContexts.Where(c => c.Valid).ToList();
@@ -611,7 +613,7 @@ public static partial class ProjectPlanner
                 return false;
             }
 
-            Error(ToolIssueCodes.InputInvalid, "Szczebel wywołuje nowy podprogram zapisywany poza .vlp; dodaj go po imporcie .vlx.", place);
+            Error(ToolIssueCodes.InputInvalid, ProjectText.Ladder_NewSubroutineCall, place);
             return true;
         }
 
@@ -661,9 +663,9 @@ public static partial class ProjectPlanner
                 var built = BuildStrips(spec, context.Function.FuncId, includeReturn: false, firstSequence: LadderSequenceBase + work.NewStrips.Count + 1);
                 var fresh = built[0];
 
-                // [INTENCJA I POWÓD DZIAŁANIA]
-                // Zastępowany szczebel zachowuje swój StripID (skoki i odwołania wskazują na identyfikator), więc numer przydzielony
-                // przez BuildStrips wraca do puli, jeśli był ostatnio wydanym.
+                // [INTENT AND RATIONALE]
+                // A replaced rung keeps its StripID (jumps and references point to the identifier), so the number assigned
+                // by BuildStrips returns to the pool if it was the last one issued.
                 if (fresh.StripId == _nextStrip - 1)
                 {
                     _nextStrip--;
@@ -706,7 +708,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.OperandClassMismatch,
-                    $"{step.Place}: operand typ {source.TypeCode} nie może być zamieniony na typ {to.TypeCode} (bit tylko z bitem, wartość liczbowa z liczbową, T z T, C z C).");
+                    Msg.Format(ProjectText.Ladder_OperandClassMismatch, step.Place, source.TypeCode, to.TypeCode));
                 return;
             }
 
@@ -746,7 +748,7 @@ public static partial class ProjectPlanner
 
             if (hits == 0)
             {
-                Error(ProjectIssueCodes.RebindNoMatch, $"{step.Place}: nie znaleziono powiązań z operandem typ {source.TypeCode} adres {source.Address}.");
+                Error(ProjectIssueCodes.RebindNoMatch, Msg.Format(ProjectText.Ladder_RebindNoMatch, step.Place, source.TypeCode, source.Address));
                 return;
             }
 
@@ -839,8 +841,8 @@ public static partial class ProjectPlanner
         private LadderElement? LocateElement(LadderContext context, LadderStep step, LadderStripModel model) =>
             LocateAt(context, step, model, step.Op.X, step.Op.Y, step.Op.Expect, step.Op.Pin);
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Wspólny lokalizator elementu po (x, y) i oczekiwaniach; używany dla 'at' oraz dla 'until' (add-parallel).
+        // [INTENT AND RATIONALE]
+        // Shared locator of an element by (x, y) and expectations; used for 'at' and for 'until' (add-parallel).
         private LadderElement? LocateAt(LadderContext context, LadderStep step, LadderStripModel model, int x, int y, ResolvedElementExpect? expect, LadderPin? pin)
         {
             var number = context.NumberOf(step.Strip!);
@@ -851,7 +853,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.ElementNotFound,
-                    $"{step.Place}: w szczeblu {number} pod ({x}, {y}) znaleziono {found.Count} elementów (oczekiwano dokładnie jednego; linie 100/101 są pomijane).");
+                    Msg.Format(ProjectText.Ladder_ElementCount, step.Place, number, x, y, found.Count));
                 return null;
             }
 
@@ -865,13 +867,13 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.ElementNotFound,
-                    $"{step.Place}: element ({x}, {y}) w szczeblu {number} ma typ '{VlxElementNames.NameOf(element.Type)}', oczekiwano '{VlxElementNames.NameOf(expect.TypeCode)}'.");
+                    Msg.Format(ProjectText.Ladder_ElementTypeMismatch, step.Place, x, y, number, VlxElementNames.NameOf(element.Type), VlxElementNames.NameOf(expect.TypeCode)));
                 return null;
             }
 
             if (expect.Operand is not null && !MatchesOperand(FindBinding(element, pin), expect.Operand))
             {
-                Error(ProjectIssueCodes.ElementNotFound, $"{step.Place}: operand elementu ({x}, {y}) w szczeblu {number} różni się od oczekiwanego w 'expect.operand'.");
+                Error(ProjectIssueCodes.ElementNotFound, Msg.Format(ProjectText.Ladder_ElementOperandMismatch, step.Place, x, y, number));
                 return null;
             }
 
@@ -911,7 +913,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.ElementEditUnsupported,
-                    $"{step.Place}: zmiana typu '{VlxElementNames.NameOf(element.Type)}' na '{VlxElementNames.NameOf(kind)}' wykracza poza rodzinę elementu (dozwolone tylko w obrębie styków, cewek, porównań albo matematyki).");
+                    Msg.Format(ProjectText.Ladder_SetKindFamily, step.Place, VlxElementNames.NameOf(element.Type), VlxElementNames.NameOf(kind)));
                 return false;
             }
 
@@ -934,7 +936,7 @@ public static partial class ProjectPlanner
         {
             if (element.Type == (int)VlxOpcode.CallSub)
             {
-                Error(ProjectIssueCodes.ElementEditUnsupported, $"{step.Place}: operand wywołania podprogramu nie jest edytowalny; użyj operacji replace.");
+                Error(ProjectIssueCodes.ElementEditUnsupported, Msg.Format(ProjectText.Ladder_CallOperandNotEditable, step.Place));
                 return false;
             }
 
@@ -943,7 +945,7 @@ public static partial class ProjectPlanner
             {
                 if (element.Bindings.Count != 1)
                 {
-                    Error(ProjectIssueCodes.ElementEditUnsupported, $"{step.Place}: element ma {element.Bindings.Count} operandów; podaj pole 'pin' (in1..in5, out1).");
+                    Error(ProjectIssueCodes.ElementEditUnsupported, Msg.Format(ProjectText.Ladder_PinRequired, step.Place, element.Bindings.Count));
                     return false;
                 }
 
@@ -954,7 +956,7 @@ public static partial class ProjectPlanner
                 binding = FindBinding(element, step.Op.Pin);
                 if (binding is null)
                 {
-                    Error(ProjectIssueCodes.ElementEditUnsupported, $"{step.Place}: element nie ma operandu na wskazanym pinie.");
+                    Error(ProjectIssueCodes.ElementEditUnsupported, Msg.Format(ProjectText.Ladder_PinMissing, step.Place));
                     return false;
                 }
             }
@@ -962,7 +964,7 @@ public static partial class ProjectPlanner
             var value = step.Op.Operand!;
             if (value.IsConstant && binding.OutIdx > 0)
             {
-                Error(ProjectIssueCodes.ElementEditUnsupported, $"{step.Place}: stała jest niedozwolona na pinie wyjściowym.");
+                Error(ProjectIssueCodes.ElementEditUnsupported, Msg.Format(ProjectText.Ladder_ConstantOnOutput, step.Place));
                 return false;
             }
 
@@ -977,7 +979,7 @@ public static partial class ProjectPlanner
             {
                 type = value.TypeCode;
                 address = value.Address;
-                CheckAddress(address, $"typ {type}", step.Place);
+                CheckAddress(address, Msg.Format(ProjectText.Planner_OperandTypeLabel, type), step.Place);
                 TouchWithInfo(context.Entry, type, address);
             }
 
@@ -1002,7 +1004,7 @@ public static partial class ProjectPlanner
             var family = VlxElementNames.FamilyOf(element.Type);
             if (family is not (VlxElementFamily.Contact or VlxElementFamily.Compare))
             {
-                Error(ProjectIssueCodes.ElementEditUnsupported, $"{step.Place}: akcja 'remove' obsługuje tylko styki i porównania (element ma typ '{VlxElementNames.NameOf(element.Type)}'); użyj replace.");
+                Error(ProjectIssueCodes.ElementEditUnsupported, Msg.Format(ProjectText.Ladder_RemoveUnsupported, step.Place, VlxElementNames.NameOf(element.Type)));
                 return false;
             }
 
@@ -1030,10 +1032,10 @@ public static partial class ProjectPlanner
             return true;
         }
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Nowy element zajmuje wycinek istniejącej linii poziomej tego samego rzędu: za elementem (start = Xs + szerokość E)
-        // albo przed nim (start = Xs - szerokość nowego). Linia kurczy się o szerokość nowego elementu; Dx = 0 oznacza jej usunięcie.
-        // Zbyt mało miejsca, złączenie (linia pionowa) w zajmowanym odcinku albo zajęty prostokąt porównania kończą się PRJ055.
+        // [ALGORITHM AND MATH]
+        // The new element takes a slice of an existing horizontal line in the same row: after the element (start = Xs + width of E)
+        // or before it (start = Xs - width of the new one). The line shrinks by the width of the new element; Dx = 0 means it is removed.
+        // Too little room, a junction (vertical line) in the occupied segment or an occupied comparison rectangle end with PRJ055.
         private bool ApplyInsertElement(LadderContext context, LadderStep step, LadderStripModel model, LadderElement anchor, LadderWork work)
         {
             var after = step.Op.Action == ElementAction.InsertAfter;
@@ -1042,7 +1044,7 @@ public static partial class ProjectPlanner
             var anchorWidth = VlxGeometry.WidthOf(anchor.Type) ?? anchor.Dx;
             if (anchorWidth <= 0)
             {
-                Error(ProjectIssueCodes.ElementEditUnsupported, $"{step.Place}: nie można ustalić szerokości elementu '{VlxElementNames.NameOf(anchor.Type)}'; użyj replace.");
+                Error(ProjectIssueCodes.ElementEditUnsupported, Msg.Format(ProjectText.Ladder_WidthUnknown, step.Place, VlxElementNames.NameOf(anchor.Type)));
                 return false;
             }
 
@@ -1057,21 +1059,21 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.ElementEditUnsupported,
-                    $"{step.Place}: brak linii poziomej o szerokości co najmniej {width} {(after ? "za" : "przed")} elementem ({anchor.Xs}, {anchor.Ys}); użyj operacji replace.");
+                    Msg.Format(after ? ProjectText.Ladder_NoWireAfter : ProjectText.Ladder_NoWireBefore, step.Place, width, anchor.Xs, anchor.Ys));
                 return false;
             }
 
             var end = start + width;
             if (model.Elements.Any(w => !w.Deleted && w.Type == (int)VlxOpcode.WireVertical && w.Xs > start && w.Xs < end && w.Ys <= anchor.Ys && anchor.Ys <= w.Ys + w.Dy))
             {
-                Error(ProjectIssueCodes.ElementEditUnsupported, $"{step.Place}: w miejscu wstawienia (kolumny {start}..{end}) znajduje się złączenie linii; użyj operacji replace.");
+                Error(ProjectIssueCodes.ElementEditUnsupported, Msg.Format(ProjectText.Ladder_JunctionAtInsert, step.Place, start, end));
                 return false;
             }
 
             if (VlxElementNames.FamilyOf((int)spec.Opcode) == VlxElementFamily.Compare
                 && model.Elements.Any(o => !o.Deleted && !ReferenceEquals(o, wire) && o.Xs >= start && o.Xs < end && o.Ys > anchor.Ys && o.Ys < anchor.Ys + FamilyCompareHeight))
             {
-                Error(ProjectIssueCodes.ElementEditUnsupported, $"{step.Place}: pod miejscem wstawienia porównania (kolumny {start}..{end}) są inne elementy; użyj operacji replace.");
+                Error(ProjectIssueCodes.ElementEditUnsupported, Msg.Format(ProjectText.Ladder_ElementsBelowCompare, step.Place, start, end));
                 return false;
             }
 
@@ -1097,9 +1099,9 @@ public static partial class ProjectPlanner
             return true;
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Nowy element szczebla z operandami: adresy są sprawdzane (CheckAddress) i dopisywane do operandów (TouchWithInfo),
-        // stałe trafiają do puli stałych (GetConstant). Wspólne dla insert-before/after i add-parallel.
+        // [INTENT AND RATIONALE]
+        // A new rung element with operands: addresses are checked (CheckAddress) and added to the operands (TouchWithInfo),
+        // constants go into the constant pool (GetConstant). Shared by insert-before/after and add-parallel.
         private LadderElement CreateElement(LadderContext context, LadderStep step, VlxElementSpec spec, int xs, int ys)
         {
             var created = new LadderElement
@@ -1130,7 +1132,7 @@ public static partial class ProjectPlanner
                 {
                     type = binding.Value.TypeCode;
                     address = binding.Value.Address;
-                    CheckAddress(address, $"typ {type}", step.Place);
+                    CheckAddress(address, Msg.Format(ProjectText.Planner_OperandTypeLabel, type), step.Place);
                     TouchWithInfo(context.Entry, type, address);
                 }
 
@@ -1181,10 +1183,10 @@ public static partial class ProjectPlanner
             IsNew = true,
         };
 
-        // [ARCHITEKTURA I ADR]
-        // add-parallel: nowa gałąź OR pod zakresem [s, e] jednego rzędu istniejącego szczebla. Cała geometria (rząd kotwicy,
-        // rząd docelowy, ewentualny pas, złączenia 101, podział linii 100, wysokość szczebla) powstaje w modelu w pamięci,
-        // a writer tylko zapisuje różnicę. Wszystkie błędy geometrii mają kod PRJ055 i są zgłaszane przed utworzeniem elementów.
+        // [ARCHITECTURE AND ADR]
+        // add-parallel: a new OR branch below the range [s, e] of one row of an existing rung. All geometry (anchor row,
+        // target row, optional band, 101 junctions, splitting of 100 lines, rung height) is built in the in-memory model,
+        // and the writer only saves the difference. All geometry errors have code PRJ055 and are reported before elements are created.
         private const int LineRowSpacing = 7;
         private const int MaxChainLength = 64;
         private const int UnknownBlockWidth = VlxGeometry.BlockWidth;
@@ -1198,9 +1200,9 @@ public static partial class ProjectPlanner
             return false;
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Szerokość elementu: linia 100 = Dx, linia 101 = 0, znane typy z VlxGeometry; nieznana szerokość sięga do początku
-        // następnego obiektu w tym samym rzędzie, a bez niego przyjmujemy szerokość bloku (13).
+        // [ERROR HANDLING AND EDGE CASES]
+        // Element width: line 100 = Dx, line 101 = 0, known types from VlxGeometry; an unknown width reaches to the start
+        // of the next object in the same row, and without one the block width (13) is assumed.
         private static int ExtentX(LadderStripModel model, LadderElement element)
         {
             if (element.Type == (int)VlxOpcode.WireHorizontal)
@@ -1226,9 +1228,9 @@ public static partial class ProjectPlanner
             return next == int.MaxValue ? UnknownBlockWidth : next - element.Xs;
         }
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Łańcuch odcinków 101 w kolumnie 'column' zaczynający się w rzędzie 'start': każdy odcinek łączy dwa sąsiednie rzędy,
-        // więc schodzimy po Ys + Dy aż do rzędu bez dalszego odcinka. Wynik to najniższy rząd istniejącej grupy OR (rząd kotwicy).
+        // [ALGORITHM AND MATH]
+        // The chain of 101 segments in column 'column' starting at row 'start': each segment connects two adjacent rows,
+        // so we walk down by Ys + Dy to the row without a further segment. The result is the lowest row of the existing OR group (anchor row).
         private static int FollowChain(LadderStripModel model, int column, int start)
         {
             var row = start;
@@ -1247,11 +1249,11 @@ public static partial class ProjectPlanner
             return row;
         }
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // Zajętość: element = [Xs, Xs + szerokość] x [Ys, Ys + wysokość), linia 100 = [Xs, Xs + Dx] x {Ys}, linia 101 = {Xs} x [Ys, Ys + Dy].
-        // Sprawdzamy prostokąt nowej gałęzi R = [s, e] x [c, c + hNew) (końce domknięte w poziomie, żeby sąsiad stykający się z
-        // punktem złączenia też był kolizją) oraz pionowe ścieżki złączeń {e} (i {s} dla s > 0) między rzędem kotwicy yb a rzędem c.
-        // Elementy samego rzędu kotwicy (Ys == yb) są pomijane w ścieżkach, bo to one wyznaczają punkt przyłączenia.
+        // [ALGORITHM AND MATH]
+        // Occupancy: element = [Xs, Xs + width] x [Ys, Ys + height), line 100 = [Xs, Xs + Dx] x {Ys}, line 101 = {Xs} x [Ys, Ys + Dy].
+        // We check the rectangle of the new branch R = [s, e] x [c, c + hNew) (ends closed horizontally, so that a neighbour touching
+        // a junction point is also a collision) and the vertical junction paths {e} (and {s} for s > 0) between the anchor row yb and row c.
+        // Elements of the anchor row itself (Ys == yb) are skipped in the paths, because they define the connection point.
         private static bool IsBlocked(LadderStripModel model, int s, int e, int yb, int c, int hNew)
         {
             var bandEnd = c + hNew;
@@ -1300,9 +1302,9 @@ public static partial class ProjectPlanner
             return false;
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Pas to pusty wycinek wysokości 'height' w rzędzie 'row' w całym szczeblu: elementy i linie od tego rzędu w dół przesuwają
-        // się w dół, a odcinki 101 łączące rzędy po obu stronach pasa wydłużają się (ciągłość prądu zostaje zachowana).
+        // [INTENT AND RATIONALE]
+        // A band is an empty slice of height 'height' at row 'row' across the whole rung: elements and lines from that row down move
+        // down, and 101 segments connecting rows on both sides of the band get longer (power flow stays continuous).
         private static void InsertBand(LadderStripModel model, int row, int height)
         {
             foreach (var o in model.Elements.Where(o => !o.Deleted))
@@ -1318,9 +1320,9 @@ public static partial class ProjectPlanner
             }
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Zasada podziału linii w punkcie styku: linia pozioma przechodząca przez kolumnę, w której dotyka linia 101, jest dzielona
-        // na dwie, żeby odcinek 101 miał wspólny koniec z linią 100 (VisiLogic łączy tylko końce).
+        // [INTENT AND RATIONALE]
+        // Line splitting rule at a contact point: a horizontal line passing through the column where a 101 line touches it is split
+        // into two, so that the 101 segment shares an end with the 100 line (VisiLogic connects only ends).
         private void SplitWire(LadderStripModel model, int row, int column)
         {
             var wire = model.Elements.FirstOrDefault(o =>
@@ -1335,14 +1337,14 @@ public static partial class ProjectPlanner
             model.Elements.Add(tail);
         }
 
-        // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-        // 1) Zakres [s, e]: s = Xs elementu 'at', e = Xs elementu 'until' + jego szerokość; w zakresie tylko styki, porównania
-        //    i linie 100, bez dziur i bez złączeń 101 wewnątrz (s, e).
-        // 2) Rząd kotwicy yb: koniec łańcucha 101 w kolumnie e (i s dla s > 0, oba muszą dać ten sam rząd); bez łańcucha yb = y.
-        // 3) Rząd docelowy c = yb + max wysokość elementów rzędu yb w zakresie (same linie: 7); hNew = max wysokość gałęzi.
-        // 4) Zajęty prostokąt [s, e] x [c, c + hNew) lub ścieżki złączeń: pas w rzędzie c; po nim ponowna kontrola.
-        // 5) Złączenia: 101 (e, yb, c - yb) flow 1, a dla s > 0 także (s, yb, c - yb) flow 2; podział linii 100 rzędu yb w e i s.
-        // 6) Gałąź bez odstępów od x = s, dopełniona linią 100 do e; wysokość szczebla = max(stara, max(Ys + h) + 3).
+        // [ALGORITHM AND MATH]
+        // 1) Range [s, e]: s = Xs of element 'at', e = Xs of element 'until' + its width; only contacts, comparisons
+        //    and 100 lines in the range, without gaps and without 101 junctions inside (s, e).
+        // 2) Anchor row yb: the end of the 101 chain in column e (and s for s > 0, both must give the same row); without a chain yb = y.
+        // 3) Target row c = yb + max height of the elements of row yb in the range (lines only: 7); hNew = max height of the branch.
+        // 4) Occupied rectangle [s, e] x [c, c + hNew) or junction paths: a band at row c; then check again.
+        // 5) Junctions: 101 (e, yb, c - yb) flow 1, and for s > 0 also (s, yb, c - yb) flow 2; split the 100 line of row yb at e and s.
+        // 6) The branch has no gaps from x = s, padded with a 100 line up to e; rung height = max(old, max(Ys + h) + 3).
         private bool ApplyAddParallel(LadderContext context, LadderStep step, LadderStripModel model, LadderElement first, LadderWork work)
         {
             var op = step.Op;
@@ -1361,14 +1363,14 @@ public static partial class ProjectPlanner
 
             if (!IsSeriesLogic(first.Type) || !IsSeriesLogic(last.Type))
             {
-                return Unsupported(step, "add-parallel obsługuje zakres ograniczony stykami i porównaniami (element 'at' i 'until'); użyj operacji replace.");
+                return Unsupported(step, ProjectText.Ladder_ParallelSeriesOnly);
             }
 
             var s = first.Xs;
             var y = first.Ys;
             if (last.Ys != y || last.Xs < s)
             {
-                return Unsupported(step, "element 'until' musi leżeć w tym samym rzędzie co 'at' i nie na lewo od niego.");
+                return Unsupported(step, ProjectText.Ladder_ParallelUntilPosition);
             }
 
             var e = last.Xs + (VlxGeometry.WidthOf(last.Type) ?? VlxGeometry.ContactWidth);
@@ -1381,14 +1383,14 @@ public static partial class ProjectPlanner
             var width = branch.Sum(b => b.Width);
             if (width > e - s)
             {
-                return Unsupported(step, $"gałąź ma szerokość {width}, a zakres ({s}..{e}) tylko {e - s}; gałąź szersza niż zakres nie jest obsługiwana, użyj operacji replace.");
+                return Unsupported(step, Msg.Format(ProjectText.Ladder_ParallelBranchTooWide, width, s, e, e - s));
             }
 
             var hNew = branch.Max(b => VlxGeometry.HeightOf((int)b.Opcode));
             var yb = FollowChain(model, e, y);
             if (s > 0 && FollowChain(model, s, y) != yb)
             {
-                return Unsupported(step, $"istniejące gałęzie zakresu mają różne rzędy kotwicy w kolumnach {s} i {e}; użyj operacji replace.");
+                return Unsupported(step, Msg.Format(ProjectText.Ladder_ParallelAnchorRows, s, e));
             }
 
             var blocksInRow = model.Elements
@@ -1401,7 +1403,7 @@ public static partial class ProjectPlanner
                 InsertBand(model, c, hNew);
                 if (IsBlocked(model, s, e, yb, c, hNew))
                 {
-                    return Unsupported(step, $"odcinek 101 przechodzi przez pas wstawiony w rzędzie {c} w kolumnach zakresu ({s}..{e}); użyj operacji replace.");
+                    return Unsupported(step, Msg.Format(ProjectText.Ladder_ParallelBandCrossed, c, s, e));
                 }
             }
 
@@ -1454,12 +1456,12 @@ public static partial class ProjectPlanner
 
                 if (start < s || end > e)
                 {
-                    return Unsupported(step, $"granice zakresu ({s}..{e}) przecinają element '{VlxElementNames.NameOf(o.Type)}' ({start}..{end}) w rzędzie {y}; użyj operacji replace.");
+                    return Unsupported(step, Msg.Format(ProjectText.Ladder_RangeCutsElement, s, e, VlxElementNames.NameOf(o.Type), start, end, y));
                 }
 
                 if (o.Type != (int)VlxOpcode.WireHorizontal && !IsSeriesLogic(o.Type))
                 {
-                    return Unsupported(step, $"w zakresie ({s}..{e}) rzędu {y} jest niedozwolony element '{VlxElementNames.NameOf(o.Type)}' (dozwolone tylko styki, porównania i linie poziome); użyj operacji replace.");
+                    return Unsupported(step, Msg.Format(ProjectText.Ladder_RangeForbiddenElement, s, e, y, VlxElementNames.NameOf(o.Type)));
                 }
 
                 spans.Add((start, end));
@@ -1470,7 +1472,7 @@ public static partial class ProjectPlanner
             {
                 if (span.Start > cursor)
                 {
-                    return Unsupported(step, $"zakres ({s}..{e}) w rzędzie {y} nie jest ciągły (przerwa od kolumny {cursor} do {span.Start}); użyj operacji replace.");
+                    return Unsupported(step, Msg.Format(ProjectText.Ladder_RangeGap, s, e, y, cursor, span.Start));
                 }
 
                 cursor = Math.Max(cursor, span.End);
@@ -1478,12 +1480,12 @@ public static partial class ProjectPlanner
 
             if (cursor < e)
             {
-                return Unsupported(step, $"zakres ({s}..{e}) w rzędzie {y} nie jest ciągły (brak elementów od kolumny {cursor}); użyj operacji replace.");
+                return Unsupported(step, Msg.Format(ProjectText.Ladder_RangeShort, s, e, y, cursor));
             }
 
             if (model.Elements.Any(o => !o.Deleted && o.Type == (int)VlxOpcode.WireVertical && o.Xs > s && o.Xs < e && o.Ys <= y && y <= o.Ys + o.Dy))
             {
-                return Unsupported(step, $"zakres ({s}..{e}) przecina złączenie linii (101) w rzędzie {y}; użyj operacji replace.");
+                return Unsupported(step, Msg.Format(ProjectText.Ladder_RangeCrossesJunction, s, e, y));
             }
 
             return true;
@@ -1567,9 +1569,9 @@ public static partial class ProjectPlanner
                 ComputeFinalOrder(context, work));
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // Indeksy RiseFallTbl są przeliczane po każdej zmianie liczby lub typu styków zboczowych: 0..n-1 wg (Ys, Xs).
-        // Wiersz dostaje nowy RiseFallID tylko wtedy, gdy element zboczowy nie miał go wcześniej.
+        // [ERROR HANDLING AND EDGE CASES]
+        // RiseFallTbl indexes are recalculated after every change in the number or type of edge contacts: 0..n-1 by (Ys, Xs).
+        // A row gets a new RiseFallID only if the edge element did not have one before.
         private void PlanRiseFalls(LadderStripModel model, List<PlannedRiseFall> added, List<PlannedRiseFallIndex> indexes)
         {
             var edges = model.Elements
@@ -1595,9 +1597,9 @@ public static partial class ProjectPlanner
             }
         }
 
-        // [ARCHITEKTURA I ADR]
-        // Kolejność końcowa: szczeble źródła bez Return, minus usunięte i przenoszone, z wstawieniami względem kotwic
-        // (before przed kotwicą, after za nią, w kolejności manifestu), potem 'end', potem szczeble z sekcji append, na końcu Return.
+        // [ARCHITECTURE AND ADR]
+        // Final order: source rungs without Return, minus deleted and moved ones, with insertions relative to anchors
+        // (before precedes the anchor, after follows it, in manifest order), then 'end', then rungs from the append section, Return last.
         private List<int> ComputeFinalOrder(LadderContext context, LadderWork work)
         {
             var order = new List<int>();

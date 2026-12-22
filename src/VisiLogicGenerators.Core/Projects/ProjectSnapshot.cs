@@ -1,23 +1,23 @@
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Funkcja (podprogram) istniejąca w projekcie; <see cref="FunctionType"/> 3 oznacza podprogram użytkownika.</summary>
+/// <summary>Function (subroutine) existing in the project; <see cref="FunctionType"/> 3 denotes a user subroutine.</summary>
 public sealed record SnapshotFunction(int FuncId, string Name, int FunctionType);
 
-/// <summary>Operand istniejący w projekcie (<c>LdrOperands</c>).</summary>
+/// <summary>Operand existing in the project (<c>LdrOperands</c>).</summary>
 public sealed record SnapshotOperand(int Type, int Address, string Description);
 
-/// <summary>Stała liczbowa (operand typu 37) istniejąca w projekcie.</summary>
+/// <summary>Numeric constant (operand of type 37) existing in the project.</summary>
 public sealed record SnapshotConstant(int Address, decimal Value);
 
-/// <summary>Ekran HMI istniejący w projekcie (<c>Pages</c>); <see cref="ElementCount"/> to liczba jego elementów w <c>HMI_Elements</c>.</summary>
+/// <summary>HMI screen existing in the project (<c>Pages</c>); <see cref="ElementCount"/> is the number of its elements in <c>HMI_Elements</c>.</summary>
 public sealed record SnapshotPage(int Id, string Description, int Guid, int ModuleId)
 {
-    /// <summary>Liczba elementów HMI ekranu (0 = pusty ekran).</summary>
+    /// <summary>Number of HMI elements of the screen (0 = empty screen).</summary>
     public int ElementCount { get; init; }
 }
 
 /// <summary>
-/// Element ekranu HMI (<c>HMI_Elements</c>) z kolumnami potrzebnymi edycji ekranów; <see cref="Binary"/> to property bag (null, gdy element go nie ma).
+/// HMI screen element (<c>HMI_Elements</c>) with the columns needed to edit screens; <see cref="Binary"/> is the property bag (null when the element has none).
 /// </summary>
 public sealed record SnapshotHmiElement(
     int Id,
@@ -42,28 +42,28 @@ public sealed record SnapshotHmiElement(
     int VarOprndAddr,
     byte[]? Binary);
 
-/// <summary>Powiązanie elementu HMI z operandem (<c>HMI_Operands</c>); <see cref="Purpose"/> 1 = zmienna, 2 = dotyk, 5 = widoczność.</summary>
+/// <summary>Binding of an HMI element to an operand (<c>HMI_Operands</c>); <see cref="Purpose"/> 1 = variable, 2 = touch, 5 = visibility.</summary>
 public sealed record SnapshotHmiOperand(int ElementId, int Type, int Address, int Purpose);
 
-/// <summary>Trend istniejący w projekcie; <see cref="CurveCount"/> to liczba krzywych (grupowanie po CurveID).</summary>
+/// <summary>Trend existing in the project; <see cref="CurveCount"/> is the number of curves (grouped by CurveID).</summary>
 public sealed record SnapshotTrend(int TrendId, string Name, int HistoryPoints, int CurveCount);
 
-/// <summary>Szczebel drabinki (<c>LdrStrips</c>): <see cref="Label"/> to <c>LblName</c>, <see cref="Comment"/> to komentarz szczebla.</summary>
+/// <summary>Ladder rung (<c>LdrStrips</c>): <see cref="Label"/> is <c>LblName</c>, <see cref="Comment"/> is the rung comment.</summary>
 public sealed record SnapshotStrip(int StripId, int FuncId, int SeqNum, bool IsReturn, string Comment, string Label, int Height);
 
-/// <summary>Element szczebla (<c>LdrElements</c>), także linie 100 i 101; <see cref="Flow"/> to <c>LineFlowDirection</c>.</summary>
+/// <summary>Rung element (<c>LdrElements</c>), including 100 and 101 lines; <see cref="Flow"/> is <c>LineFlowDirection</c>.</summary>
 public sealed record SnapshotElement(int ElementId, int StripId, int Type, int Xs, int Ys, int Dx, int Dy, int Flow);
 
-/// <summary>Powiązanie elementu z operandem (<c>LdrElmsOprs</c>); <see cref="Address"/> stałej (typ 37) to jej indeks.</summary>
+/// <summary>Binding of an element to an operand (<c>LdrElmsOprs</c>); the <see cref="Address"/> of a constant (type 37) is its index.</summary>
 public sealed record SnapshotBinding(int ElementId, int Type, int Address, int InIdx, int OutIdx);
 
-/// <summary>Wiersz tabeli zboczy (<c>RiseFallTbl</c>) styku 202 albo 203.</summary>
+/// <summary>Row of the edge table (<c>RiseFallTbl</c>) of a 202 or 203 contact.</summary>
 public sealed record SnapshotRiseFall(int RiseFallId, int ElementId, int StripId, int Index);
 
-/// <summary>Element sprzętowy projektu (<c>HW_Elements</c>): jednostka (GT1), konfiguracja I/O (GT2) albo moduł (GT3, szyna 1, pozycja 1..8).</summary>
+/// <summary>Hardware element of the project (<c>HW_Elements</c>): unit (GT1), I/O configuration (GT2) or module (GT3, rail 1, position 1..8).</summary>
 public sealed record SnapshotHwElement(int ElementId, int GeneralType, string Model, int RailIndex, int Position);
 
-/// <summary>Wiersz <c>HW_Elements_Operands</c>: proste wejście/wyjście (IOID -1) albo slot operandu kanału Memory Linked.</summary>
+/// <summary>Row of <c>HW_Elements_Operands</c>: a plain input/output (IOID -1) or an operand slot of a Memory Linked channel.</summary>
 public sealed record SnapshotHwOperand(
     int ElementId,
     int IoId,
@@ -78,19 +78,19 @@ public sealed record SnapshotHwOperand(
     int Units);
 
 /// <summary>
-/// Odczytany z bazy projektu stan potrzebny plannerowi: maksima identyfikatorów, listy nazw i zapisywane operandy.
+/// State read from the project database that the planner needs: identifier maxima, name lists and written operands.
 /// </summary>
 /// <remarks>
-/// [ARCHITEKTURA I ADR]
-/// Snapshot jest czystymi danymi (bez typów OleDb), więc <see cref="ProjectPlanner"/> testuje się bez providera Jet.
-/// [OSTRZEŻENIA I KONSEKWENCJE]
-/// Wartość ProjectTable 58 (podpis projektu) nigdy nie trafia do snapshotu; przechowywana jest tylko jej długość.
+/// [ARCHITECTURE AND ADR]
+/// The snapshot is pure data (no OleDb types), so <see cref="ProjectPlanner"/> is tested without the Jet provider.
+/// [WARNINGS AND CONSEQUENCES]
+/// The value of ProjectTable 58 (project signature) never gets into the snapshot; only its length is kept.
 /// </remarks>
 public sealed class ProjectSnapshot
 {
     /// <summary>
-    /// Profil schematu bazy projektu (rodzina i obecne tabele/kolumny); null = pełny schemat bieżącej rodziny
-    /// (snapshot zbudowany ręcznie, np. w testach), więc planer nie stosuje ograniczeń rodzin C i D.
+    /// Schema profile of the project database (family and existing tables/columns); null = full schema of the current family
+    /// (a hand-built snapshot, e.g. in tests), so the planner does not apply the restrictions of families C and D.
     /// </summary>
     public ProjectSchemaProfile? Schema { get; init; }
 
@@ -108,7 +108,7 @@ public sealed class ProjectSnapshot
 
     public int MaxTrendId { get; init; }
 
-    /// <summary>Największy GUID spośród elementów HMI, ekranów, DLU, palet i funkcji; nowe GUID-y są kolejne.</summary>
+    /// <summary>Highest GUID among HMI elements, screens, DLU, palettes and functions; new GUIDs follow consecutively.</summary>
     public int MaxGuid { get; init; }
 
     public IReadOnlyList<SnapshotFunction> Functions { get; init; } = [];
@@ -119,47 +119,47 @@ public sealed class ProjectSnapshot
 
     public IReadOnlyList<SnapshotPage> Pages { get; init; } = [];
 
-    /// <summary>Strona startowa projektu: ekran o najmniejszym <c>Id</c> w module 1 (null, gdy projekt takiej strony nie ma).</summary>
+    /// <summary>Startup page of the project: the screen with the lowest <c>Id</c> in module 1 (null when the project has no such page).</summary>
     public SnapshotPage? StartupPage => Pages.Where(p => p.ModuleId == 1).OrderBy(p => p.Id).FirstOrDefault();
 
     public IReadOnlyList<SnapshotTrend> Trends { get; init; } = [];
 
-    /// <summary>Szczeble wszystkich funkcji (potrzebne wyłącznie sekcji <c>ladder</c>; domyślnie puste).</summary>
+    /// <summary>Rungs of all functions (needed only by the <c>ladder</c> section; empty by default).</summary>
     public IReadOnlyList<SnapshotStrip> Strips { get; init; } = [];
 
-    /// <summary>Elementy wszystkich szczebli (potrzebne wyłącznie sekcji <c>ladder</c>; domyślnie puste).</summary>
+    /// <summary>Elements of all rungs (needed only by the <c>ladder</c> section; empty by default).</summary>
     public IReadOnlyList<SnapshotElement> Elements { get; init; } = [];
 
-    /// <summary>Powiązania elementów z operandami (potrzebne wyłącznie sekcji <c>ladder</c>; domyślnie puste).</summary>
+    /// <summary>Bindings of elements to operands (needed only by the <c>ladder</c> section; empty by default).</summary>
     public IReadOnlyList<SnapshotBinding> Bindings { get; init; } = [];
 
-    /// <summary>Wiersze tabeli zboczy (potrzebne wyłącznie sekcji <c>ladder</c>; domyślnie puste).</summary>
+    /// <summary>Rows of the edge table (needed only by the <c>ladder</c> section; empty by default).</summary>
     public IReadOnlyList<SnapshotRiseFall> RiseFalls { get; init; } = [];
 
-    /// <summary>Operandy (typ, adres) zapisywane już przez istniejące szczeble (<c>OprndOutIdx &gt; 0</c>).</summary>
+    /// <summary>Operands (type, address) already written by existing rungs (<c>OprndOutIdx &gt; 0</c>).</summary>
     public IReadOnlySet<(int Type, int Address)> WrittenOperands { get; init; } = new HashSet<(int Type, int Address)>();
 
-    /// <summary>Elementy wszystkich ekranów HMI (potrzebne wyłącznie operacjom <c>displays.operations</c>; domyślnie puste).</summary>
+    /// <summary>Elements of all HMI screens (needed only by <c>displays.operations</c>; empty by default).</summary>
     public IReadOnlyList<SnapshotHmiElement> HmiElements { get; init; } = [];
 
-    /// <summary>Wiersze <c>HMI_Operands</c> (potrzebne wyłącznie operacjom <c>displays.operations</c>; domyślnie puste).</summary>
+    /// <summary>Rows of <c>HMI_Operands</c> (needed only by <c>displays.operations</c>; empty by default).</summary>
     public IReadOnlyList<SnapshotHmiOperand> HmiOperands { get; init; } = [];
 
-    /// <summary>Czy w <c>DownloadDLUs</c> jest wolny slot (<c>TopicType</c> -1, <c>InUse</c> False) wzorcowy dla usuwanego elementu HMI.</summary>
+    /// <summary>Whether <c>DownloadDLUs</c> has a free slot (<c>TopicType</c> -1, <c>InUse</c> False) serving as the pattern for a removed HMI element.</summary>
     public bool HasFreeDluSlot { get; init; }
 
-    /// <summary>Elementy sprzętowe projektu (<c>HW_Elements</c>); puste, gdy tabeli brak.</summary>
+    /// <summary>Hardware elements of the project (<c>HW_Elements</c>); empty when the table is missing.</summary>
     public IReadOnlyList<SnapshotHwElement> HwElements { get; init; } = [];
 
-    /// <summary>Wiersze <c>HW_Elements_Operands</c> (proste I/O i sloty Memory Linked); puste, gdy tabeli brak.</summary>
+    /// <summary>Rows of <c>HW_Elements_Operands</c> (plain I/O and Memory Linked slots); empty when the table is missing.</summary>
     public IReadOnlyList<SnapshotHwOperand> HwOperands { get; init; } = [];
 
-    /// <summary>Wejścia (typ 9) i wyjścia (typ 10) użyte w drabince (<c>LdrElmsOprs</c>).</summary>
+    /// <summary>Inputs (type 9) and outputs (type 10) used in the ladder (<c>LdrElmsOprs</c>).</summary>
     public IReadOnlySet<(int Type, int Address)> IoUsedInLadder { get; init; } = new HashSet<(int Type, int Address)>();
 
-    /// <summary>Wejścia (typ 9) i wyjścia (typ 10) użyte w HMI (<c>HMI_Operands</c>, zmienna elementu <c>HMI_Elements</c>).</summary>
+    /// <summary>Inputs (type 9) and outputs (type 10) used in HMI (<c>HMI_Operands</c>, variable of an <c>HMI_Elements</c> element).</summary>
     public IReadOnlySet<(int Type, int Address)> IoUsedInHmi { get; init; } = new HashSet<(int Type, int Address)>();
 
-    /// <summary>Długość wartości ProjectTable 58 (0 = brak); zależy od daty podpisu, poprawność ocenia <see cref="ProjectSignature"/>.</summary>
+    /// <summary>Length of the ProjectTable 58 value (0 = none); it depends on the signature date, correctness is judged by <see cref="ProjectSignature"/>.</summary>
     public int Pt58Length { get; init; }
 }

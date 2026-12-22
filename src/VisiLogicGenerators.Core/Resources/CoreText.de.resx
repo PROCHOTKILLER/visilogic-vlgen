@@ -508,19 +508,19 @@
     <value>Unbekannter Code {0} eines Kontaktplanelements: Die Zugriffsrichtung wurde aus dem Pin abgeleitet (Feld inferred). Operanden: {1}.</value>
   </data>
   <data name="Xref_MeaningNoWriter" xml:space="preserve">
-    <value>werden gelesen, aber nirgends geschrieben (Kontaktplan, HMI, Hardware)</value>
+    <value>gelesen, aber nirgends geschrieben werden (Kontaktplan, HMI, Hardware)</value>
   </data>
   <data name="Xref_MeaningNoReader" xml:space="preserve">
-    <value>werden geschrieben, aber nirgends gelesen</value>
+    <value>geschrieben, aber nirgends gelesen werden</value>
   </data>
   <data name="Xref_MeaningBothWrite" xml:space="preserve">
-    <value>werden sowohl vom Kontaktplan als auch vom HMI geschrieben</value>
+    <value>sowohl vom Kontaktplan als auch vom HMI geschrieben werden</value>
   </data>
   <data name="Xref_MeaningMultipleCoils" xml:space="preserve">
-    <value>werden von mehreren direkten Spulen gesteuert (die zuletzt ausgeführte gewinnt)</value>
+    <value>von mehreren direkten Spulen gesteuert werden (die zuletzt ausgeführte gewinnt)</value>
   </data>
   <data name="Xref_Finding" xml:space="preserve">
-    <value>Operanden ({0}): {1} ({2} aus der Abfrage {3}).</value>
+    <value>Operanden, die {0}: {1} ({2} aus der Abfrage {3}).</value>
   </data>
   <data name="Xref_MoreListed" xml:space="preserve">
     <value>{0} (+{1} weitere)</value>

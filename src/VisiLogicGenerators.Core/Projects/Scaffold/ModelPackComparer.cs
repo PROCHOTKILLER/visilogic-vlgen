@@ -1,17 +1,19 @@
 using System.Globalization;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
-/// <summary>Porównanie dwóch paczek modelu: schemat strukturalnie (z Seed) i dane tabela po tabeli.</summary>
+/// <summary>Comparison of two model packs: the schema structurally (including Seed) and the data table by table.</summary>
 public static class ModelPackComparer
 {
-    /// <summary>Domyślny limit zgłaszanych różnic (po przekroczeniu dopisywana jest informacja o pominięciu reszty).</summary>
+    /// <summary>Default limit of reported differences (when exceeded, a note that the rest was omitted is appended).</summary>
     public const int DefaultMaxDifferences = 200;
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Samosprawdzenie importu: baza zbudowana z paczki i zaimportowana ponownie musi dać paczkę równą oryginałowi.
-    // Nagłówek (Id, źródło, daty) nie jest porównywany, bo różni się z założenia; liczy się schemat i dane.
-    /// <summary>Zwraca listę różnic między paczką oczekiwaną a uzyskaną; pusta lista oznacza zgodność.</summary>
+    // [INTENT AND RATIONALE]
+    // Import self-check: the database built from the pack and imported again must give a pack equal to the original.
+    // The header (Id, source, dates) is not compared because it differs by design; the schema and the data are what counts.
+    /// <summary>Returns the list of differences between the expected and the actual pack; an empty list means they match.</summary>
     public static IReadOnlyList<string> Compare(ModelPack expected, ModelPack actual, int maxDifferences = DefaultMaxDifferences)
     {
         ArgumentNullException.ThrowIfNull(expected);
@@ -30,12 +32,12 @@ public static class ModelPackComparer
 
         foreach (var name in expectedTables.Keys.Where(k => !actualTables.ContainsKey(k)))
         {
-            differences.Add($"schemat: brak tabeli {name}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffMissingTable, name));
         }
 
         foreach (var name in actualTables.Keys.Where(k => !expectedTables.ContainsKey(k)))
         {
-            differences.Add($"schemat: nadmiarowa tabela {name}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffExtraTable, name));
         }
 
         foreach (var (name, left) in expectedTables)
@@ -50,29 +52,29 @@ public static class ModelPackComparer
         var actualViews = actual.Views.ToDictionary(v => v.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var name in expectedViews.Keys.Where(k => !actualViews.ContainsKey(k)))
         {
-            differences.Add($"schemat: brak widoku {name}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffMissingView, name));
         }
 
         foreach (var name in actualViews.Keys.Where(k => !expectedViews.ContainsKey(k)))
         {
-            differences.Add($"schemat: nadmiarowy widok {name}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffExtraView, name));
         }
 
         foreach (var (name, left) in expectedViews)
         {
             if (actualViews.TryGetValue(name, out var right) && !string.Equals(left.Command, right.Command, StringComparison.Ordinal))
             {
-                differences.Add($"schemat: widok {name} ma inne polecenie SQL");
+                differences.Add(Msg.Format(ProjectText.Scaffold_DiffViewCommand, name));
             }
         }
     }
 
     private static void CompareTable(ModelPackTable expected, ModelPackTable actual, Differences differences)
     {
-        var path = "schemat: " + expected.Name;
+        var path = Msg.Format(ProjectText.Scaffold_DiffSchemaPath, expected.Name);
         if (expected.Columns.Count != actual.Columns.Count)
         {
-            differences.Add($"{path}: liczba kolumn {expected.Columns.Count} -> {actual.Columns.Count}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffColumnCount, path, expected.Columns.Count, actual.Columns.Count));
         }
 
         var actualColumns = actual.Columns.ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
@@ -81,14 +83,14 @@ public static class ModelPackComparer
             var left = expected.Columns[i];
             if (!actualColumns.TryGetValue(left.Name, out var right))
             {
-                differences.Add($"{path}: brak kolumny {left.Name}");
+                differences.Add(Msg.Format(ProjectText.Scaffold_DiffMissingColumn, path, left.Name));
                 continue;
             }
 
             var actualPosition = actual.Columns.ToList().IndexOf(right);
             if (actualPosition != i)
             {
-                differences.Add($"{path}.{left.Name}: pozycja {i} -> {actualPosition}");
+                differences.Add(Msg.Format(ProjectText.Scaffold_DiffColumnPosition, path, left.Name, i, actualPosition));
             }
 
             CompareColumn($"{path}.{left.Name}", left, right, differences);
@@ -97,7 +99,7 @@ public static class ModelPackComparer
         var expectedColumnNames = expected.Columns.Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var extra in actual.Columns.Where(c => !expectedColumnNames.Contains(c.Name)))
         {
-            differences.Add($"{path}: nadmiarowa kolumna {extra.Name}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffExtraColumn, path, extra.Name));
         }
 
         CompareIndexes(path, expected, actual, differences);
@@ -132,10 +134,10 @@ public static class ModelPackComparer
         var actualIndexes = actual.Indexes.ToDictionary(i => i.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var left in expected.Indexes)
         {
-            var label = $"{path}: indeks {left.Name}";
+            var label = Msg.Format(ProjectText.Scaffold_DiffIndexLabel, path, left.Name);
             if (!actualIndexes.TryGetValue(left.Name, out var right))
             {
-                differences.Add($"{label} nie istnieje");
+                differences.Add(Msg.Format(ProjectText.Scaffold_DiffNotFound, label));
                 continue;
             }
 
@@ -148,7 +150,7 @@ public static class ModelPackComparer
         var expectedNames = expected.Indexes.Select(i => i.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var extra in actual.Indexes.Where(i => !expectedNames.Contains(i.Name)))
         {
-            differences.Add($"{path}: nadmiarowy indeks {extra.Name}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffExtraIndex, path, extra.Name));
         }
     }
 
@@ -157,10 +159,10 @@ public static class ModelPackComparer
         var actualKeys = actual.Keys.ToDictionary(k => k.Name, StringComparer.OrdinalIgnoreCase);
         foreach (var left in expected.Keys)
         {
-            var label = $"{path}: klucz {left.Name}";
+            var label = Msg.Format(ProjectText.Scaffold_DiffKeyLabel, path, left.Name);
             if (!actualKeys.TryGetValue(left.Name, out var right))
             {
-                differences.Add($"{label} nie istnieje");
+                differences.Add(Msg.Format(ProjectText.Scaffold_DiffNotFound, label));
                 continue;
             }
 
@@ -175,7 +177,7 @@ public static class ModelPackComparer
         var expectedNames = expected.Keys.Select(k => k.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var extra in actual.Keys.Where(k => !expectedNames.Contains(k.Name)))
         {
-            differences.Add($"{path}: nadmiarowy klucz {extra.Name}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffExtraKey, path, extra.Name));
         }
     }
 
@@ -193,12 +195,12 @@ public static class ModelPackComparer
 
         foreach (var name in expectedData.Keys.Where(k => !actualData.ContainsKey(k)))
         {
-            differences.Add($"dane: brak danych tabeli {name}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffMissingTableData, name));
         }
 
         foreach (var name in actualData.Keys.Where(k => !expectedData.ContainsKey(k)))
         {
-            differences.Add($"dane: nadmiarowe dane tabeli {name}");
+            differences.Add(Msg.Format(ProjectText.Scaffold_DiffExtraTableData, name));
         }
 
         foreach (var (name, left) in expectedData)
@@ -208,16 +210,16 @@ public static class ModelPackComparer
                 continue;
             }
 
-            var label = "dane: " + name;
+            var label = Msg.Format(ProjectText.Scaffold_DiffDataPath, name);
             if (!left.Columns.SequenceEqual(right.Columns, StringComparer.OrdinalIgnoreCase))
             {
-                differences.Add($"{label}: inne kolumny ({string.Join(",", left.Columns)} -> {string.Join(",", right.Columns)})");
+                differences.Add(Msg.Format(ProjectText.Scaffold_DiffColumnsChanged, label, string.Join(",", left.Columns), string.Join(",", right.Columns)));
                 continue;
             }
 
             if (left.Rows.Count != right.Rows.Count)
             {
-                differences.Add($"{label}: liczba wierszy {left.Rows.Count} -> {right.Rows.Count}");
+                differences.Add(Msg.Format(ProjectText.Scaffold_DiffRowCount, label, left.Rows.Count, right.Rows.Count));
                 continue;
             }
 
@@ -230,7 +232,7 @@ public static class ModelPackComparer
                 {
                     if (!ModelPackValues.AreEqual(leftRows[r][c], rightRows[r][c]))
                     {
-                        differences.Add($"{label}: wiersz {r}, kolumna {left.Columns[c]}: {Show(leftRows[r][c])} -> {Show(rightRows[r][c])}");
+                        differences.Add(Msg.Format(ProjectText.Scaffold_DiffCell, label, r, left.Columns[c], Show(leftRows[r][c]), Show(rightRows[r][c])));
                     }
                 }
             }
@@ -272,7 +274,7 @@ public static class ModelPackComparer
         {
             if (_total > _items.Count)
             {
-                _items.Add($"... pominięto {_total - _items.Count} kolejnych różnic (łącznie {_total})");
+                _items.Add(Msg.Format(ProjectText.Scaffold_DiffTruncated, _total - _items.Count, _total));
             }
 
             return _items;

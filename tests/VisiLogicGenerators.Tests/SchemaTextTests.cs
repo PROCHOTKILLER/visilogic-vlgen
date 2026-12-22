@@ -16,13 +16,6 @@ public sealed class SchemaTextTests
 {
     private static readonly string[] Languages = ["de", "pl"];
 
-    // [TODO]
-    // These areas still carry Polish attribute texts; remove an entry when its stage adds the translations.
-    private static readonly string[] NotYetLocalizedNamespaces =
-    [
-        "VisiLogicGenerators.Core.Projects",
-    ];
-
     [Fact]
     public void Satellites_HaveSameKeysAndNoEmptyValues()
     {
@@ -132,9 +125,7 @@ public sealed class SchemaTextTests
 
     private static List<string> DescriptionKeys()
     {
-        var types = typeof(DefinitionSchemas).Assembly.GetTypes()
-            .Where(t => !NotYetLocalizedNamespaces.Any(n =>
-                t.Namespace == n || (t.Namespace?.StartsWith(n + ".", StringComparison.Ordinal) ?? false)));
+        var types = typeof(DefinitionSchemas).Assembly.GetTypes();
 
         var keys = new List<string>();
         foreach (var type in types)

@@ -3,23 +3,25 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.CSharp.RuntimeBinder;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Obliczanie sumy kontrolnej tabeli <c>LdrFunctions</c> (CRC używany w podpisie projektu).</summary>
+/// <summary>Computation of the checksum of the <c>LdrFunctions</c> table (the CRC used in the project signature).</summary>
 public interface IFunctionTableCrc
 {
-    /// <summary>Liczy CRC tabeli funkcji bazy <paramref name="databasePath"/> (hasło dostawcy przekazywane przez wywołującego).</summary>
+    /// <summary>Computes the CRC of the function table of the database <paramref name="databasePath"/> (the provider password is passed by the caller).</summary>
     long Compute(string databasePath, string password);
 }
 
-/// <summary>Implementacja przez COM <c>UnUtGlb1.clsMD5</c> z instalacji VisiLogic (tylko proces x86).</summary>
+/// <summary>Implementation through the COM object <c>UnUtGlb1.clsMD5</c> from the VisiLogic installation (x86 process only).</summary>
 public sealed class ComFunctionTableCrc : IFunctionTableCrc
 {
     public const string ProgId = "UnUtGlb1.clsMD5";
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Biblioteka COM VisiLogic jest 32-bitowa i wymaga VisiLogic na stacji; bez COM podpis jest niedostępny.
+    // [WARNINGS AND CONSEQUENCES]
+    // The VisiLogic COM library is 32-bit and requires VisiLogic on the machine; without COM the signature is not available.
     public static bool IsAvailable => !Environment.Is64BitProcess && Type.GetTypeFromProgID(ProgId) is not null;
 
     public long Compute(string databasePath, string password)
@@ -28,11 +30,11 @@ public sealed class ComFunctionTableCrc : IFunctionTableCrc
         ArgumentNullException.ThrowIfNull(password);
 
         var md5Type = Type.GetTypeFromProgID(ProgId)
-            ?? throw new PlatformNotSupportedException($"Brak biblioteki COM {ProgId} (wymaga instalacji VisiLogic i procesu x86).");
+            ?? throw new PlatformNotSupportedException(Msg.Format(ProjectText.Signer_MissingComLibrary, ProgId));
         var connectionType = Type.GetTypeFromProgID("ADODB.Connection")
-            ?? throw new PlatformNotSupportedException("Brak biblioteki COM ADODB.Connection.");
+            ?? throw new PlatformNotSupportedException(Msg.Format(ProjectText.Signer_MissingAdodb, "ADODB.Connection"));
         var recordsetType = Type.GetTypeFromProgID("ADODB.Recordset")
-            ?? throw new PlatformNotSupportedException("Brak biblioteki COM ADODB.Recordset.");
+            ?? throw new PlatformNotSupportedException(Msg.Format(ProjectText.Signer_MissingAdodb, "ADODB.Recordset"));
 
         object? md5 = null;
         object? connection = null;
@@ -43,9 +45,9 @@ public sealed class ComFunctionTableCrc : IFunctionTableCrc
             connection = Activator.CreateInstance(connectionType);
             recordset = Activator.CreateInstance(recordsetType);
 
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // ADODB wymaga własnego połączenia (Jet 4.0 + hasło dostawcy); Recordset jest statyczny (CursorLocation 3),
-            // a CRC liczy biblioteka VisiLogic na zbiorze wierszy posortowanym po FuncID.
+            // [INTENT AND RATIONALE]
+            // ADODB requires its own connection (Jet 4.0 + provider password); the Recordset is static (CursorLocation 3),
+            // and the CRC is computed by the VisiLogic library over the set of rows sorted by FuncID.
             dynamic dynamicConnection = connection!;
             dynamicConnection.Open($"Provider=Microsoft.Jet.OLEDB.4.0;Data Source={databasePath};Jet OLEDB:Database Password={password};Mode=Read");
 
@@ -59,11 +61,11 @@ public sealed class ComFunctionTableCrc : IFunctionTableCrc
         }
         catch (COMException ex)
         {
-            throw new InvalidDataException($"Błąd COM przy liczeniu CRC tabeli funkcji (0x{ex.HResult:X8}).", ex);
+            throw new InvalidDataException(Msg.Format(ProjectText.Signer_CrcComError, ex.HResult), ex);
         }
         catch (RuntimeBinderException ex)
         {
-            throw new InvalidDataException("Biblioteka COM VisiLogic ma nieoczekiwany interfejs (GenerateCrcFromResulSetData).", ex);
+            throw new InvalidDataException(ProjectText.Signer_UnexpectedInterface, ex);
         }
         finally
         {
@@ -89,13 +91,13 @@ public sealed class ComFunctionTableCrc : IFunctionTableCrc
         }
         catch (COMException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Zamknięcie jest best-effort: błąd COM przy sprzątaniu nie może zasłonić wyniku ani pierwotnego błędu.
+            // [ERROR HANDLING AND EDGE CASES]
+            // Closing is best-effort: a COM error during cleanup must not hide the result or the original error.
         }
         catch (RuntimeBinderException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Obiekt bez metody Close (nieotwarty) pomijamy.
+            // [ERROR HANDLING AND EDGE CASES]
+            // An object without a Close method (not opened) is skipped.
         }
     }
 
@@ -108,15 +110,15 @@ public sealed class ComFunctionTableCrc : IFunctionTableCrc
     }
 }
 
-/// <summary>Wynik podpisywania: czy podpis zapisano i jaką wartość <c>VscrlPos</c> trzeba było ustawić nowej funkcji.</summary>
+/// <summary>Result of signing: whether the signature was written and which <c>VscrlPos</c> value had to be set for the new function.</summary>
 public sealed record SignResult(bool Signed, int VscrlPos);
 
-/// <summary>Pola ProjectTable potrzebne do podpisu: znacznik czasu (ID 121) i podpis (ID 58); wartości nie trafiają do logów.</summary>
+/// <summary>ProjectTable fields needed for the signature: the timestamp (ID 121) and the signature (ID 58); the values do not reach the logs.</summary>
 public sealed record SignatureFields(string? Pt121, string? Pt58)
 {
     public override string ToString() => nameof(SignatureFields);
 
-    /// <summary>Czyta oba pola z bazy projektu (połączenie tylko do odczytu).</summary>
+    /// <summary>Reads both fields from the project database (read-only connection).</summary>
     public static SignatureFields Read(VisiLogicDatabaseOptions database, string databasePath)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -150,16 +152,16 @@ public sealed record SignatureFields(string? Pt121, string? Pt58)
     }
 }
 
-/// <summary>Podpis projektu (ProjectTable 58) po dodaniu funkcji: czysta arytmetyka oraz zapis do bazy.</summary>
+/// <summary>Project signature (ProjectTable 58) after adding functions: pure arithmetic and writing to the database.</summary>
 public sealed class ProjectSigner(VisiLogicDatabaseOptions database, IFunctionTableCrc crc)
 {
     public const int MaxVscrlPos = 200;
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Nowy podpis to cały wzór ProjectSignature dla niezmienionego PT121 i nowego CRC. Warunki:
-    // 1) wzór z CRC odniesienia odtwarza bieżący podpis znak w znak (inaczej źródło jest niepodpisane lub wzór nie pasuje);
-    // 2) suma części środkowej mieści się w 10 cyfrach (CRC ujemne jest dozwolone, VisiLogic sam je zapisuje);
-    // 3) długość podpisu się nie zmienia. Warunek 2 można spełnić solą w VscrlPos, warunku 1 nie.
+    // [ALGORITHM AND MATH]
+    // The new signature is the whole ProjectSignature formula for an unchanged PT121 and the new CRC. Conditions:
+    // 1) the formula with the reference CRC reproduces the current signature character for character (otherwise the source is unsigned or the formula does not match);
+    // 2) the sum of the middle part fits in 10 digits (a negative CRC is allowed, VisiLogic writes it itself);
+    // 3) the length of the signature does not change. Condition 2 can be satisfied with a salt in VscrlPos, condition 1 cannot.
     public static bool TryComputeSignature(string? pt121, string? pt58Reference, long crcReference, long crcNew, out string? signature)
     {
         signature = null;
@@ -177,7 +179,7 @@ public sealed class ProjectSigner(VisiLogicDatabaseOptions database, IFunctionTa
         return true;
     }
 
-    /// <summary>Czy wzór z CRC odniesienia odtwarza bieżący podpis (warunek bezpiecznego przepisania podpisu).</summary>
+    /// <summary>Whether the formula with the reference CRC reproduces the current signature (condition for safely rewriting the signature).</summary>
     public static bool ReferenceMatches(string? pt121, string? pt58Reference, long crcReference) =>
         !string.IsNullOrEmpty(pt58Reference)
         && ProjectSignature.TryBuild(pt121, crcReference, out var reference)
@@ -185,20 +187,19 @@ public sealed class ProjectSigner(VisiLogicDatabaseOptions database, IFunctionTa
 
     public long ComputeCrc(string databasePath) => crc.Compute(databasePath, database.EffectivePassword);
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Gdy podpis kopii źródłowej nie odpowiada wzorowi, przerywamy bez zapisu: nadpisanie go dałoby plik, którego VisiLogic
-    // nie otworzy (Error 20101025). Gdy suma części środkowej z nowym CRC wychodzi poza 10 cyfr, zmieniamy VscrlPos nowej
-    // funkcji (0..200; pole kosmetyczne pozycji przewijania) i liczymy CRC ponownie. Po zapisie podpis jest odczytywany
-    // i sprawdzany jeszcze raz.
-    /// <summary>Podpisuje projekt po zapisie nowych funkcji; <paramref name="crcReference"/> to CRC niezmienionej kopii.</summary>
+    // [ERROR HANDLING AND EDGE CASES]
+    // When the signature of the source copy does not match the formula, we stop without writing: overwriting it would give a file
+    // that VisiLogic does not open (Error 20101025). When the sum of the middle part with the new CRC exceeds 10 digits, we change
+    // VscrlPos of the new function (0..200; a cosmetic scroll position field) and compute the CRC again. After writing, the signature
+    // is read back and checked once more.
+    /// <summary>Signs the project after new functions are written; <paramref name="crcReference"/> is the CRC of the unchanged copy.</summary>
     public SignResult Sign(string databasePath, long crcReference, int newFuncId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         var fields = SignatureFields.Read(database, databasePath);
         if (!ReferenceMatches(fields.Pt121, fields.Pt58, crcReference))
         {
-            throw new InvalidDataException(
-                "Podpis kopii źródłowej (ProjectTable 58) nie odpowiada wzorowi z ProjectTable 121 i CRC tabeli funkcji; projektu nie podpisano. Otwórz i zapisz źródło w VisiLogic, potem powtórz.");
+            throw new InvalidDataException(ProjectText.Signer_SourceSignatureMismatch);
         }
 
         for (var position = 0; position <= MaxVscrlPos; position++)
@@ -215,14 +216,14 @@ public sealed class ProjectSigner(VisiLogicDatabaseOptions database, IFunctionTa
                 var written = SignatureFields.Read(database, databasePath);
                 if (ProjectSignature.Check(written.Pt121, written.Pt58, ComputeCrc(databasePath)) != ProjectSignatureState.Verified)
                 {
-                    throw new InvalidDataException("Zapisany podpis projektu nie przeszedł kontroli wzoru i CRC.");
+                    throw new InvalidDataException(ProjectText.Signer_VerificationFailed);
                 }
 
                 return new SignResult(true, position);
             }
         }
 
-        throw new InvalidDataException("Nie udało się dobrać poprawnego podpisu projektu (część środkowa poza 10 cyframi dla VscrlPos 0..200).");
+        throw new InvalidDataException(ProjectText.Signer_NoValidSignature);
     }
 
     private void WritePt58(string databasePath, string value)
@@ -234,7 +235,7 @@ public sealed class ProjectSigner(VisiLogicDatabaseOptions database, IFunctionTa
             command.Parameters.Add(new OleDbParameter { OleDbType = OleDbType.VarWChar, Value = value });
             if (command.ExecuteNonQuery() != 1)
             {
-                throw new InvalidDataException("Nie zaktualizowano ProjectTable 58 (oczekiwano jednego wiersza).");
+                throw new InvalidDataException(ProjectText.Signer_UpdateFailed);
             }
         }
         finally

@@ -1,17 +1,19 @@
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Kontrola funkcji manifestu względem schematu bazy projektu (PRJ042).</summary>
+/// <summary>Check of the manifest features against the database schema of the project (PRJ042).</summary>
 public static partial class ProjectPlanner
 {
     private sealed partial class Builder
     {
-        // [ARCHITEKTURA I ADR]
-        // Rodziny V130 (Compact) i legacy (DatabaseVersion 28) obsługują operandy, podprogramy, wywołania i sekcję ladder,
-        // ale ekrany HMI i trendy mają inny schemat, którego writer jeszcze nie zapisuje. Kontrola jest jednym przebiegiem
-        // na końcu planowania, więc nie zmienia kolejności ani wyniku wcześniejszych sprawdzeń. Snapshot bez profilu
-        // (Schema = null) oznacza pełny schemat bieżącej rodziny i nie podlega ograniczeniom.
+        // [ARCHITECTURE AND ADR]
+        // The V130 (Compact) and legacy (DatabaseVersion 28) families support operands, subroutines, calls and the ladder section,
+        // but HMI screens and trends have a different schema that the writer does not write yet. The check is a single pass
+        // at the end of planning, so it does not change the order or the result of earlier checks. A snapshot without a profile
+        // (Schema = null) means the full schema of the current family and is not subject to restrictions.
         private void CheckSchemaFeatures()
         {
             var schema = _snapshot.Schema;
@@ -26,7 +28,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.SchemaFeatureUnsupported,
-                    $"Ekrany HMI w rodzinie {schema.Describe()} nie są jeszcze obsługiwane.",
+                    Msg.Format(ProjectText.Schema_HmiUnsupported, schema.Describe()),
                     "displays");
             }
 
@@ -34,7 +36,7 @@ public static partial class ProjectPlanner
             {
                 Error(
                     ProjectIssueCodes.SchemaFeatureUnsupported,
-                    $"Trendy w rodzinie {schema.Describe()} nie są obsługiwane (schemat bazy: {(schema.HasTrends ? "inny układ trendów" : "brak tabel Trends i Curves")}).",
+                    Msg.Format(schema.HasTrends ? ProjectText.Schema_TrendsOtherLayout : ProjectText.Schema_TrendsNoTables, schema.Describe()),
                     "trends");
             }
 
@@ -43,9 +45,9 @@ public static partial class ProjectPlanner
                 return;
             }
 
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Bez RiseFallTbl styk zboczowy (202, 203) nie ma gdzie zapisać indeksu zbocza; zgłaszamy go z nazwą podprogramu
-            // i numerem szczebla (pozycja na liście szczebli zapisywanych w danym podprogramie, od 1).
+            // [ERROR HANDLING AND EDGE CASES]
+            // Without RiseFallTbl an edge contact (202, 203) has nowhere to store the edge index; we report it with the subroutine name
+            // and the rung number (position on the list of rungs written in the given subroutine, from 1).
             foreach (var function in _functions)
             {
                 for (var i = 0; i < function.Strips.Count; i++)
@@ -96,10 +98,12 @@ public static partial class ProjectPlanner
 
         private void ReportEdgeContact(string subroutine, int? rung)
         {
-            var place = rung is { } number ? $"podprogram '{subroutine}', szczebel {number}" : $"podprogram '{subroutine}'";
+            var place = rung is { } number
+                ? Msg.Format(ProjectText.Schema_PlaceSubroutineRung, subroutine, number)
+                : Msg.Format(ProjectText.Planner_PlaceSubroutine, subroutine);
             Error(
                 ProjectIssueCodes.SchemaFeatureUnsupported,
-                "Styki zboczowe (narastające i opadające) wymagają tabeli RiseFallTbl, której brak w schemacie bazy projektu.",
+                ProjectText.Schema_EdgeContactsUnsupported,
                 place);
         }
     }

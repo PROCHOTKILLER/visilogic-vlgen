@@ -2,36 +2,36 @@ using System.Globalization;
 
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
-/// <summary>Dane paczki po usunięciu artefaktów kompilacji i liczba usuniętych wierszy.</summary>
-/// <param name="Data">Dane bez artefaktów.</param>
-/// <param name="RemovedEvents">Usunięte wiersze dziennika kompilatora (<c>Events</c>).</param>
-/// <param name="RemovedDlus">Usunięte wiersze <c>DownloadDLUs</c> spoza szablonu.</param>
+/// <summary>Pack data after removal of build artifacts, and the number of removed rows.</summary>
+/// <param name="Data">Data without the artifacts.</param>
+/// <param name="RemovedEvents">Removed rows of the compiler log (<c>Events</c>).</param>
+/// <param name="RemovedDlus">Removed <c>DownloadDLUs</c> rows that are not part of the template.</param>
 public sealed record ModelPackStripResult(ModelPackData Data, int RemovedEvents, int RemovedDlus);
 
 /// <summary>
-/// Artefakty kompilacji VisiLogic w danych paczki modelu: dziennik kompilatora (<c>Events</c>) i skompilowane
-/// jednostki pobierania spoza szablonu (<c>DownloadDLUs</c> z <c>TemplateGuid = false</c>).
+/// VisiLogic build artifacts in model pack data: the compiler log (<c>Events</c>) and compiled download units that are not
+/// part of the template (<c>DownloadDLUs</c> with <c>TemplateGuid = false</c>).
 /// </summary>
 public static class ModelPackBuildArtifacts
 {
-    /// <summary>Tabela dziennika kompilatora.</summary>
+    /// <summary>The compiler log table.</summary>
     public const string EventsTable = "Events";
 
-    /// <summary>Rejestr jednostek pobierania (DLU).</summary>
+    /// <summary>The download unit (DLU) registry.</summary>
     public const string DownloadDlusTable = "DownloadDLUs";
 
-    /// <summary>Kolumna odróżniająca sloty szablonu (true) od jednostek dopisanych przy kompilacji (false).</summary>
+    /// <summary>The column that distinguishes template slots (true) from units added during compilation (false).</summary>
     public const string TemplateGuidColumn = "TemplateGuid";
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Pusty projekt zapisany po Build All zawiera dziennik kompilacji oraz DLU dopisane przez kompilator; jedno z nich
-    // przechowuje ścieżkę projektu i nazwę konta Windows. Świeży, nieskompilowany pusty projekt ma pusty dziennik i tylko
-    // sloty szablonu, więc paczka wraca do tego stanu, a VisiLogic odtwarza usunięte DLU przy następnym Build All.
-    // [ARCHITEKTURA I ADR]
-    // Czyszczenie działa tak samo przy imporcie i przy ponownym imporcie w samosprawdzeniu, dlatego nie powoduje MOD010.
+    // [INTENT AND RATIONALE]
+    // An empty project saved after Build All contains the compilation log and DLUs added by the compiler; one of them stores
+    // the project path and the Windows account name. A fresh, not yet compiled empty project has an empty log and only the
+    // template slots, so the pack is brought back to that state, and VisiLogic recreates the removed DLUs on the next Build All.
+    // [ARCHITECTURE AND ADR]
+    // The cleanup works the same way during the import and during the repeated import in the self-check, so it causes no MOD010.
     /// <summary>
-    /// Zwraca dane bez wierszy <c>Events</c> i bez wierszy <c>DownloadDLUs</c> spoza szablonu wraz z liczbą usuniętych
-    /// wierszy; tabele bez wymaganych kolumn pozostają bez zmian.
+    /// Returns the data without <c>Events</c> rows and without non-template <c>DownloadDLUs</c> rows, together with the number
+    /// of removed rows; tables without the required columns stay unchanged.
     /// </summary>
     public static ModelPackStripResult Strip(ModelPackData data)
     {
@@ -81,8 +81,8 @@ public static class ModelPackBuildArtifacts
         return rows.Count == table.Rows.Count ? table : table with { Rows = rows };
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Usuwany jest tylko wiersz z jawnym false (bool albo liczba 0); null lub nieczytelna wartość zostaje w paczce.
+    // [ERROR HANDLING AND EDGE CASES]
+    // Only a row with an explicit false (bool or the number 0) is removed; null or an unreadable value stays in the pack.
     private static bool IsExplicitFalse(object? value) => value switch
     {
         bool flag => !flag,

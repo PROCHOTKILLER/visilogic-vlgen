@@ -4,10 +4,10 @@ namespace VisiLogicGenerators.Core.Projects;
 
 public static partial class ProjectWriter
 {
-    // [ARCHITEKTURA I ADR]
-    // Zapis sekcji hardware dotyka wyłącznie HW_Elements, HW_Elements_Operands i LdrOperands (wiersze typów I/O). Nowe i zmienione
-    // wiersze LdrOperands przechodzą wcześniej przez WriteOperands, tu zostają tylko kasowania nieużywanych adresów I/O.
-    // Kolejność: operandy usuwanych elementów/kanałów -> usunięte elementy -> nowe elementy -> nowe wiersze operandów -> LdrOperands.
+    // [ARCHITECTURE AND ADR]
+    // Writing the hardware section touches only HW_Elements, HW_Elements_Operands and LdrOperands (rows of I/O types). New and changed
+    // LdrOperands rows go through WriteOperands earlier; only the deletions of unused I/O addresses remain here.
+    // Order: operands of removed elements/channels -> removed elements -> new elements -> new operand rows -> LdrOperands.
     private const string DeleteHwOperandsOfElementSql = "DELETE FROM HW_Elements_Operands WHERE ElementID = ?";
     private const string DeleteHwOperandsOfChannelSql = "DELETE FROM HW_Elements_Operands WHERE ElementID = ? AND IOID = ?";
     private const string DeleteHwElementSql = "DELETE FROM HW_Elements WHERE ElementID = ?";
@@ -21,8 +21,8 @@ public static partial class ProjectWriter
         "INSERT INTO HW_Elements_Operands (ElementID, IOID, IOGeneralType, IOType, IOgeneralIndex, OperandIndex, HW_Elmnt_Oprnd_Type, " +
         "HW_Elmnt_Oprnd_Adrs, HW_Elmnt_Oprnd_NetworkId, FilterType, Units) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Typ kolumny ExtenConfig nie jest potwierdzony na wielu projektach; zrzut referencyjny pokazuje tekst "11111111" (osiem kanałów szyny).
+    // [WARNINGS AND CONSEQUENCES]
+    // The type of the ExtenConfig column is not confirmed on many projects; the reference dump shows the text "11111111" (eight rail channels).
     private const string DefaultExtenConfig = "11111111";
 
     private static void WriteHardware(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan)

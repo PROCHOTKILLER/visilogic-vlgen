@@ -173,7 +173,7 @@ public sealed class InputSafetyTests : IDisposable
 
         // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
         // Odrzucony jedyny podprogram zostawia manifest bez sekcji, więc obok błędu ścieżki pojawia się też "pusty manifest".
-        var issue = Assert.Single(ex.Issues, i => i.Location == "subroutines, pozycja 1, file");
+        var issue = Assert.Single(ex.Issues, i => i.Location == "subroutines, entry 1, file");
         Assert.Contains("UNC", issue.Message, StringComparison.Ordinal);
         Assert.Contains(ex.Issues, i => i.Location == "manifest");
     }

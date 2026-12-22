@@ -76,7 +76,7 @@ public sealed class ProjectPlannerSchemaTests
         Assert.True(plan.HasErrors);
         var issue = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.SchemaFeatureUnsupported);
         Assert.Equal(ToolIssueSeverity.Error, issue.Severity);
-        Assert.Contains("Ekrany HMI", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("HMI screens", issue.Message, StringComparison.Ordinal);
         Assert.Equal("displays", issue.Location);
     }
 

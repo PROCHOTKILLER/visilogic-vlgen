@@ -6,9 +6,9 @@ using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Zmiana w <c>LdrOperands</c>: nowy operand (<see cref="IsNew"/>) albo aktualizacja opisu i power-up istniejącego.</summary>
-/// <param name="Description">Nowy opis; null = bez zmiany opisu istniejącego operandu.</param>
-/// <param name="PowerUp">Nowa wartość początkowa; null = bez zmiany.</param>
+/// <summary>Change in <c>LdrOperands</c>: a new operand (<see cref="IsNew"/>) or an update of the description and power-up value of an existing one.</summary>
+/// <param name="Description">New description; null = the description of an existing operand is not changed.</param>
+/// <param name="PowerUp">New initial value; null = no change.</param>
 public sealed record PlannedOperandChange(
     int Type,
     int Address,
@@ -19,10 +19,10 @@ public sealed record PlannedOperandChange(
     int FormatView,
     bool IsNew);
 
-/// <summary>Powiązanie zbocza (styk 202/203) z elementem w tabeli <c>RiseFallTbl</c>.</summary>
+/// <summary>Edge binding (contact 202/203) of an element in the <c>RiseFallTbl</c> table.</summary>
 public sealed record PlannedRiseFall(int RiseFallId, int ElementId, int StripId, int Index);
 
-/// <summary>Rung projektu: szczebel zwykły albo Return Strip nowej funkcji.</summary>
+/// <summary>Project rung: an ordinary rung or the Return Strip of a new function.</summary>
 public sealed record PlannedProjectStrip(
     int StripId,
     int FuncId,
@@ -33,8 +33,8 @@ public sealed record PlannedProjectStrip(
     IReadOnlyList<PlannedElement> Elements,
     IReadOnlyList<PlannedRiseFall> RiseFalls);
 
-/// <summary>Funkcja projektu: nowa (<see cref="IsNew"/>, z GUID-ami DLU) albo istniejąca z dopisywanymi szczeblami.</summary>
-/// <param name="RemovedStripIds">Puste szczeble szablonu (<c>StripID</c>) do usunięcia przed dopisaniem nowych; null = brak (tylko tryb <c>--template</c>).</param>
+/// <summary>Project function: a new one (<see cref="IsNew"/>, with DLU GUIDs) or an existing one with appended rungs.</summary>
+/// <param name="RemovedStripIds">Empty template rungs (<c>StripID</c>) to remove before appending the new ones; null = none (<c>--template</c> mode only).</param>
 public sealed record PlannedFunction(
     int FuncId,
     string Name,
@@ -44,12 +44,12 @@ public sealed record PlannedFunction(
     IReadOnlyList<PlannedProjectStrip> Strips,
     IReadOnlyList<int>? RemovedStripIds = null);
 
-/// <summary>Krzywa trendu (<c>Curves</c>).</summary>
+/// <summary>Trend curve (<c>Curves</c>).</summary>
 public sealed record PlannedCurve(int CurveId, int LinkAddress, int Min, int Max, string Name, int Color);
 
 /// <summary>
-/// Trend (<c>Trends</c>) z krzywymi; <see cref="EraseHistoryAddress"/> to bit MB kasowania historii (kolumna <c>EraseHistoryOpAddress</c>),
-/// a <see cref="DescriptionOperandType"/>/<see cref="DescriptionOperandAddress"/> to operand MI opisu (3 i adres) albo 0/0.
+/// Trend (<c>Trends</c>) with its curves; <see cref="EraseHistoryAddress"/> is the MB bit that erases the history (column <c>EraseHistoryOpAddress</c>),
+/// and <see cref="DescriptionOperandType"/>/<see cref="DescriptionOperandAddress"/> is the MI description operand (3 and the address) or 0/0.
 /// </summary>
 public sealed record PlannedTrend(
     int TrendId,
@@ -61,27 +61,27 @@ public sealed record PlannedTrend(
     int DescriptionOperandType,
     int DescriptionOperandAddress);
 
-/// <summary>Nowy komentarz istniejącego szczebla.</summary>
+/// <summary>New comment of an existing rung.</summary>
 public sealed record PlannedStripComment(int StripId, string Comment);
 
-/// <summary>Zmiana typu i/lub geometrii istniejącego elementu (<c>ElmntType</c>, <c>Xs</c>, <c>Ys</c>, <c>Dx</c>, <c>Dy</c>); pola niezmienione niosą bieżące wartości elementu.</summary>
+/// <summary>Change of the type and/or geometry of an existing element (<c>ElmntType</c>, <c>Xs</c>, <c>Ys</c>, <c>Dx</c>, <c>Dy</c>); unchanged fields carry the current values of the element.</summary>
 public sealed record PlannedElementChange(int ElementId, int Type, int Xs, int Ys, int Dx, int Dy);
 
-/// <summary>Zmiana operandu istniejącego powiązania elementu (klucz: element, <c>OprndInIdx</c>, <c>OprndOutIdx</c>).</summary>
+/// <summary>Change of the operand of an existing element binding (key: element, <c>OprndInIdx</c>, <c>OprndOutIdx</c>).</summary>
 public sealed record PlannedBindingChange(int ElementId, int InIdx, int OutIdx, int Type, int Address);
 
-/// <summary>Nowa wartość <c>Index</c> istniejącego wiersza <c>RiseFallTbl</c>.</summary>
+/// <summary>New <c>Index</c> value of an existing <c>RiseFallTbl</c> row.</summary>
 public sealed record PlannedRiseFallIndex(int RiseFallId, int Index);
 
-/// <summary>Szczebel do oznaczenia jako wymagający kompilacji; <see cref="ClearCaches"/> czyści też bloby podręczne szczebla, a <see cref="Height"/> (gdy podana) trafia do <c>LdrStrips.Height</c>.</summary>
+/// <summary>Rung to be marked as requiring compilation; <see cref="ClearCaches"/> also clears the cached blobs of the rung, and <see cref="Height"/> (when given) goes to <c>LdrStrips.Height</c>.</summary>
 public sealed record PlannedDirtyStrip(int StripId, bool ClearCaches, int? Height = null);
 
-/// <summary>Zmiany drabinki jednego istniejącego podprogramu (usuwanie, wstawianie, zamiana, komentarze, edycja elementów).</summary>
-/// <param name="DeletedStrips">Szczeble do skasowania (z elementami, powiązaniami i zboczami).</param>
-/// <param name="NewStrips">Nowe szczeble (insert) z tymczasowym SeqNum.</param>
-/// <param name="ReplacedStrips">Szczeble zastępowane: istniejący <c>StripId</c>, nowe elementy.</param>
-/// <param name="DeletedElements">Elementy do skasowania wraz z powiązaniami i zboczami.</param>
-/// <param name="FinalOrder">Wszystkie <c>StripID</c> funkcji w docelowej kolejności, Return Strip ostatni.</param>
+/// <summary>Ladder changes of one existing subroutine (delete, insert, replace, comments, element edits).</summary>
+/// <param name="DeletedStrips">Rungs to delete (with their elements, bindings and edges).</param>
+/// <param name="NewStrips">New rungs (insert) with a temporary SeqNum.</param>
+/// <param name="ReplacedStrips">Replaced rungs: existing <c>StripId</c>, new elements.</param>
+/// <param name="DeletedElements">Elements to delete together with their bindings and edges.</param>
+/// <param name="FinalOrder">All <c>StripID</c> values of the function in the target order, the Return Strip last.</param>
 public sealed record PlannedLadderEdit(
     int FuncId,
     string Name,
@@ -98,13 +98,13 @@ public sealed record PlannedLadderEdit(
     IReadOnlyList<PlannedDirtyStrip> DirtyStrips,
     IReadOnlyList<int> FinalOrder);
 
-/// <summary>Przeniesienie szczebla między podprogramami: zmiana <c>LdrStrips.FuncID</c> z <see cref="FromFuncId"/> na <see cref="ToFuncId"/>, wykonywana przed zastosowaniem kolejności w <see cref="PlannedLadderEdit.FinalOrder"/>.</summary>
+/// <summary>Transfer of a rung between subroutines: <c>LdrStrips.FuncID</c> changes from <see cref="FromFuncId"/> to <see cref="ToFuncId"/>, done before the order in <see cref="PlannedLadderEdit.FinalOrder"/> is applied.</summary>
 public sealed record PlannedStripTransfer(int StripId, int FromFuncId, int ToFuncId);
 
-/// <summary>Nowy wiersz <c>HW_Elements</c>; teksty PNP pochodzą z pliku ini elementu (po przycięciu).</summary>
+/// <summary>New <c>HW_Elements</c> row; the PNP texts come from the ini file of the element (after trimming).</summary>
 public sealed record PlannedHwElement(int ElementId, int GeneralType, string Model, int RailIndex, int Position, string InputsPnp, string OutputsPnp);
 
-/// <summary>Nowy wiersz <c>HW_Elements_Operands</c> (proste I/O: IOID -1; slot kanału Memory Linked: IOID kanału).</summary>
+/// <summary>New <c>HW_Elements_Operands</c> row (plain I/O: IOID -1; Memory Linked channel slot: the IOID of the channel).</summary>
 public sealed record PlannedHwOperandRow(
     int ElementId,
     int IoId,
@@ -118,18 +118,18 @@ public sealed record PlannedHwOperandRow(
     int FilterType,
     int Units);
 
-/// <summary>Usunięcie wierszy <c>HW_Elements_Operands</c>: wszystkich wierszy elementu (<see cref="IoId"/> null) albo jednego kanału (<c>IOID</c>).</summary>
+/// <summary>Removal of <c>HW_Elements_Operands</c> rows: all rows of an element (<see cref="IoId"/> null) or of one channel (<c>IOID</c>).</summary>
 public sealed record PlannedHwOperandRemoval(int ElementId, int? IoId);
 
 /// <summary>
-/// Zmiany sprzętu: kolejność zapisu to usunięcie wierszy operandów, usunięcie elementów, wstawienie elementów, wstawienie
-/// wierszy operandów i usunięcie wierszy <c>LdrOperands</c> typów 9/10 spoza nowego zbioru fizycznych wejść i wyjść.
+/// Hardware changes: the write order is removal of operand rows, removal of elements, insertion of elements, insertion of
+/// operand rows, and removal of <c>LdrOperands</c> rows of types 9/10 outside the new set of physical inputs and outputs.
 /// </summary>
-/// <param name="RemovedOperandRows">Wiersze <c>HW_Elements_Operands</c> do usunięcia.</param>
-/// <param name="RemovedElementIds">Elementy <c>HW_Elements</c> do usunięcia (ich wiersze operandów są w <paramref name="RemovedOperandRows"/>).</param>
-/// <param name="InsertedElements">Nowe elementy w kolejności numeracji.</param>
-/// <param name="InsertedOperandRows">Nowe wiersze operandów.</param>
-/// <param name="RemovedLdrOperands">Operandy (typ 9 albo 10, adres) do usunięcia z <c>LdrOperands</c>.</param>
+/// <param name="RemovedOperandRows"><c>HW_Elements_Operands</c> rows to remove.</param>
+/// <param name="RemovedElementIds"><c>HW_Elements</c> elements to remove (their operand rows are in <paramref name="RemovedOperandRows"/>).</param>
+/// <param name="InsertedElements">New elements in numbering order.</param>
+/// <param name="InsertedOperandRows">New operand rows.</param>
+/// <param name="RemovedLdrOperands">Operands (type 9 or 10, address) to remove from <c>LdrOperands</c>.</param>
 public sealed record PlannedHardware(
     IReadOnlyList<PlannedHwOperandRemoval> RemovedOperandRows,
     IReadOnlyList<int> RemovedElementIds,
@@ -137,17 +137,17 @@ public sealed record PlannedHardware(
     IReadOnlyList<PlannedHwOperandRow> InsertedOperandRows,
     IReadOnlyList<(int Type, int Address)> RemovedLdrOperands)
 {
-    /// <summary>Czy plan nie zmienia żadnej tabeli sprzętu.</summary>
+    /// <summary>Whether the plan changes no hardware table.</summary>
     public bool IsEmpty =>
         RemovedOperandRows.Count == 0 && RemovedElementIds.Count == 0 && InsertedElements.Count == 0 && InsertedOperandRows.Count == 0 && RemovedLdrOperands.Count == 0;
 }
 
-/// <summary>Zmiana wiersza <c>HMI_Operands</c> elementu o celu <paramref name="Purpose"/>: <c>Type</c> null usuwa wiersz, w przeciwnym razie wiersz zastępuje poprzedni.</summary>
+/// <summary>Change of the <c>HMI_Operands</c> row of an element with purpose <paramref name="Purpose"/>: a null <c>Type</c> removes the row, otherwise the row replaces the previous one.</summary>
 public sealed record PlannedHmiOperandSet(int Purpose, int? Type, int? Address);
 
 /// <summary>
-/// Aktualizacja istniejącego elementu HMI: <paramref name="Columns"/> to wyłącznie zmienione kolumny (nazwa kolumny, wartość int, string albo byte[]);
-/// writer zawsze ustawia też bit zmian elementu i oznacza jego DLU do ponownej kompilacji.
+/// Update of an existing HMI element: <paramref name="Columns"/> holds only the changed columns (column name, int, string or byte[] value);
+/// the writer also always sets the dirty bit of the element and marks its DLU for recompilation.
 /// </summary>
 public sealed record PlannedHmiElementUpdate(
     int ElementId,
@@ -156,12 +156,12 @@ public sealed record PlannedHmiElementUpdate(
     IReadOnlyDictionary<string, object?> Columns,
     IReadOnlyList<PlannedHmiOperandSet> OperandSets);
 
-/// <summary>Usunięcie elementu HMI: jego wiersze operandów i obrazów, element oraz zwolnienie slotu DLU (<c>Guid</c> zostaje jako wolny).</summary>
+/// <summary>Removal of an HMI element: its operand and image rows, the element, and release of the DLU slot (the <c>Guid</c> stays as free).</summary>
 public sealed record PlannedHmiRemoval(int ElementId, int Guid, int DisplayId);
 
 /// <summary>
-/// Klon elementu HMI: kopia całego wiersza <c>HMI_Elements</c> źródła z nadpisaniami <paramref name="Overrides"/>, kopia wiersza DLU źródła
-/// pod nowym <paramref name="NewGuid"/> i wiersze <paramref name="Operands"/> (docelowe, już po zmianie dotyku).
+/// Clone of an HMI element: a copy of the whole source <c>HMI_Elements</c> row with the <paramref name="Overrides"/>, a copy of the source DLU row
+/// under the new <paramref name="NewGuid"/>, and the <paramref name="Operands"/> rows (the target ones, already after the touch change).
 /// </summary>
 public sealed record PlannedHmiClone(
     int SourceId,
@@ -172,13 +172,13 @@ public sealed record PlannedHmiClone(
     IReadOnlyDictionary<string, object?> Overrides,
     IReadOnlyList<PlannedHmiOperand> Operands);
 
-/// <summary>Zmiana nazwy istniejącego ekranu: <c>Pages.Description</c> i opis operandu strony (<c>LdrOperands</c> typ 30).</summary>
+/// <summary>Rename of an existing screen: <c>Pages.Description</c> and the description of the page operand (<c>LdrOperands</c> type 30).</summary>
 public sealed record PlannedDisplayRename(int PageId, string Name);
 
-/// <summary>Ekran oznaczany jako wymagający kompilacji (<c>Pages.DownLoadDirtyBit</c> i DLU o <c>Pages.GUID</c>).</summary>
+/// <summary>Screen marked as requiring compilation (<c>Pages.DownLoadDirtyBit</c> and the DLU with <c>Pages.GUID</c>).</summary>
 public sealed record PlannedDirtyPage(int PageId, int PageGuid);
 
-/// <summary>Zmiany istniejących ekranów HMI zebrane z <c>displays.operations</c>; writer wykonuje je w kolejności: usunięcia, klony, aktualizacje, nazwy, bity zmian ekranów.</summary>
+/// <summary>Changes of existing HMI screens collected from <c>displays.operations</c>; the writer executes them in this order: removals, clones, updates, names, screen dirty bits.</summary>
 public sealed record PlannedHmiEdits(
     IReadOnlyList<PlannedHmiRemoval> Removals,
     IReadOnlyList<PlannedHmiClone> Clones,
@@ -186,11 +186,11 @@ public sealed record PlannedHmiEdits(
     IReadOnlyList<PlannedDisplayRename> Renames,
     IReadOnlyList<PlannedDirtyPage> DirtyPages)
 {
-    /// <summary>Czy plan nie zmienia żadnego ekranu ani elementu HMI.</summary>
+    /// <summary>Whether the plan changes no screen and no HMI element.</summary>
     public bool IsEmpty => Removals.Count == 0 && Clones.Count == 0 && Updates.Count == 0 && Renames.Count == 0 && DirtyPages.Count == 0;
 }
 
-/// <summary>Statystyki planu wypisywane w podsumowaniu polecenia.</summary>
+/// <summary>Plan statistics printed in the command summary.</summary>
 public sealed record ProjectPlanStats(
     int OperandsAdded,
     int OperandsUpdated,
@@ -219,7 +219,7 @@ public sealed record ProjectPlanStats(
     int RungCommentsChanged = 0,
     int RungsTransferred = 0);
 
-/// <summary>Kompletny, czysty (bez bazy danych) plan zmian projektu .vlp.</summary>
+/// <summary>Complete, pure (database-free) change plan of a .vlp project.</summary>
 public sealed record ProjectPlan(
     IReadOnlyList<PlannedOperandChange> Operands,
     IReadOnlyList<PlannedFunction> Functions,
@@ -236,27 +236,27 @@ public sealed record ProjectPlan(
     PlannedHardware? Hardware = null,
     PlannedHmiEdits? HmiEdits = null)
 {
-    /// <summary>Przeniesienia szczebli między podprogramami (puste, gdy manifest nie używa <c>toSubroutine</c>).</summary>
+    /// <summary>Rung transfers between subroutines (empty when the manifest does not use <c>toSubroutine</c>).</summary>
     public IReadOnlyList<PlannedStripTransfer> LadderTransfers { get; init; } = [];
 
     public bool HasErrors => Issues.Any(i => i.Severity == ToolIssueSeverity.Error);
 
-    /// <summary>Czy plan dodaje nową funkcję (wymaga podpisu PT58, gdy tryb podpisu to COM).</summary>
+    /// <summary>Whether the plan adds a new function (requires the PT58 signature when the signature mode is COM).</summary>
     public bool AddsFunction => Functions.Any(f => f.IsNew);
 
-    /// <summary>Czy któryś ekran z manifestu przejmuje pustą stronę startową szablonu.</summary>
+    /// <summary>Whether any screen of the manifest takes over the empty startup page of the template.</summary>
     public bool StartupReplaced => Displays.Any(d => d.ReplacesExisting);
 
-    /// <summary>Łączna liczba pustych szczebli szablonu przeznaczonych do usunięcia.</summary>
+    /// <summary>Total number of empty template rungs to be removed.</summary>
     public int EmptyRungsRemoved => Functions.Sum(f => f.RemovedStripIds?.Count ?? 0);
 }
 
-/// <summary>Opcje planowania: czy w bazie można tworzyć funkcje i czy projekt bazowy jest szablonem.</summary>
-/// <param name="CanCreateFunctions">Gdy false (brak podpisu COM), nowe podprogramy trafiają do plików .vlx.</param>
-/// <param name="IsTemplateMode">Tryb <c>--template</c>: ekran ze startup przejmuje pustą stronę startową szablonu, a puste szczeble szablonu w funkcjach z append są usuwane.</param>
-/// <param name="TrendBagTemplate">Szablon property bag trendu do walidacji kluczy w planie (null = bez walidacji).</param>
-/// <param name="PanelModel">Model jednostki sterownika (HW_Elements); na jego podstawie planer porównuje rozdzielczość ekranów z panelem (null = nieznany).</param>
-/// <param name="Hardware">Katalog sprzętu (<c>templates\hwcfg</c>) potrzebny sekcji <c>hardware</c> manifestu; null = brak katalogu (sekcja hardware kończy się błędem PRJ060).</param>
+/// <summary>Planning options: whether functions can be created in the database and whether the base project is a template.</summary>
+/// <param name="CanCreateFunctions">When false (no COM signature), new subroutines go to .vlx files.</param>
+/// <param name="IsTemplateMode"><c>--template</c> mode: the startup screen takes over the empty startup page of the template, and empty template rungs in functions with append are removed.</param>
+/// <param name="TrendBagTemplate">Trend property bag template used to validate the keys in the plan (null = no validation).</param>
+/// <param name="PanelModel">Unit model of the controller (HW_Elements); the planner uses it to compare the screen resolution with the panel (null = unknown).</param>
+/// <param name="Hardware">Hardware catalog (<c>templates\hwcfg</c>) needed by the <c>hardware</c> section of the manifest; null = no catalog (the hardware section ends with error PRJ060).</param>
 public sealed record ProjectPlanOptions(
     bool CanCreateFunctions,
     bool IsTemplateMode,

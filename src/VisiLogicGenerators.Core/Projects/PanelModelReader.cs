@@ -4,16 +4,16 @@ using VisiLogicGenerators.Core.Database;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Odczyt modelu jednostki sterownika (HW_Elements) z bazy projektu, potrzebny do porównania rozdzielczości ekranów z panelem.</summary>
+/// <summary>Reading of the controller unit model (HW_Elements) from the project database, needed to compare screen resolutions with the panel.</summary>
 public static class PanelModelReader
 {
     private const int CpuGeneralType = 1;
     private const int IoGeneralType = 2;
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // GeneralType 1 to jednostka centralna (panel z ekranem), 2 to konfiguracja I/O; gdy brak jednostki, model bierze się z I/O,
-    // tak jak robi to nazwa modelu paczki.
-    /// <summary>Zwraca przycięty, niepusty ElementModel jednostki (GeneralType 1), a gdy go brak, konfiguracji I/O (GeneralType 2); null, gdy brak obu lub tabeli.</summary>
+    // [INTENT AND RATIONALE]
+    // GeneralType 1 is the central unit (panel with screen), 2 is the I/O configuration; when there is no unit, the model is taken from the I/O,
+    // the same way the package model name does it.
+    /// <summary>Returns the trimmed, non-empty ElementModel of the unit (GeneralType 1) and, when it is missing, of the I/O configuration (GeneralType 2); null when both or the table are missing.</summary>
     public static string? Read(VisiLogicDatabaseOptions database, string databasePath)
     {
         ArgumentNullException.ThrowIfNull(database);
@@ -55,8 +55,8 @@ public static class PanelModelReader
         }
         catch (OleDbException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Brak tabeli HW_Elements lub kolumn (inny schemat bazy) oznacza nieznany model, a nie błąd polecenia.
+            // [ERROR HANDLING AND EDGE CASES]
+            // A missing HW_Elements table or columns (a different database schema) means an unknown model, not a command error.
             return null;
         }
     }

@@ -331,7 +331,7 @@ public sealed class ProjectHardwareTests
         Assert.False(untouched.HasErrors);
         var warning = Assert.Single(untouched.Issues, i => i.Code == ProjectIssueCodes.HardwareIoConflict);
         Assert.Equal(ToolIssueSeverity.Warning, warning.Severity);
-        Assert.Contains("Kanał 5", warning.Message, StringComparison.Ordinal);
+        Assert.Contains("Channel 5", warning.Message, StringComparison.Ordinal);
         Assert.False(fixedByManifest.HasErrors);
         Assert.False(Has(fixedByManifest, ProjectIssueCodes.HardwareIoConflict));
     }
@@ -512,7 +512,7 @@ public sealed class ProjectHardwareTests
         Assert.Equal(Enumerable.Range(0, 18).ToList(), inputs);
         Assert.Equal(Enumerable.Range(0, 17).ToList(), outputs);
         Assert.All(plan.Hardware.InsertedOperandRows, r => Assert.Equal(-1, r.IoId));
-        Assert.Contains(plan.Issues, i => i.Code == ProjectIssueCodes.HardwareInfo && i.Message.Contains("bez snap-in", StringComparison.Ordinal));
+        Assert.Contains(plan.Issues, i => i.Code == ProjectIssueCodes.HardwareInfo && i.Message.Contains("without a snap-in", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -537,7 +537,7 @@ public sealed class ProjectHardwareTests
 
         Assert.True(plan.HasErrors);
         var issue = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.HardwareBaseMissing);
-        Assert.Contains("jednostki", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("unit", issue.Message, StringComparison.Ordinal);
     }
 
     // [INTENCJA I POWÓD DZIAŁANIA]

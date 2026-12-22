@@ -3,29 +3,29 @@ using System.Text.RegularExpressions;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Stan podpisu projektu (ProjectTable 58) względem znacznika czasu (ProjectTable 121) i CRC tabeli funkcji.</summary>
+/// <summary>State of the project signature (ProjectTable 58) relative to the timestamp (ProjectTable 121) and the CRC of the function table.</summary>
 public enum ProjectSignatureState
 {
-    /// <summary>ProjectTable 58 jest pusta albo jej brak.</summary>
+    /// <summary>ProjectTable 58 is empty or missing.</summary>
     Missing = 0,
 
-    /// <summary>ProjectTable 121 nie ma postaci DD_MM_YY_HH_NN_SS.</summary>
+    /// <summary>ProjectTable 121 does not have the form DD_MM_YY_HH_NN_SS.</summary>
     BadTimestamp,
 
-    /// <summary>Podpis nie daje się rozłożyć według wzoru (prefiks dnia, 10-cyfrowa część środkowa, stały ogon).</summary>
+    /// <summary>The signature cannot be decomposed according to the formula (day prefix, 10-digit middle part, fixed tail).</summary>
     Malformed,
 
-    /// <summary>Struktura zgodna ze wzorem; CRC tabeli funkcji nie zostało policzone (brak COM).</summary>
+    /// <summary>The structure matches the formula; the CRC of the function table was not computed (no COM).</summary>
     Consistent,
 
-    /// <summary>Podpis odtworzony w całości ze wzoru i CRC tabeli funkcji.</summary>
+    /// <summary>The signature is reproduced completely from the formula and the CRC of the function table.</summary>
     Verified,
 
-    /// <summary>Struktura zgodna, ale CRC zapisane w podpisie różni się od CRC tabeli funkcji.</summary>
+    /// <summary>The structure matches, but the CRC stored in the signature differs from the CRC of the function table.</summary>
     CrcMismatch,
 }
 
-/// <summary>Wzór podpisu projektu VisiLogic (ProjectTable 58) liczony ze znacznika czasu (ProjectTable 121) i CRC <c>LdrFunctions</c>.</summary>
+/// <summary>The formula of the VisiLogic project signature (ProjectTable 58) computed from the timestamp (ProjectTable 121) and the CRC of <c>LdrFunctions</c>.</summary>
 public static partial class ProjectSignature
 {
     private const long MonthWeight = 100_000_000L;
@@ -36,14 +36,14 @@ public static partial class ProjectSignature
     private const int MiddleDigits = 10;
     private const long MiddleLimit = 10_000_000_000L;
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // PT121 = DD_MM_YY_HH_NN_SS; HMS to liczba z HHNNSS. Podpis (liczby dziesiętnie):
-    //   DD | MM*1e8 + YY*1e6 + HMS + CRC (zawsze 10 cyfr, z zerami wiodącymi) | DD-1 | MM+84 | "16" | HMS+282606
-    // CRC z COM jest liczbą 32-bitową ze znakiem: w projektach rodziny V (V120, V230, V260, V280, V290, V530) VisiLogic
-    // zapisał CRC -935757848 i środek "0290415654" (13.12.2026, 6 projektów); bez dopełnienia do 10 cyfr wzór je odrzucał.
-    // Długość podpisu zależy tylko od liczby cyfr dnia (22 znaki dla dni 1-9, 24 dla dni 10-31), więc podpisu nie wolno
-    // ciąć po stałych pozycjach. Wzór potwierdzono na 65 projektach; niepotwierdzone są dzień 1 (DD-1 = 0) i suma środka
-    // poza zakresem 0..9 999 999 999 (TryBuild odmawia, podpisujący dobiera sól).
+    // [ALGORITHM AND MATH]
+    // PT121 = DD_MM_YY_HH_NN_SS; HMS is the number formed from HHNNSS. Signature (numbers in decimal):
+    //   DD | MM*1e8 + YY*1e6 + HMS + CRC (always 10 digits, with leading zeros) | DD-1 | MM+84 | "16" | HMS+282606
+    // The CRC from COM is a signed 32-bit number: in projects of the V family (V120, V230, V260, V280, V290, V530) VisiLogic
+    // saved CRC -935757848 and the middle part "0290415654" (13.12.2026, 6 projects); without padding to 10 digits the formula rejected them.
+    // The signature length depends only on the number of digits of the day (22 characters for days 1-9, 24 for days 10-31), so the signature
+    // must not be cut at fixed positions. The formula was confirmed on 65 projects; day 1 (DD-1 = 0) and a middle sum
+    // outside the range 0..9 999 999 999 are unconfirmed (TryBuild refuses, the signer picks a salt).
     private readonly record struct Timestamp(int Day, int Month, int Year, long Hms)
     {
         public long Base => (Month * MonthWeight) + (Year * YearWeight) + Hms;
@@ -56,7 +56,7 @@ public static partial class ProjectSignature
     [GeneratedRegex("^[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}$", RegexOptions.CultureInvariant)]
     private static partial Regex TimestampPattern();
 
-    /// <summary>Buduje podpis ze znacznika czasu i CRC; <c>false</c>, gdy znacznik ma złą postać albo suma nie mieści się w 10 cyfrach.</summary>
+    /// <summary>Builds the signature from the timestamp and the CRC; <c>false</c> when the timestamp has a wrong form or the sum does not fit in 10 digits.</summary>
     public static bool TryBuild(string? pt121, long crc, out string signature)
     {
         signature = string.Empty;
@@ -75,7 +75,7 @@ public static partial class ProjectSignature
         return true;
     }
 
-    /// <summary>Odczytuje CRC zapisane w podpisie; <c>false</c>, gdy podpis nie pasuje do wzoru dla danego znacznika czasu.</summary>
+    /// <summary>Reads the CRC stored in the signature; <c>false</c> when the signature does not match the formula for the given timestamp.</summary>
     public static bool TryExtractCrc(string? pt121, string? pt58, out long crc)
     {
         crc = 0;
@@ -103,7 +103,7 @@ public static partial class ProjectSignature
         return true;
     }
 
-    /// <summary>Ocenia podpis; <paramref name="actualCrc"/> (CRC tabeli funkcji z COM) pozwala potwierdzić go w całości.</summary>
+    /// <summary>Evaluates the signature; <paramref name="actualCrc"/> (CRC of the function table from COM) allows it to be confirmed completely.</summary>
     public static ProjectSignatureState Check(string? pt121, string? pt58, long? actualCrc)
     {
         if (string.IsNullOrEmpty(pt58))

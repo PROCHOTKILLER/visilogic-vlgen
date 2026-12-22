@@ -55,7 +55,7 @@ public sealed class ProjectManifestTests
         var exception = Assert.Throws<DefinitionException>(
             () => ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MB 120\",\"run\":\"MB 121\"")).Resolve(BaseDirectory));
 
-        Assert.Contains(exception.Issues, i => i.Message.Contains("podaj tylko 'eraseHistory'", StringComparison.Ordinal));
+        Assert.Contains(exception.Issues, i => i.Message.Contains("give only 'eraseHistory'", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class ProjectManifestTests
         var exception = Assert.Throws<DefinitionException>(
             () => ProjectManifest.Parse(TrendJson("\"descriptionOperand\":\"MI 5\"")).Resolve(BaseDirectory));
 
-        Assert.Contains(exception.Issues, i => i.Message.Contains("'eraseHistory' jest wymagane", StringComparison.Ordinal));
+        Assert.Contains(exception.Issues, i => i.Message.Contains("'eraseHistory' is required", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class ProjectManifestTests
         var exception = Assert.Throws<DefinitionException>(
             () => ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MI 4\"")).Resolve(BaseDirectory));
 
-        Assert.Contains(exception.Issues, i => i.Message.Contains("'eraseHistory' musi być bitem MB", StringComparison.Ordinal));
+        Assert.Contains(exception.Issues, i => i.Message.Contains("'eraseHistory' must be an MB bit", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class ProjectManifestTests
     {
         var exception = Assert.Throws<DefinitionException>(() => ProjectManifest.Parse("{}").Resolve(BaseDirectory));
 
-        Assert.Contains(exception.Issues, i => i.Message.Contains("pusty manifest", StringComparison.Ordinal));
+        Assert.Contains(exception.Issues, i => i.Message.Contains("empty manifest", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class ProjectManifestTests
 
         var exception = Assert.Throws<DefinitionException>(() => ProjectManifest.Parse(json).Resolve(BaseDirectory));
 
-        Assert.Contains(exception.Issues, i => i.Message.Contains("dokładnie jedno", StringComparison.Ordinal));
+        Assert.Contains(exception.Issues, i => i.Message.Contains("exactly one", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -422,7 +422,7 @@ public sealed class ProjectManifestTests
     {
         var exception = Assert.Throws<DefinitionException>(() => ProjectManifest.Parse("""{"hardware":{}}""").Resolve(BaseDirectory));
 
-        Assert.Contains("pusty manifest", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("empty manifest", exception.Message, StringComparison.Ordinal);
     }
 
     [Theory]

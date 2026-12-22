@@ -267,4 +267,385 @@
   <data name="HmiDisplayDefinition_Displays" xml:space="preserve">
     <value>Nicht leere Liste der Bilder; die Bildnummern (für Sprünge) werden ab 1 in Listenreihenfolge gezählt.</value>
   </data>
+  <data name="HmiExpectDefinition" xml:space="preserve">
+    <value>Erwarteter Zustand des Elements (bzw. des Bildes bei rename-display) im Projekt, wird vor der Operation geprüft. Mindestens ein Feld ist erforderlich; die Werte stammen aus dem Befehl inspect --section displays --display. Eine Abweichung bricht den gesamten Plan mit dem Code PRJ072 ab, auch bei --dry-run, und es wird keine Datei erzeugt.</value>
+  </data>
+  <data name="HmiExpectDefinition_Type" xml:space="preserve">
+    <value>Erwarteter Elementtyp: Name aus inspect (rectangle, line, label, button, variable) oder Art der Variablen (binary-text, numeric, gauge, trend, bargraph, tank).</value>
+  </data>
+  <data name="HmiExpectDefinition_Display" xml:space="preserve">
+    <value>Erwartetes Bild des Elements: Id (Zahl) oder Name des Bildes.</value>
+  </data>
+  <data name="HmiExpectDefinition_Text" xml:space="preserve">
+    <value>Erwarteter Text: bei label und button die Spalte Text; bei einem Text mit zwei Zuständen der gemeinsame Teil ohne die Endungen ':0' und ':1' (oder txt_1); bei einer numerischen Variablen das Format einschließlich Postfix.</value>
+  </data>
+  <data name="HmiExpectDefinition_Texts" xml:space="preserve">
+    <value>Die erwarteten beiden Texte eines Textes mit zwei Zuständen genau wie im Property Bag: [txt_1, txt_2].</value>
+  </data>
+  <data name="HmiExpectDefinition_Operand" xml:space="preserve">
+    <value>Erwarteter Variablen-Operand des Elements, z. B. 'MB 42' oder 'MI 7'.</value>
+  </data>
+  <data name="HmiExpectDefinition_X" xml:space="preserve">
+    <value>Erwartete Spalte x (Xs) des Elements.</value>
+  </data>
+  <data name="HmiExpectDefinition_Y" xml:space="preserve">
+    <value>Erwartete Zeile y (Ys) des Elements.</value>
+  </data>
+  <data name="HmiExpectDefinition_W" xml:space="preserve">
+    <value>Erwartete Breite (Dx) des Elements.</value>
+  </data>
+  <data name="HmiExpectDefinition_H" xml:space="preserve">
+    <value>Erwartete Höhe (Dy) des Elements.</value>
+  </data>
+  <data name="HmiExpectDefinition_Name" xml:space="preserve">
+    <value>Erwarteter bisheriger Name des Bildes (nur rename-display).</value>
+  </data>
+  <data name="HmiOperationDefinition" xml:space="preserve">
+    <value>Bearbeitungsoperation an einem vorhandenen HMI-Bild. Feld 'op': relabel (element + text oder texts), rebind (element + operand, optional purpose und name), move (element + x und y), resize (element + w und h), style (element + mindestens eines von font, flat3D, color, background), remove (element), clone (element + x und y, optional display, alias, touchOperand), rename-display (display + name). 'element' ist HMI_Elements.ID (Zahl) oder '@alias' eines zuvor in diesem Manifest erzeugten Klons. Die Operationen werden nacheinander auf dem fortlaufend veränderten Stand ausgeführt; 'expect' wird mit dem Projektstand vor dem Manifest verglichen und ist für im Projekt vorhandene Elemente und Bilder erforderlich.</value>
+  </data>
+  <data name="HmiOperationDefinition_Op" xml:space="preserve">
+    <value>Art der Operation: relabel, rebind, move, resize, style, remove, clone oder rename-display.</value>
+  </data>
+  <data name="HmiOperationDefinition_Element" xml:space="preserve">
+    <value>Zielelement: HMI_Elements.ID (Zahl) oder '@alias' eines Klons aus diesem Manifest.</value>
+  </data>
+  <data name="HmiOperationDefinition_Display" xml:space="preserve">
+    <value>Bild: Id (Zahl) oder Name (Pages.Description). Bei rename-display erforderlich; bei clone optional (Standard ist das Quellbild).</value>
+  </data>
+  <data name="HmiOperationDefinition_Expect" xml:space="preserve">
+    <value>Erwarteter Zustand des Elements oder Bildes (erforderlich für im Projekt vorhandene Ziele, optional für '@alias').</value>
+  </data>
+  <data name="HmiOperationDefinition_Text" xml:space="preserve">
+    <value>Neuer Text (relabel): bei label und button die Spalte Text; bei einem Text mit zwei Zuständen der Basistext, gespeichert als '&lt;Text&gt;:0' und '&lt;Text&gt;:1' (nur wenn die vorhandenen Texte diesem Muster folgen, sonst verwenden Sie 'texts').</value>
+  </data>
+  <data name="HmiOperationDefinition_Texts" xml:space="preserve">
+    <value>Zwei neue Texte eines Textes mit zwei Zuständen (relabel): [Zustand 0, Zustand 1], werden exakt gespeichert.</value>
+  </data>
+  <data name="HmiOperationDefinition_Purpose" xml:space="preserve">
+    <value>Ziel der Operandenänderung (rebind): variable (Standard; Variable des Elements), touch (Touch; nur ein Element mit MB-Touch-Operand) oder visible (Sichtbarkeit; MB).</value>
+  </data>
+  <data name="HmiOperationDefinition_Operand" xml:space="preserve">
+    <value>Neuer Operand (rebind), z. B. 'MB 42' oder 'MI 7'. Bei purpose visible entfernt der Wert 'none' den Sichtbarkeitsoperanden.</value>
+  </data>
+  <data name="HmiOperationDefinition_Name" xml:space="preserve">
+    <value>Neuer Name: bei rename-display der neue Name des Bildes (max. 50 Zeichen, eindeutig); bei rebind optional die neue Spalte Text des Elements.</value>
+  </data>
+  <data name="HmiOperationDefinition_X" xml:space="preserve">
+    <value>Neue Spalte x (move, clone), ganze Zahl &gt;= 0.</value>
+  </data>
+  <data name="HmiOperationDefinition_Y" xml:space="preserve">
+    <value>Neue Zeile y (move, clone), ganze Zahl &gt;= 0.</value>
+  </data>
+  <data name="HmiOperationDefinition_W" xml:space="preserve">
+    <value>Neue Breite (resize), ganze Zahl &gt;= 1.</value>
+  </data>
+  <data name="HmiOperationDefinition_H" xml:space="preserve">
+    <value>Neue Höhe (resize), ganze Zahl &gt;= 1.</value>
+  </data>
+  <data name="HmiOperationDefinition_Font" xml:space="preserve">
+    <value>Schriftart (style): Name aus der Vorlage (Small, Medium, MediumBold, Large, XLarge, ArialSmall, ArialLarge) oder eine in der Vorlage vorhandene FontCRC-Nummer.</value>
+  </data>
+  <data name="HmiOperationDefinition_Flat3D" xml:space="preserve">
+    <value>3D-Rahmenstil (style): Wert der Spalte Flat3D 0..3 (0 flach).</value>
+  </data>
+  <data name="HmiOperationDefinition_Color" xml:space="preserve">
+    <value>Textfarbe (style, nur label und button): Farbname aus der Palette oder Index -1..255.</value>
+  </data>
+  <data name="HmiOperationDefinition_Background" xml:space="preserve">
+    <value>Hintergrundfarbe (style, nur label und button): Farbname aus der Palette oder Index -1..255.</value>
+  </data>
+  <data name="HmiOperationDefinition_Alias" xml:space="preserve">
+    <value>Alias des Klons (clone), eindeutig im Manifest; danach kann 'element' ihn als '@alias' ansprechen. Buchstaben, Ziffern, '_' und '-'.</value>
+  </data>
+  <data name="HmiOperationDefinition_TouchOperand" xml:space="preserve">
+    <value>Touch-Operand des Klons (clone), z. B. 'MB 120'. Erforderlich, wenn das Quellelement einen Touch-Operanden hat (sonst hätten zwei Elemente denselben Touch).</value>
+  </data>
+  <data name="RungReferenceDefinition" xml:space="preserve">
+    <value>Verweis auf einen Strompfad eines vorhandenen Unterprogramms. Beide Felder sind erforderlich: die Nummer (SeqNum in der Quelldatei, ab 1, Return Strip ist der letzte) und der Kommentar des Strompfads als Wächter (Vergleich nach Entfernen umgebender Leerzeichen, Groß- und Kleinschreibung wird beachtet; ein leerer Text bedeutet einen Strompfad ohne Kommentar).</value>
+  </data>
+  <data name="RungReferenceDefinition_Number" xml:space="preserve">
+    <value>Nummer des Strompfads in der Quelldatei, ab 1. Alle Nummern in einem Unterprogramm beziehen sich auf den Stand der Datei vor jeglicher Operation.</value>
+  </data>
+  <data name="RungReferenceDefinition_Comment" xml:space="preserve">
+    <value>Kommentar des Strompfads im Projekt (Wächter); eine Abweichung bricht den Plan mit dem Code PRJ050 ab. Ein leerer Text bedeutet einen Strompfad ohne Kommentar.</value>
+  </data>
+  <data name="RungExpectDefinition" xml:space="preserve">
+    <value>Erwartete Identität des im Feld 'rung' angegebenen Strompfads, wird vor der Operation an diesem Strompfad geprüft. Mindestens eines der Felder 'stripId' und 'fingerprint' ist erforderlich (beide Werte liefert inspect --section ladder). Eine Abweichung bricht den gesamten Plan mit dem Code PRJ043 ab, auch bei --dry-run, und es wird keine Datei erzeugt.</value>
+  </data>
+  <data name="RungExpectDefinition_StripId" xml:space="preserve">
+    <value>Erwartete StripID des Strompfads in der Datenbank (ganze Zahl &gt;= 1), wie im Feld stripId des Berichts inspect --section ladder.</value>
+  </data>
+  <data name="RungExpectDefinition_Fingerprint" xml:space="preserve">
+    <value>Erwarteter Fingerabdruck des Strompfadinhalts im Format 'fp1:' und 16 Hexadezimalziffern (Feld fingerprint des Berichts inspect --section ladder). Der Fingerabdruck hängt weder vom Kommentar noch vom Label oder von den Kennungen (ElementID, StripID) ab und ändert sich, wenn sich Operand, Konstantenwert, Typ oder Geometrie eines Elements ändern.</value>
+  </data>
+  <data name="ElementPositionDefinition" xml:space="preserve">
+    <value>Koordinaten eines Elements im Strompfad: Spalte x und Zeile y (Werte aus dem Befehl inspect --section ladder).</value>
+  </data>
+  <data name="ElementPositionDefinition_X" xml:space="preserve">
+    <value>Spalte (Xs) der linken oberen Ecke des Elements, ganze Zahl &gt;= 0.</value>
+  </data>
+  <data name="ElementPositionDefinition_Y" xml:space="preserve">
+    <value>Zeile (Ys) des Elements, ganze Zahl &gt;= 0.</value>
+  </data>
+  <data name="ElementExpectDefinition" xml:space="preserve">
+    <value>Erwartungen an das Element an den angegebenen Koordinaten; eine Abweichung bricht den Plan mit dem Code PRJ054 ab.</value>
+  </data>
+  <data name="ElementExpectDefinition_Type" xml:space="preserve">
+    <value>Erwarteter Elementtyp (erforderlich), Name aus dem Befehl inspect, z. B. contact-no, contact-nc, contact-rising, contact-falling, coil-direct, coil-set, coil-reset, coil-toggle, compare-lt, compare-gt, compare-eq, compare-le, compare-ge, compare-ne, math-add, math-sub, math-mul, math-div, math-mod, store, inc, dec, call, linearize; ein unbekannter Block ist fb-&lt;Code&gt;.</value>
+  </data>
+  <data name="ElementExpectDefinition_Operand" xml:space="preserve">
+    <value>Erwarteter Operand (optional): Adresse wie 'MB 257' oder Zahlenkonstante. Geprüft wird der Operand des Pins 'pin' der Operation, ohne diesen der erste Eingangsoperand des Elements (ohne Eingänge der erste Ausgangsoperand).</value>
+  </data>
+  <data name="LadderOperationDefinition" xml:space="preserve">
+    <value>Operation am Kontaktplan. Feld 'op': delete (rung), move (rung + genau eines von before, after, position, optional toSubroutine: Verschieben in ein anderes Unterprogramm), insert (eines von after, before, position + rungs), replace (rung + rungs mit einem Strompfad), comment (rung + text), rebind (from, to, optional rung), element (rung, at, expect, action + Felder der Aktion). Nicht verwendete Felder werden ignoriert.</value>
+  </data>
+  <data name="LadderOperationDefinition_Op" xml:space="preserve">
+    <value>Art der Operation: delete, move, insert, replace, comment, rebind oder element.</value>
+  </data>
+  <data name="LadderOperationDefinition_Rung" xml:space="preserve">
+    <value>Ziel-Strompfad (delete, move, replace, comment, element; bei rebind optional: ohne Angabe das gesamte Unterprogramm). Return Strip kann nicht Ziel sein.</value>
+  </data>
+  <data name="LadderOperationDefinition_RungExpect" xml:space="preserve">
+    <value>Optionale Identitätsprüfung des Strompfads 'rung' (delete, move, replace, comment, element sowie rebind mit dem Feld 'rung'): stripId und/oder Fingerabdruck aus inspect --section ladder. Eine Abweichung bricht den Plan mit dem Code PRJ043 ab. Ohne das Feld 'rung' und bei insert nicht zulässig.</value>
+  </data>
+  <data name="LadderOperationDefinition_Before" xml:space="preserve">
+    <value>Anker 'vor dem Strompfad' (move, insert). Die Angabe des Return Strip bedeutet das Ende des Unterprogramms.</value>
+  </data>
+  <data name="LadderOperationDefinition_After" xml:space="preserve">
+    <value>Anker 'nach dem Strompfad' (move, insert). Return Strip kann kein Anker 'after' sein.</value>
+  </data>
+  <data name="LadderOperationDefinition_Position" xml:space="preserve">
+    <value>Absolute Position (move, insert): der einzig zulässige Wert ist 'end' (am Ende, vor den Strompfaden aus dem Abschnitt append und dem Return Strip).</value>
+  </data>
+  <data name="LadderOperationDefinition_ToSubroutine" xml:space="preserve">
+    <value>Verschieben des Strompfads in ein anderes Unterprogramm (move, optional): Name eines vorhandenen Ziel-Unterprogramms (FunctionType 2 oder 3, ohne Unterscheidung der Groß- und Kleinschreibung, nicht _Start, kein neues Unterprogramm aus dem Abschnitt subroutines und nicht dasselbe Unterprogramm). Die Anker before, after und position beziehen sich dann auf das Ziel-Unterprogramm (Nummern und Wächterkommentare aus der Quelldatei); before auf dem Return Strip des Ziels bedeutet das Ende des Ziels. Ein Strompfad mit Label kann nicht verschoben werden (PRJ059). Ohne Angabe wird innerhalb des Unterprogramms verschoben.</value>
+  </data>
+  <data name="LadderOperationDefinition_Rungs" xml:space="preserve">
+    <value>Einzufügende Strompfade (insert: mindestens einer) oder der ersetzende Strompfad (replace: genau einer; fehlt sein 'comment', bleibt der alte Kommentar erhalten).</value>
+  </data>
+  <data name="LadderOperationDefinition_Text" xml:space="preserve">
+    <value>Neuer Kommentar des Strompfads (comment), max. 255 Zeichen; ein leerer Text löscht den Kommentar.</value>
+  </data>
+  <data name="LadderOperationDefinition_From" xml:space="preserve">
+    <value>Zu ersetzender Operand (rebind): Adresse vom Typ MB, SB, MI, SI, ML, SL, MF, I, O, T, C, MDW oder SDW, z. B. 'O 5'.</value>
+  </data>
+  <data name="LadderOperationDefinition_To" xml:space="preserve">
+    <value>Ersetzender Operand (rebind): Adresse derselben Klasse wie 'from' (Bit für Bit, Zahl für Zahl, T für T, C für C), z. B. 'MB 120'.</value>
+  </data>
+  <data name="LadderOperationDefinition_At" xml:space="preserve">
+    <value>Koordinaten des Elements (element): Spalte x und Zeile y; das Element wird über (x, y) gesucht, die Zeilen 100 und 101 werden übersprungen.</value>
+  </data>
+  <data name="LadderOperationDefinition_Expect" xml:space="preserve">
+    <value>Erwartungen an das Element (element, erforderlich): Typ und optional Operand.</value>
+  </data>
+  <data name="LadderOperationDefinition_Action" xml:space="preserve">
+    <value>Aktion am Element (element): set-kind (Wechsel der Variante innerhalb der Familie, Feld 'kind'), set-operand (Feld 'operand', optional 'pin'), remove (nur Kontakt und Vergleich, wird durch eine Linie ersetzt), insert-before oder insert-after (Feld 'element': contact oder compare, wird in eine vorhandene waagerechte Linie eingefügt), add-parallel (Feld 'branch' erforderlich, optional 'until' und 'untilExpect': fügt einen parallelen ODER-Zweig unter dem Element 'at' oder unter dem Bereich von 'at' bis 'until' in derselben Zeile hinzu).</value>
+  </data>
+  <data name="LadderOperationDefinition_Kind" xml:space="preserve">
+    <value>Neue Variante (set-kind): Kontakt no, nc, rising, falling; Spule direct, inverted, set, reset, toggle; Vergleich lt, gt, eq, le, ge, ne; Mathematik add, sub, mul, div, mod. Wechsel nur innerhalb derselben Familie.</value>
+  </data>
+  <data name="LadderOperationDefinition_Operand" xml:space="preserve">
+    <value>Neuer Operand (set-operand): Adresse oder Zahlenkonstante (Konstante nur an einem Eingangspin, Schreibweise wie in den gelesenen Feldern: Text, der nicht mit einem Buchstaben beginnt).</value>
+  </data>
+  <data name="LadderOperationDefinition_Pin" xml:space="preserve">
+    <value>Pin des Elements (set-operand): in1..in5 oder out1. Das Weglassen ist nur zulässig, wenn das Element einen einzigen Operanden hat.</value>
+  </data>
+  <data name="LadderOperationDefinition_Element" xml:space="preserve">
+    <value>Einzufügendes Element (insert-before, insert-after): Definition wie ein Element eines Strompfads, Typ contact oder compare.</value>
+  </data>
+  <data name="LadderOperationDefinition_Until" xml:space="preserve">
+    <value>Ende des Bereichs des parallelen Zweigs (add-parallel, optional): Koordinaten x und y des letzten Elements des Bereichs; y muss gleich 'at.y' sein und x nicht kleiner als 'at.x'. Ohne Angabe besteht der Bereich nur aus dem Element 'at'. Im Bereich dürfen nur Kontakte, Vergleiche und waagerechte Linien ohne Lücken liegen.</value>
+  </data>
+  <data name="LadderOperationDefinition_UntilExpect" xml:space="preserve">
+    <value>Erwartungen an das letzte Element des Bereichs (add-parallel, optional; erfordert das Feld 'until'): Typ und optional Operand; eine Abweichung bricht den Plan mit dem Code PRJ054 ab.</value>
+  </data>
+  <data name="LadderOperationDefinition_Branch" xml:space="preserve">
+    <value>Elemente des neuen parallelen Zweigs (add-parallel, erforderlich, mindestens eines): nur contact und compare, von links nach rechts, ohne Abstände zwischen den Elementen. Die Gesamtbreite darf die Breite des Bereichs nicht überschreiten; ein schmalerer Zweig wird mit einer waagerechten Linie aufgefüllt.</value>
+  </data>
+  <data name="ProjectLadderEntry" xml:space="preserve">
+    <value>Bearbeitung des Kontaktplans eines vorhandenen Unterprogramms (nicht _Start und kein neues aus dem Abschnitt subroutines): Operandenbeschreibungen für neue Strompfade und eine Liste von Operationen, die sich auf den Stand der Quelldatei beziehen.</value>
+  </data>
+  <data name="ProjectLadderEntry_Subroutine" xml:space="preserve">
+    <value>Name eines vorhandenen Unterprogramms (FunctionType 2 oder 3), ohne Unterscheidung der Groß- und Kleinschreibung. Ein Unterprogramm darf in diesem Abschnitt nur einmal vorkommen.</value>
+  </data>
+  <data name="ProjectLadderEntry_Operands" xml:space="preserve">
+    <value>Beschreibungen der in neuen Strompfaden und eingefügten Elementen verwendeten Operanden (optional).</value>
+  </data>
+  <data name="ProjectLadderEntry_Operations" xml:space="preserve">
+    <value>Nicht leere Liste von Operationen. Die Strompfadnummern beziehen sich auf die Quelldatei, unabhängig von der Reihenfolge der Operationen.</value>
+  </data>
+  <data name="ProjectOperandDefinition" xml:space="preserve">
+    <value>Operand des Projekts: Adresse, Beschreibung und optionaler Einschaltwert (Power-up).</value>
+  </data>
+  <data name="ProjectOperandDefinition_Address" xml:space="preserve">
+    <value>Operandenadresse: Typ MB, MI, ML, MF, MDW, SB, SI, SL, SDW, I, O, T oder C und Nummer 0..8191, z. B. 'MB 100'.</value>
+  </data>
+  <data name="ProjectOperandDefinition_Description" xml:space="preserve">
+    <value>Beschreibung des Operanden, max. 50 Zeichen. Ein vorhandener Operand erhält die neue Beschreibung.</value>
+  </data>
+  <data name="ProjectOperandDefinition_PowerUp" xml:space="preserve">
+    <value>Einschaltwert (Power-up): eine Zahl; bei einem Bit 0, 1 oder 2 (MB SET). Ohne das Feld wird der Einschaltwert nicht geändert.</value>
+  </data>
+  <data name="ProjectSubroutineEntry" xml:space="preserve">
+    <value>Neues Unterprogramm: genau eines der Felder file (Pfad relativ zum Verzeichnis des Manifests) oder definition (wie die Eingabedatei des Befehls subroutine).</value>
+  </data>
+  <data name="ProjectSubroutineEntry_File" xml:space="preserve">
+    <value>Pfad der JSON-Datei mit der Definition des Unterprogramms, relativ zum Verzeichnis des Manifests (..\ zulässig) oder ein lokaler absoluter Pfad mit Laufwerksbuchstaben; Netzwerkpfade (\\host\share, //host) und Gerätepfade (\\?\, \\.\, CON, NUL, COM1...) werden abgelehnt.</value>
+  </data>
+  <data name="ProjectSubroutineEntry_Definition" xml:space="preserve">
+    <value>Im Manifest eingebettete Definition des Unterprogramms.</value>
+  </data>
+  <data name="ProjectAppendEntry" xml:space="preserve">
+    <value>Strompfade, die vor dem Return Strip eines vorhandenen Unterprogramms oder eines Unterprogramms aus dem Abschnitt subroutines angehängt werden.</value>
+  </data>
+  <data name="ProjectAppendEntry_Subroutine" xml:space="preserve">
+    <value>Name des Ziel-Unterprogramms (im Projekt vorhanden oder neu aus dem Abschnitt subroutines).</value>
+  </data>
+  <data name="ProjectAppendEntry_Operands" xml:space="preserve">
+    <value>Beschreibungen der in den angehängten Strompfaden verwendeten Operanden (optional).</value>
+  </data>
+  <data name="ProjectAppendEntry_Rungs" xml:space="preserve">
+    <value>Nicht leere Liste der anzuhängenden Strompfade.</value>
+  </data>
+  <data name="ProjectDisplaysEntry" xml:space="preserve">
+    <value>HMI-Bilder: neue Bilder (höchstens eines der Felder file, ein Pfad relativ zum Verzeichnis des Manifests, oder definition, wie die Eingabedatei des Befehls display) und/oder operations (Bearbeitung vorhandener Bilder). Mindestens eines der Felder file, definition, operations ist erforderlich.</value>
+  </data>
+  <data name="ProjectDisplaysEntry_Operations" xml:space="preserve">
+    <value>Operationen an vorhandenen HMI-Bildern: relabel, rebind, move, resize, style, remove, clone, rename-display. Sie werden in einer Transaktion mit dem Rest des Manifests ausgeführt; Elemente und Bilder werden über die ID aus inspect --section displays --display angesprochen und mit dem Feld expect bestätigt.</value>
+  </data>
+  <data name="ProjectDisplaysEntry_File" xml:space="preserve">
+    <value>Pfad der JSON-Datei mit den Bildern, relativ zum Verzeichnis des Manifests (..\ zulässig) oder ein lokaler absoluter Pfad mit Laufwerksbuchstaben; Netzwerkpfade (\\host\share, //host) und Gerätepfade (\\?\, \\.\, CON, NUL, COM1...) werden abgelehnt.</value>
+  </data>
+  <data name="ProjectDisplaysEntry_Definition" xml:space="preserve">
+    <value>Im Manifest eingebettete Definition der Bilder.</value>
+  </data>
+  <data name="ProjectDataTablesEntry" xml:space="preserve">
+    <value>Data Tables: genau eines der Felder file (Pfad relativ zum Verzeichnis des Manifests) oder definition (wie die Eingabedatei des Befehls datatable). Das Ergebnis wird in eine separate XML-Datei für den Import in VisiLogic geschrieben.</value>
+  </data>
+  <data name="ProjectDataTablesEntry_File" xml:space="preserve">
+    <value>Pfad der JSON-Datei mit den Tabellen, relativ zum Verzeichnis des Manifests (..\ zulässig) oder ein lokaler absoluter Pfad mit Laufwerksbuchstaben; Netzwerkpfade (\\host\share, //host) und Gerätepfade (\\?\, \\.\, CON, NUL, COM1...) werden abgelehnt.</value>
+  </data>
+  <data name="ProjectDataTablesEntry_Definition" xml:space="preserve">
+    <value>Im Manifest eingebettete Definition der Tabellen.</value>
+  </data>
+  <data name="ProjectCurveDefinition" xml:space="preserve">
+    <value>Trendkurve: Name, MI-Operand, Wertebereich und Farbe.</value>
+  </data>
+  <data name="ProjectCurveDefinition_Name" xml:space="preserve">
+    <value>Name der Kurve, max. 50 Zeichen.</value>
+  </data>
+  <data name="ProjectCurveDefinition_Operand" xml:space="preserve">
+    <value>MI-Operand, den die Kurve darstellt, z. B. 'MI 10'.</value>
+  </data>
+  <data name="ProjectCurveDefinition_Min" xml:space="preserve">
+    <value>Untere Grenze der Werteachse (ganze Zahl, Standard 0).</value>
+  </data>
+  <data name="ProjectCurveDefinition_Max" xml:space="preserve">
+    <value>Obere Grenze der Werteachse (ganze Zahl, Standard 1000); muss größer als min sein.</value>
+  </data>
+  <data name="ProjectCurveDefinition_Color" xml:space="preserve">
+    <value>Farbindex aus der VisiLogic-Palette 0..255 (Standard: Kurvennummer minus 1).</value>
+  </data>
+  <data name="ProjectTrendDefinition" xml:space="preserve">
+    <value>Trend: Name, Abtastintervall, Anzahl der Verlaufspunkte, MB-Bit zum Löschen des Verlaufs und Kurven.</value>
+  </data>
+  <data name="ProjectTrendDefinition_Name" xml:space="preserve">
+    <value>Name des Trends (eindeutig, max. 50 Zeichen); das Feld 'trend' eines Bildelements verweist darauf.</value>
+  </data>
+  <data name="ProjectTrendDefinition_SamplingInterval" xml:space="preserve">
+    <value>Abtastintervall in Einheiten von 0,1 s, 1..36000.</value>
+  </data>
+  <data name="ProjectTrendDefinition_HistoryPoints" xml:space="preserve">
+    <value>Anzahl der Verlaufspunkte pro Kurve, mindestens 50.</value>
+  </data>
+  <data name="ProjectTrendDefinition_EraseHistory" xml:space="preserve">
+    <value>MB-Bit, das den Trendverlauf löscht (VisiLogic-Spalte Trends.EraseHistoryOpAddress), z. B. 'MB 120'. Ersetzt das veraltete Feld 'run'.</value>
+  </data>
+  <data name="ProjectTrendDefinition_Run" xml:space="preserve">
+    <value>Veralteter Alias des Feldes eraseHistory (MB-Bit zum Löschen des Verlaufs); verwenden Sie eraseHistory.</value>
+  </data>
+  <data name="ProjectTrendDefinition_DescriptionOperand" xml:space="preserve">
+    <value>Optionaler MI-Operand der Trendbeschreibung (Trends.DescriptionOperandType/Address), z. B. 'MI 112'; ohne Angabe wie bisher 0/0.</value>
+  </data>
+  <data name="ProjectTrendDefinition_Curves" xml:space="preserve">
+    <value>1 bis 8 Kurven.</value>
+  </data>
+  <data name="ProjectHardwareModuleDefinition" xml:space="preserve">
+    <value>Erweiterungsmodul auf Schienenposition 1..8: genau eines der Felder model (fügt ein Modul hinzu oder ersetzt es) oder remove (entfernt das Modul).</value>
+  </data>
+  <data name="ProjectHardwareModuleDefinition_Position" xml:space="preserve">
+    <value>Position des Moduls auf der Erweiterungsschiene, 1..8; im Manifest eindeutig.</value>
+  </data>
+  <data name="ProjectHardwareModuleDefinition_Model" xml:space="preserve">
+    <value>Modulmodell aus dem Hardwarekatalog (vlgen hardware list --type module), z. B. 'IO-DI8-TO8'; kompatibel mit der Einheit des Projekts.</value>
+  </data>
+  <data name="ProjectHardwareModuleDefinition_Remove" xml:space="preserve">
+    <value>true entfernt das Modul von der Position (zusammen mit seinen Memory Linked-Zuweisungen); schließt das Feld model aus.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition" xml:space="preserve">
+    <value>Memory Linked IO-Zuweisung: Kanal (position und IOGeneralIndex aus der ini des Elements), Modus, Operanden, Filter und Einheiten; oder remove, das die Zuweisung des Kanals löscht.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Position" xml:space="preserve">
+    <value>Element: 0 = I/O-Konfiguration (HW_Elements Typ 2), 1..8 = Erweiterungsmodul auf der Schienenposition (Stand nach den Änderungen aus dem Abschnitt modules).</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_IoGeneralIndex" xml:space="preserve">
+    <value>Kanalnummer IOGeneralIndex aus der ini-Datei des Elements (vlgen hardware show &lt;model&gt;).</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Mode" xml:space="preserve">
+    <value>Kanalmodus: numerischer Code (IOType) oder ein vlgen bekannter Name, z. B. '4-20mA'; muss zu den Optionen des Kanals gehören. Ohne remove erforderlich.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Operands" xml:space="preserve">
+    <value>Operandenadressen, z. B. ['MI 10']; die Anzahl entspricht der Anzahl der Operanden des Kanals, der Typ passt zum Slot. Ohne remove erforderlich.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Filter" xml:space="preserve">
+    <value>Filter des Analogeingangs: 0..3 oder 'medium'; nur für analoge Kanäle, die einen Filter erfordern.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Units" xml:space="preserve">
+    <value>Einheiten (ganze Zahl &gt;= 0); nur für Kanäle, die Einheiten erfordern.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Remove" xml:space="preserve">
+    <value>true entfernt die Zuweisung des Kanals; schließt die Felder mode, operands, filter und units aus.</value>
+  </data>
+  <data name="ProjectHardwareDefinition" xml:space="preserve">
+    <value>Hardware des Projekts: I/O-Konfiguration der Einheit (ioConfiguration), Erweiterungsmodule (modules) und Memory Linked IO-Zuweisungen (memoryLinked). Reihenfolge der Änderungen: I/O-Konfiguration, Module, Zuweisungen.</value>
+  </data>
+  <data name="ProjectHardwareDefinition_IoConfiguration" xml:space="preserve">
+    <value>Modell der I/O-Konfiguration aus dem Hardwarekatalog (vlgen hardware list --type io), z. B. 'V350-35-RA22'; kompatibel mit der Einheit des Projekts. Ein Projekt ohne Snap-in (z. B. V-570 mit '--new V-570 --io V200-18-E3B') erhält die Konfiguration hinzugefügt; der Fehler PRJ069 betrifft nur eine fehlende Einheit.</value>
+  </data>
+  <data name="ProjectHardwareDefinition_Modules" xml:space="preserve">
+    <value>Erweiterungsmodule: Hinzufügen, Ersetzen und Entfernen auf den Positionen 1..8.</value>
+  </data>
+  <data name="ProjectHardwareDefinition_MemoryLinked" xml:space="preserve">
+    <value>Operandenzuweisungen zu den Memory Linked IO-Kanälen der I/O-Konfiguration (position 0) und der Module (position 1..8).</value>
+  </data>
+  <data name="ProjectManifest" xml:space="preserve">
+    <value>Manifest des Befehls vlgen project: Operanden, neue Unterprogramme, angehängte Strompfade, Bearbeitung des Kontaktplans vorhandener Unterprogramme, HMI-Bilder, Trends, Data Tables und Hardware (hardware: I/O-Konfiguration, Erweiterungsmodule, Memory Linked IO). Alle Abschnitte sind optional, das Manifest darf jedoch nicht leer sein. 'file'-Pfade sind relativ zum Verzeichnis des Manifests.</value>
+  </data>
+  <data name="ProjectManifest_Operands" xml:space="preserve">
+    <value>Hinzuzufügende oder zu ergänzende Operanden (Beschreibung, Power-up).</value>
+  </data>
+  <data name="ProjectManifest_Subroutines" xml:space="preserve">
+    <value>Neue LAD-Unterprogramme.</value>
+  </data>
+  <data name="ProjectManifest_Append" xml:space="preserve">
+    <value>Strompfade, die an vorhandene oder neue Unterprogramme angehängt werden.</value>
+  </data>
+  <data name="ProjectManifest_Ladder" xml:space="preserve">
+    <value>Bearbeitung des Kontaktplans vorhandener Unterprogramme: Löschen, Verschieben, Einfügen und Ersetzen von Strompfaden, Kommentare, Operandenersetzung und Bearbeitung einzelner Elemente. Strompfade werden über Nummer und Wächterkommentar angesprochen.</value>
+  </data>
+  <data name="ProjectManifest_Displays" xml:space="preserve">
+    <value>Dem Projekt hinzugefügte HMI-Bilder.</value>
+  </data>
+  <data name="ProjectManifest_Trends" xml:space="preserve">
+    <value>Dem Projekt hinzugefügte Trends.</value>
+  </data>
+  <data name="ProjectManifest_DataTables" xml:space="preserve">
+    <value>Data Tables, die in eine separate XML-Datei geschrieben werden.</value>
+  </data>
+  <data name="ProjectManifest_Hardware" xml:space="preserve">
+    <value>Hardware: Änderung der I/O-Konfiguration, der EX-A2X-Erweiterungsmodule und der Memory Linked IO-Zuweisungen (Tabellen HW_Elements, HW_Elements_Operands). Erfordert den Hardwarekatalog (templates\hwcfg).</value>
+  </data>
+  <data name="ProjectManifest_TrendHistoryLimit" xml:space="preserve">
+    <value>Grenze der Summe 'Verlaufspunkte x Anzahl der Kurven' aller Trends des Projekts; Standard 11520 (V350).</value>
+  </data>
 </root>

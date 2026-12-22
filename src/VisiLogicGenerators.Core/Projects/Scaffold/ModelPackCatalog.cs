@@ -1,15 +1,18 @@
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
+
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
-/// <summary>Opis paczki modelu znalezionej w katalogu (bez danych wierszy).</summary>
-/// <param name="Id">Identyfikator paczki.</param>
-/// <param name="Cpu">Model jednostki albo null.</param>
-/// <param name="Io">Konfiguracja I/O albo null.</param>
-/// <param name="PlcModel">Nazwa modelu do wyświetlania.</param>
-/// <param name="DatabaseVersion">Wersja bazy albo null.</param>
-/// <param name="ManifestSupported">Czy schemat spełnia wymagania zapisu manifestu.</param>
-/// <param name="MissingForManifest">Brakujące tabele i kolumny („Tabela” lub „Tabela.Kolumna”).</param>
-/// <param name="Path">Pełna ścieżka pliku paczki.</param>
-/// <param name="Bytes">Rozmiar pliku paczki.</param>
+/// <summary>Description of a model pack found in the directory (without row data).</summary>
+/// <param name="Id">Pack identifier.</param>
+/// <param name="Cpu">Unit model or null.</param>
+/// <param name="Io">I/O configuration or null.</param>
+/// <param name="PlcModel">Model name for display.</param>
+/// <param name="DatabaseVersion">Database version or null.</param>
+/// <param name="ManifestSupported">Whether the schema meets the manifest write requirements.</param>
+/// <param name="MissingForManifest">Missing tables and columns ("Table" or "Table.Column").</param>
+/// <param name="Path">Full path of the pack file.</param>
+/// <param name="Bytes">Size of the pack file.</param>
 public sealed record ModelPackInfo(
     string Id,
     string? Cpu,
@@ -21,10 +24,10 @@ public sealed record ModelPackInfo(
     string Path,
     long Bytes);
 
-/// <summary>Wynik przeglądu katalogu paczek: znalezione paczki i pliki, których nie udało się wczytać.</summary>
+/// <summary>Result of scanning the pack directory: the packs found and the files that could not be loaded.</summary>
 public sealed record ModelPackListing(IReadOnlyList<ModelPackInfo> Packs, IReadOnlyList<string> Problems);
 
-/// <summary>Wyszukiwanie paczek modelu w katalogu (domyślnie <c>&lt;templates&gt;\models\</c>).</summary>
+/// <summary>Lookup of model packs in a directory (by default <c>&lt;templates&gt;\models\</c>).</summary>
 public sealed class ModelPackCatalog
 {
     public ModelPackCatalog(string directory)
@@ -33,12 +36,12 @@ public sealed class ModelPackCatalog
         Directory = System.IO.Path.GetFullPath(directory);
     }
 
-    /// <summary>Katalog z paczkami.</summary>
+    /// <summary>The directory with the packs.</summary>
     public string Directory { get; }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Brak katalogu to pusta lista (świeża instalacja bez paczek); uszkodzony plik trafia do Problems i nie przerywa przeglądu.
-    /// <summary>Wczytuje paczki z katalogu (pliki <c>*.vlmodel.json.gz</c>) posortowane po Id.</summary>
+    // [ERROR HANDLING AND EDGE CASES]
+    // A missing directory means an empty list (a fresh installation without packs); a damaged file goes to Problems and does not stop the scan.
+    /// <summary>Loads the packs from the directory (files <c>*.vlmodel.json.gz</c>) sorted by Id.</summary>
     public ModelPackListing List()
     {
         var packs = new List<ModelPackInfo>();
@@ -65,7 +68,7 @@ public sealed class ModelPackCatalog
         return new ModelPackListing(packs, problems);
     }
 
-    /// <summary>Opis wczytanej paczki wraz z oceną obsługi manifestu.</summary>
+    /// <summary>Description of a loaded pack, including the assessment of manifest support.</summary>
     public static ModelPackInfo Describe(ModelPack pack, string path)
     {
         ArgumentNullException.ThrowIfNull(pack);
@@ -77,17 +80,17 @@ public sealed class ModelPackCatalog
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Rozmiar jest informacją pomocniczą; jego brak nie unieważnia paczki.
+            // [ERROR HANDLING AND EDGE CASES]
+            // The size is auxiliary information; its absence does not invalidate the pack.
         }
 
         return new ModelPackInfo(pack.Id, pack.Cpu, pack.Io, pack.PlcModel, pack.DatabaseVersion, missing.Count == 0, missing, path, bytes);
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Najpierw dokładny Id (np. V350-35-R34 jest zarazem Io), dopiero potem Cpu lub Io. Kilka paczek z tym samym Cpu
-    // (np. V-1210 z różnymi snap-inami) nie ma jednoznacznego wyniku, więc zwracamy błąd z listą kandydatów.
-    /// <summary>Znajduje paczkę po Id, Cpu lub Io (bez rozróżniania wielkości liter); brak i niejednoznaczność to <see cref="ArgumentException"/>.</summary>
+    // [INTENT AND RATIONALE]
+    // First the exact Id (e.g. V350-35-R34 is also an Io), only then Cpu or Io. Several packs with the same Cpu
+    // (e.g. V-1210 with different snap-ins) have no unambiguous result, so an error with the list of candidates is returned.
+    /// <summary>Finds a pack by Id, Cpu or Io (case-insensitive); no match and an ambiguous match give an <see cref="ArgumentException"/>.</summary>
     public ModelPackInfo Resolve(string query)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(query);
@@ -113,15 +116,15 @@ public sealed class ModelPackCatalog
 
         if (candidates.Count == 0)
         {
-            var available = listing.Packs.Count == 0 ? "(brak paczek)" : string.Join(", ", listing.Packs.Select(p => p.Id));
-            throw new ArgumentException($"Nie znaleziono paczki modelu '{name}' w {Directory}. Dostępne Id: {available}.");
+            var available = listing.Packs.Count == 0 ? ProjectText.Scaffold_NoPacks : string.Join(", ", listing.Packs.Select(p => p.Id));
+            throw new ArgumentException(Msg.Format(ProjectText.Scaffold_PackNotFound, name, Directory, available));
         }
 
         throw new ArgumentException(
-            $"Model '{name}' jest niejednoznaczny; podaj jedno z Id: {string.Join(", ", candidates.Select(p => p.Id))}.");
+            Msg.Format(ProjectText.Scaffold_AmbiguousModel, name, string.Join(", ", candidates.Select(p => p.Id))));
     }
 
-    /// <summary>Wczytuje paczkę opisaną przez <paramref name="info"/>.</summary>
+    /// <summary>Loads the pack described by <paramref name="info"/>.</summary>
     public static ModelPack Load(ModelPackInfo info)
     {
         ArgumentNullException.ThrowIfNull(info);

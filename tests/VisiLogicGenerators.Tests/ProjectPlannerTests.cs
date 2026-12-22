@@ -429,7 +429,7 @@ public sealed class ProjectPlannerTests
         Assert.Equal(2, plan.EmptyRungsRemoved);
         var info = Assert.Single(plan.Issues, i => i.Code == ProjectIssueCodes.EmptyRungsRemoved);
         Assert.Equal(ToolIssueSeverity.Info, info.Severity);
-        Assert.Contains("2 pustych szczebli", info.Message);
+        Assert.Contains("2 empty template rungs", info.Message);
     }
 
     [Fact]

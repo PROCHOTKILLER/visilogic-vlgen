@@ -4,13 +4,15 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.CSharp.RuntimeBinder;
 using VisiLogicGenerators.Core.Database;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
-/// <summary>Wynik budowy bazy: ścieżka pliku <c>.udb</c> i ostrzeżenia (np. brak DAO przy relacjach bez wymuszania).</summary>
+/// <summary>Result of the database build: the path of the <c>.udb</c> file and warnings (e.g. DAO missing for non-enforced relations).</summary>
 public sealed record JetBuildResult(string DatabasePath, IReadOnlyList<string> Warnings);
 
-/// <summary>Buduje od zera bazę Jet 4.0 projektu VisiLogic na podstawie paczki modelu (ADOX, OleDb, DAO przez COM; proces x86).</summary>
+/// <summary>Builds the Jet 4.0 database of a VisiLogic project from scratch based on a model pack (ADOX, OleDb, DAO through COM; x86 process).</summary>
 public static class JetDatabaseBuilder
 {
     private const int EngineType = 5;
@@ -18,14 +20,14 @@ public static class JetDatabaseBuilder
     private const string DaoProgId = "DAO.DBEngine.36";
     private const int DaoDontEnforce = 2;
 
-    // [ARCHITEKTURA I ADR]
-    // Kolejność kroków wynika z ograniczeń Jet i ADOX:
-    // 1) tabele, kolumny, poprawki ALTER COLUMN (WITH COMP, NOT NULL, BIT), właściwości kolumn, indeksy;
-    // 2) dane parametryzowanym INSERT przez OleDb (AutoNumber z jawnymi wartościami), po zamknięciu ADOX;
-    // 3) Seed AutoNumber (po danych), klucze obce z indeksem (ADOX);
-    // 4) relacje bez wymuszania przez DAO (ADOX zamknięty), bo ADOX i Jet SQL zawsze tworzą relację wymuszaną;
-    // 5) widoki w kolejności zależności.
-    /// <summary>Tworzy bazę w <paramref name="databasePath"/> (istniejący plik jest zastępowany).</summary>
+    // [ARCHITECTURE AND ADR]
+    // The order of the steps follows from the limitations of Jet and ADOX:
+    // 1) tables, columns, ALTER COLUMN corrections (WITH COMP, NOT NULL, BIT), column properties, indexes;
+    // 2) data by a parameterized INSERT through OleDb (AutoNumber with explicit values), after ADOX is closed;
+    // 3) AutoNumber Seed (after the data), foreign keys with an index (ADOX);
+    // 4) non-enforced relations through DAO (ADOX closed), because ADOX and Jet SQL always create an enforced relation;
+    // 5) views in dependency order.
+    /// <summary>Creates the database in <paramref name="databasePath"/> (an existing file is replaced).</summary>
     public static JetBuildResult Build(ModelPack pack, string databasePath, VisiLogicDatabaseOptions database)
     {
         ArgumentNullException.ThrowIfNull(pack);
@@ -66,11 +68,11 @@ public static class JetDatabaseBuilder
         }
         catch (Exception ex) when (ex is COMException or RuntimeBinderException)
         {
-            throw new InvalidDataException("Budowa bazy Jet z paczki modelu nie powiodła się: " + Mask(ex.Message, password), ex);
+            throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_BuildFailed, Mask(ex.Message, password)), ex);
         }
         catch (OleDbException ex)
         {
-            throw new InvalidDataException("Zapis danych do bazy Jet z paczki modelu nie powiódł się: " + Mask(ex.Message, password), ex);
+            throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_DataWriteFailed, Mask(ex.Message, password)), ex);
         }
         finally
         {
@@ -90,11 +92,11 @@ public static class JetDatabaseBuilder
         }
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Baza utworzona przez ADOX Catalog.Create jest otwarta w trybie wyłączności, a Jet zwalnia ją dopiero po zwolnieniu
-    // wszystkich obiektów COM katalogu (finalizatory). Pierwsze otwarcie przez OleDb bywa więc odrzucane komunikatem
-    // o bazie otwartej w trybie wyłączności (zaobserwowane sporadycznie przy imporcie modelu). Ponawiamy otwarcie
-    // z narastającym odstępem; trwały błąd po ostatniej próbie przechodzi dalej bez zmian.
+    // [ERROR HANDLING AND EDGE CASES]
+    // A database created by ADOX Catalog.Create is opened in exclusive mode, and Jet releases it only after all COM objects
+    // of the catalog are released (finalizers). The first opening through OleDb is therefore sometimes rejected with a message
+    // about a database opened in exclusive mode (observed sporadically during model import). The opening is retried with a
+    // growing delay; a persistent error after the last attempt is passed on unchanged.
     private static OleDbConnection OpenWithRetry(VisiLogicDatabaseOptions database, string path)
     {
         const int attempts = 8;
@@ -113,11 +115,11 @@ public static class JetDatabaseBuilder
         }
     }
 
-    // [WYJAŚNIENIE ALGORYTMU I ZAAWANSOWANEJ MATEMATYKI]
-    // Sortowanie topologiczne (Kahn) po nazwach widoków występujących w tekście polecenia innego widoku (jako całe słowo,
-    // bez rozróżniania wielkości liter). W każdej rundzie wybierany jest pierwszy widok z listy, którego zależności są już
-    // utworzone, więc przy braku zależności zachowana jest kolejność wejściowa. Cykl to błąd paczki.
-    /// <summary>Porządkuje widoki tak, by każdy był utworzony po widokach, do których się odwołuje.</summary>
+    // [ALGORITHM AND MATH]
+    // Topological sort (Kahn) over the view names occurring in the command text of another view (as a whole word,
+    // case-insensitive). In each round the first view in the list whose dependencies are already created is chosen, so
+    // without dependencies the input order is preserved. A cycle is a pack error.
+    /// <summary>Orders the views so that each one is created after the views it refers to.</summary>
     public static IReadOnlyList<ModelPackView> OrderViews(IReadOnlyList<ModelPackView> views)
     {
         ArgumentNullException.ThrowIfNull(views);
@@ -137,7 +139,7 @@ public static class JetDatabaseBuilder
             var next = remaining.FirstOrDefault(v => dependencies[v.Name].All(name => created.Contains(name)));
             if (next is null)
             {
-                throw new InvalidDataException("Widoki w paczce modelu zależą od siebie cyklicznie: " + string.Join(", ", remaining.Select(v => v.Name)));
+                throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_CyclicViews, string.Join(", ", remaining.Select(v => v.Name))));
             }
 
             ordered.Add(next);
@@ -151,7 +153,7 @@ public static class JetDatabaseBuilder
     private static bool References(string command, string viewName) =>
         Regex.IsMatch(command ?? string.Empty, @"(?<!\w)" + Regex.Escape(viewName) + @"(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    // ---- krok 1: struktura ----------------------------------------------------------------------------------------
+    // ---- step 1: structure ----------------------------------------------------------------------------------------
 
     private static void CreateStructure(string provider, string path, string password, ModelPackSchema schema, List<string> warnings)
     {
@@ -180,9 +182,9 @@ public static class JetDatabaseBuilder
                         adoxColumn.DefinedSize = column.DefinedSize;
                     }
 
-                    // [OSTRZEŻENIA I KONSEKWENCJE]
-                    // Dla AutoNumber ustawienie Attributes psuje Append (Jet nadaje je sam); przed Tables.Append ustawiamy tylko
-                    // Autoincrement. Default, Zero Length i Compressed ustawiane wcześniej też psują Append, więc idą później.
+                    // [WARNINGS AND CONSEQUENCES]
+                    // For AutoNumber, setting Attributes breaks Append (Jet assigns them itself); before Tables.Append only
+                    // Autoincrement is set. Default, Zero Length and Compressed set earlier also break Append, so they come later.
                     if (column.Autoincrement)
                     {
                         adoxColumn.Properties.Item("Autoincrement").Value = true;
@@ -219,10 +221,10 @@ public static class JetDatabaseBuilder
         }
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // ADOX nie pozwala ustawić Compressed UNICODE Strings (ani przed, ani po Append), a kolumny tekstowe powstają ze
-    // skompresowanym Unicode. BINARY(n) daje Fixed Length i brak Zero Length, a BIT daje Nullable dla bool: wszystko
-    // koryguje Jet SQL ALTER COLUMN zgodnie z paczką.
+    // [WARNINGS AND CONSEQUENCES]
+    // ADOX does not allow setting Compressed UNICODE Strings (neither before nor after Append), and text columns are created
+    // with compressed Unicode. BINARY(n) gives Fixed Length and no Zero Length, and BIT gives Nullable for bool: all of this
+    // is corrected by Jet SQL ALTER COLUMN according to the pack.
     private static void AlterColumns(dynamic connection, ModelPackSchema schema, string password)
     {
         foreach (var table in schema.Tables)
@@ -317,7 +319,7 @@ public static class JetDatabaseBuilder
                 }
                 catch (Exception ex) when (ex is COMException or RuntimeBinderException)
                 {
-                    throw new InvalidDataException($"Właściwość kolumny {table.Name}.{column.Name}: {Mask(ex.Message, password)}", ex);
+                    throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_ColumnPropertyFailed, table.Name, column.Name, Mask(ex.Message, password)), ex);
                 }
                 finally
                 {
@@ -329,9 +331,9 @@ public static class JetDatabaseBuilder
         }
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Domyślne wartości właściwości po utworzeniu przez ADOX bywają inne niż w paczce; nieudane uzgodnienie jest ostrzeżeniem,
-    // a rozbieżność wychwyci samosprawdzenie importu.
+    // [ERROR HANDLING AND EDGE CASES]
+    // Default property values after creation by ADOX can differ from those in the pack; a failed reconciliation is a warning,
+    // and the import self-check will catch the discrepancy.
     private static void Reconcile(dynamic properties, string table, string column, string name, bool wanted, List<string> warnings, string password)
     {
         dynamic property = properties.Item(name);
@@ -347,7 +349,7 @@ public static class JetDatabaseBuilder
         }
         catch (Exception ex) when (ex is COMException or RuntimeBinderException)
         {
-            warnings.Add($"{table}.{column}: nie ustawiono właściwości '{name}' na {wanted}: {Mask(ex.Message, password)}");
+            warnings.Add(Msg.Format(ProjectText.Scaffold_ColumnPropertyNotSet, table, column, name, wanted, Mask(ex.Message, password)));
         }
     }
 
@@ -355,8 +357,8 @@ public static class JetDatabaseBuilder
     {
         foreach (var table in schema.Tables)
         {
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Indeksy o nazwach kluczy obcych powstają przy Keys.Append, więc tu są pomijane (inaczej duplikat indeksu).
+            // [INTENT AND RATIONALE]
+            // Indexes named after foreign keys are created by Keys.Append, so they are skipped here (otherwise a duplicate index).
             var foreignKeyNames = table.Keys
                 .Where(k => k.Type == 2)
                 .Select(k => k.Name)
@@ -399,7 +401,7 @@ public static class JetDatabaseBuilder
         }
     }
 
-    // ---- krok 2: dane ---------------------------------------------------------------------------------------------
+    // ---- step 2: data ---------------------------------------------------------------------------------------------
 
     private static void InsertData(VisiLogicDatabaseOptions database, string path, ModelPack pack)
     {
@@ -417,9 +419,9 @@ public static class JetDatabaseBuilder
                 .Select(name => tableSchema.Columns.First(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Nazwy tabel i kolumn pochodzą z paczki i są walidowane (bez nawiasów kwadratowych); wartości trafiają wyłącznie
-            // przez parametry.
+            // [WARNINGS AND CONSEQUENCES]
+            // Table and column names come from the pack and are validated (no square brackets); values are passed only
+            // through parameters.
             var sql = $"INSERT INTO {ModelPackValues.Bracket(data.Name)} ({string.Join(", ", columns.Select(c => ModelPackValues.Bracket(c.Name)))}) " +
                       $"VALUES ({string.Join(", ", columns.Select(_ => "?"))})";
 
@@ -453,9 +455,9 @@ public static class JetDatabaseBuilder
         }
     }
 
-    // [ARCHITEKTURA I ADR]
-    // Mapowanie ADOX DataTypeEnum -> OleDbType: liczby i daty wprost, Currency/Numeric jako decimal, GUID, tekst
-    // (Char/VarChar/WChar/VarWChar/memo) oraz binaria (Binary/VarBinary/LongVarBinary dla pola OLE).
+    // [ARCHITECTURE AND ADR]
+    // Mapping of ADOX DataTypeEnum -> OleDbType: numbers and dates directly, Currency/Numeric as decimal, GUID, text
+    // (Char/VarChar/WChar/VarWChar/memo) and binaries (Binary/VarBinary/LongVarBinary for an OLE field).
     private static OleDbType MapOleDbType(int adoxType) => adoxType switch
     {
         2 => OleDbType.SmallInt,
@@ -478,10 +480,10 @@ public static class JetDatabaseBuilder
         128 => OleDbType.Binary,
         204 => OleDbType.VarBinary,
         205 => OleDbType.LongVarBinary,
-        _ => throw new NotSupportedException($"Typ kolumny ADOX {adoxType} nie jest obsługiwany przy wstawianiu danych."),
+        _ => throw new NotSupportedException(Msg.Format(ProjectText.Scaffold_AdoxTypeNotSupportedInInsert, adoxType)),
     };
 
-    // ---- krok 3: Seed i klucze obce -------------------------------------------------------------------------------
+    // ---- step 3: Seed and foreign keys ----------------------------------------------------------------------------
 
     private static void ApplySeedsAndKeys(
         string provider,
@@ -522,7 +524,7 @@ public static class JetDatabaseBuilder
 
                     if (!key.Enforced)
                     {
-                        warnings.Add($"{table.Name}.{key.Name}: DAO ({DaoProgId}) niedostępne, relacja bez wymuszania powstała jako wymuszana (ADOX).");
+                        warnings.Add(Msg.Format(ProjectText.Scaffold_DaoUnavailableRelation, table.Name, key.Name, DaoProgId));
                     }
 
                     AppendKey(catalog, table.Name, key, warnings, password, tolerateFailure: !key.Enforced);
@@ -558,16 +560,16 @@ public static class JetDatabaseBuilder
 
         try
         {
-            // [OSTRZEŻENIA I KONSEKWENCJE]
-            // Właściwość Seed jest typu Long (VT_I4); wartość Int64 dałaby VARIANT VT_I8, którego Jet nie przyjmuje.
+            // [WARNINGS AND CONSEQUENCES]
+            // The Seed property is of type Long (VT_I4); an Int64 value would give a VT_I8 VARIANT, which Jet does not accept.
             dynamic seed = catalog.Tables.Item(table).Columns.Item(column.Name).Properties.Item("Seed");
             seed.Value = checked((int)column.Seed);
             return;
         }
         catch (Exception ex) when (ex is COMException or RuntimeBinderException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Część wersji Jet odrzuca zapis właściwości Seed; wtedy zostaje ALTER COLUMN COUNTER(seed, increment).
+            // [ERROR HANDLING AND EDGE CASES]
+            // Some Jet versions reject writing the Seed property; ALTER COLUMN COUNTER(seed, increment) is then used.
         }
 
         try
@@ -577,7 +579,7 @@ public static class JetDatabaseBuilder
         }
         catch (Exception ex) when (ex is COMException or RuntimeBinderException)
         {
-            warnings.Add($"{table}.{column.Name}: nie ustawiono Seed={column.Seed}: {Mask(ex.Message, password)}");
+            warnings.Add(Msg.Format(ProjectText.Scaffold_SeedNotSet, table, column.Name, column.Seed, Mask(ex.Message, password)));
         }
     }
 
@@ -609,7 +611,7 @@ public static class JetDatabaseBuilder
                 throw new InvalidDataException($"Keys.Append {table}.{key.Name}: {Mask(ex.Message, password)}", ex);
             }
 
-            warnings.Add($"{table}.{key.Name}: nie utworzono relacji: {Mask(ex.Message, password)}");
+            warnings.Add(Msg.Format(ProjectText.Scaffold_RelationNotCreated, table, key.Name, Mask(ex.Message, password)));
         }
         finally
         {
@@ -617,12 +619,12 @@ public static class JetDatabaseBuilder
         }
     }
 
-    // ---- krok 4: relacje bez wymuszania (DAO) ---------------------------------------------------------------------
+    // ---- step 4: non-enforced relations (DAO) ---------------------------------------------------------------------
 
     private static void CreateRelationsViaDao(string path, string password, List<(string Table, ModelPackKey Key)> relations)
     {
         var type = Type.GetTypeFromProgID(DaoProgId)
-            ?? throw new PlatformNotSupportedException($"Klasa COM {DaoProgId} jest niedostępna.");
+            ?? throw new PlatformNotSupportedException(Msg.Format(ProjectText.Scaffold_ComClassUnavailable, DaoProgId));
         dynamic engine = Activator.CreateInstance(type)!;
         dynamic? daoDatabase = null;
         try
@@ -645,7 +647,7 @@ public static class JetDatabaseBuilder
                 }
                 catch (Exception ex) when (ex is COMException or RuntimeBinderException)
                 {
-                    throw new InvalidDataException($"DAO relacja {table}.{key.Name}: {Mask(ex.Message, password)}", ex);
+                    throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_DaoRelationFailed, table, key.Name, Mask(ex.Message, password)), ex);
                 }
 
                 Release((object?)relation);
@@ -661,8 +663,8 @@ public static class JetDatabaseBuilder
                 }
                 catch (Exception ex) when (ex is COMException or RuntimeBinderException)
                 {
-                    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                    // Zamknięcie bazy DAO nie może zastąpić pierwotnego błędu.
+                    // [ERROR HANDLING AND EDGE CASES]
+                    // Closing the DAO database must not replace the original error.
                 }
 
                 Release((object?)daoDatabase);
@@ -673,7 +675,7 @@ public static class JetDatabaseBuilder
         }
     }
 
-    // ---- krok 5: widoki -------------------------------------------------------------------------------------------
+    // ---- step 5: views --------------------------------------------------------------------------------------------
 
     private static void CreateViews(string provider, string path, string password, ModelPackSchema schema)
     {
@@ -713,13 +715,13 @@ public static class JetDatabaseBuilder
         }
     }
 
-    // ---- pomocnicze -----------------------------------------------------------------------------------------------
+    // ---- helpers --------------------------------------------------------------------------------------------------
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Atrybuty ADOX (adColFixed 1, adColNullable 2) nie zawsze odpowiadają właściwościom kolumny: we wszystkich pustych
-    // projektach VisiLogic BIT ma właściwość Nullable = True bez adColNullable, a BINARY(n) właściwość Fixed Length = True
-    // bez adColFixed. Te flagi przy Tables.Append dają błąd wielokrokowej operacji OLE DB; właściwości koryguje
-    // później ALTER COLUMN i uzgodnienie w SetColumnProperties.
+    // [WARNINGS AND CONSEQUENCES]
+    // ADOX attributes (adColFixed 1, adColNullable 2) do not always match the column properties: in all empty VisiLogic
+    // projects BIT has the property Nullable = True without adColNullable, and BINARY(n) the property Fixed Length = True
+    // without adColFixed. These flags cause a multiple-step OLE DB operation error at Tables.Append; the properties are
+    // corrected later by ALTER COLUMN and the reconciliation in SetColumnProperties.
     internal static int AttributesOf(ModelPackColumn column) =>
         (column.FixedLength && column.Type != 204 ? 1 : 0) | (column.Nullable && column.Type != 11 ? 2 : 0);
 
@@ -762,7 +764,7 @@ public static class JetDatabaseBuilder
     private static dynamic CreateCom(string progId)
     {
         var type = Type.GetTypeFromProgID(progId)
-            ?? throw new PlatformNotSupportedException($"Klasa COM {progId} nie jest zarejestrowana (wymagany Jet/ADO w procesie x86).");
+            ?? throw new PlatformNotSupportedException(Msg.Format(ProjectText.Scaffold_ComClassNotRegistered, progId));
         return Activator.CreateInstance(type)!;
     }
 
@@ -776,8 +778,8 @@ public static class JetDatabaseBuilder
             }
             catch (Exception ex) when (ex is COMException or RuntimeBinderException)
             {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Połączenie mogło już zostać zamknięte; zwolnienie obiektów COM i tak następuje poniżej.
+                // [ERROR HANDLING AND EDGE CASES]
+                // The connection may already have been closed; the COM objects are released below anyway.
             }
         }
 
@@ -796,8 +798,8 @@ public static class JetDatabaseBuilder
             }
             catch (ArgumentException)
             {
-                // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                // Obiekt został już zwolniony; ponowne zwolnienie jest bezpieczne do pominięcia.
+                // [ERROR HANDLING AND EDGE CASES]
+                // The object has already been released; the repeated release is safe to skip.
             }
         }
     }
@@ -809,8 +811,8 @@ public static class JetDatabaseBuilder
         GC.Collect();
     }
 
-    // [OSTRZEŻENIA I KONSEKWENCJE]
-    // Komunikaty COM mogłyby zawierać fragmenty connection stringu; hasło jest z nich usuwane przed wypisaniem.
+    // [WARNINGS AND CONSEQUENCES]
+    // COM messages could contain fragments of the connection string; the password is removed from them before they are printed.
     private static string Mask(string message, string password) =>
         string.IsNullOrEmpty(password) ? message : message.Replace(password, "***", StringComparison.Ordinal);
 

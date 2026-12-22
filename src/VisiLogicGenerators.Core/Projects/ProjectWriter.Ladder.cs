@@ -1,27 +1,29 @@
 using System.Data.OleDb;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
 
 public static partial class ProjectWriter
 {
-    // [ARCHITEKTURA I ADR]
-    // Edycja drabinki istniejących podprogramów w tej samej transakcji co reszta planu. Kolejność kasowania zawsze:
-    // RiseFallTbl -> LdrElmsOprs -> LdrElements -> LdrStrips (zależności kluczy), a kolejność szczebli ustala na końcu
-    // ApplyOrder na podstawie FinalOrder z plannera. Edycja nie dotyka LdrFunctions, więc nie zmienia podpisu projektu.
+    // [ARCHITECTURE AND ADR]
+    // Ladder editing of existing subroutines in the same transaction as the rest of the plan. The deletion order is always:
+    // RiseFallTbl -> LdrElmsOprs -> LdrElements -> LdrStrips (key dependencies), and the rung order is set at the end by
+    // ApplyOrder based on FinalOrder from the planner. The edit does not touch LdrFunctions, so it does not change the project signature.
     private const int WireHorizontalType = 100;
     private const int WireFlowBoth = 3;
     private const int RiseFallIndexBase = 10000;
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Profil schematu decyduje o zapisach do RiseFallTbl i kolumny RiseFallElementInfo: gdy schemat ich nie ma (legacy),
-    // odpowiednie instrukcje są pomijane (planner zgłasza PRJ042 przy próbie dodania styku zboczowego).
+    // [ERROR HANDLING AND EDGE CASES]
+    // The schema profile decides about writes to RiseFallTbl and the RiseFallElementInfo column: when the schema does not have them
+    // (legacy), the corresponding statements are skipped (the planner reports PRJ042 on an attempt to add an edge contact).
     private static void WriteLadderEdits(OleDbConnection connection, OleDbTransaction transaction, ProjectPlan plan, ProjectSchemaProfile profile)
     {
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Przeniesienia szczebli między podprogramami idą przed wszystkimi edycjami: ApplyOrder wymaga, by zbiór StripID funkcji
-        // w bazie był równy FinalOrder, a właściciel szczebla to wyłącznie LdrStrips.FuncID (elementy i powiązania są kluczowane
-        // po StripID/ElementID). Warunek FuncID źródła i kontrola jednego wiersza chronią przed planem sprzecznym ze stanem bazy.
+        // [INTENT AND RATIONALE]
+        // Rung moves between subroutines go before all edits: ApplyOrder requires the StripID set of a function in the database
+        // to equal FinalOrder, and the owner of a rung is only LdrStrips.FuncID (elements and bindings are keyed by
+        // StripID/ElementID). The source FuncID condition and the one-row check protect against a plan that contradicts the database state.
         foreach (var transfer in plan.LadderTransfers)
         {
             using var move = new OleDbCommand("UPDATE LdrStrips SET FuncID = ? WHERE StripID = ? AND FuncID = ?", connection, transaction);
@@ -29,7 +31,7 @@ public static partial class ProjectWriter
             if (move.ExecuteNonQuery() != 1)
             {
                 throw new InvalidDataException(
-                    $"Przeniesienie szczebla {transfer.StripId} z funkcji {transfer.FromFuncId} do {transfer.ToFuncId} nie zmieniło dokładnie jednego wiersza (baza różni się od odczytanego snapshotu).");
+                    Msg.Format(ProjectText.Writer_RungMoveFailed, transfer.StripId, transfer.FromFuncId, transfer.ToFuncId));
             }
         }
 
@@ -89,9 +91,9 @@ public static partial class ProjectWriter
                 update.ExecuteNonQuery();
             }
 
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Indeksy zboczy przenumerowywane w dwóch fazach (najpierw RiseFallIndexBase + n, potem n), a nowe wiersze
-            // wstawiane pomiędzy fazami: ewentualny indeks unikalny (StripID, Index) nie zgłosi chwilowej kolizji.
+            // [ERROR HANDLING AND EDGE CASES]
+            // Edge indexes are renumbered in two phases (first RiseFallIndexBase + n, then n), and new rows are inserted
+            // between the phases: a possible unique index (StripID, Index) does not report a temporary collision.
             if (profile.HasRiseFall)
             {
                 UpdateRiseFallIndexes(connection, transaction, edit.RiseFallIndexes, RiseFallIndexBase);
@@ -224,16 +226,16 @@ public static partial class ProjectWriter
         element.ExecuteNonQuery();
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Szczebel zmieniony wymusza ponowną kompilację (CompileDirtyBit = -1). Gdy zmieniła się geometria lub typ elementów,
-    // czyszczone są też bloby podręczne szczebla (te same puste wartości co przy wstawianiu zwykłego szczebla), żeby VisiLogic
-    // przebudował je przy otwarciu projektu zamiast używać nieaktualnych.
+    // [INTENT AND RATIONALE]
+    // A changed rung forces recompilation (CompileDirtyBit = -1). When the geometry or the element type changed,
+    // the cache blobs of the rung are cleared too (the same empty values as when inserting an ordinary rung), so that VisiLogic
+    // rebuilds them when the project is opened instead of using outdated ones.
     private static void MarkStripDirty(OleDbConnection connection, OleDbTransaction transaction, PlannedDirtyStrip dirty, ProjectSchemaProfile profile)
     {
         if (dirty.Height is int height)
         {
-            // [INTENCJA I POWÓD DZIAŁANIA]
-            // Wysokość szczebla rośnie, gdy gałąź równoległa lub pas wstawiony w drabinkę wychodzi poza dotychczasowy obrys.
+            // [INTENT AND RATIONALE]
+            // The rung height grows when a parallel branch or a band inserted into the ladder goes beyond the previous outline.
             using var resize = new OleDbCommand("UPDATE LdrStrips SET Height = ? WHERE StripID = ?", connection, transaction);
             Add(resize, Int(height), Int(dirty.StripId));
             resize.ExecuteNonQuery();
@@ -247,8 +249,8 @@ public static partial class ProjectWriter
             return;
         }
 
-        // [OSTRZEŻENIA I KONSEKWENCJE]
-        // Oba warianty SQL to stałe; kolumna RiseFallElementInfo (i jej parametr) występuje tylko, gdy jest w profilu schematu.
+        // [WARNINGS AND CONSEQUENCES]
+        // Both SQL variants are constants; the RiseFallElementInfo column (and its parameter) is present only when it is in the schema profile.
         var withRiseFallElementInfo = profile.HasColumn("LdrStrips", "RiseFallElementInfo");
         const string setHead =
             "UPDATE LdrStrips SET CompileDirtyBit = ?, TokensInfo = ?, StlViewInfo = ?, ProblemsInfo = ?, ProblemsType = ?, " +
@@ -281,10 +283,10 @@ public static partial class ProjectWriter
         command.ExecuteNonQuery();
     }
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Zbiór StripID funkcji w bazie musi być równy FinalOrder z plannera (bez duplikatów); inaczej plan rozjechał się z bazą
-    // i wyjątek wycofuje całą transakcję. Numeracja w dwóch fazach (20000+i, potem i+1) omija ewentualny indeks unikalny
-    // (FuncID, SeqNum); ShowNum jest równe SeqNum.
+    // [ERROR HANDLING AND EDGE CASES]
+    // The StripID set of a function in the database must equal FinalOrder from the planner (without duplicates); otherwise the plan
+    // has diverged from the database and the exception rolls back the whole transaction. Numbering in two phases (20000+i, then i+1)
+    // avoids a possible unique index (FuncID, SeqNum); ShowNum equals SeqNum.
     private static void ApplyOrder(OleDbConnection connection, OleDbTransaction transaction, int funcId, IReadOnlyList<int> finalOrder)
     {
         var present = new List<int>();
@@ -301,7 +303,7 @@ public static partial class ProjectWriter
         var expected = new HashSet<int>(finalOrder);
         if (expected.Count != finalOrder.Count || present.Count != expected.Count || !expected.SetEquals(present))
         {
-            throw new InvalidDataException($"Kolejność szczebli funkcji {funcId} z planu nie zgadza się z zawartością bazy; zapis wycofano.");
+            throw new InvalidDataException(Msg.Format(ProjectText.Writer_RungOrderMismatch, funcId));
         }
 
         for (var phase = 0; phase < 2; phase++)

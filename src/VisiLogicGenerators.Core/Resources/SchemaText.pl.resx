@@ -267,4 +267,385 @@
   <data name="HmiDisplayDefinition_Displays" xml:space="preserve">
     <value>Niepusta lista ekranów; numery ekranów (dla skoków) liczone od 1 w kolejności listy.</value>
   </data>
+  <data name="HmiExpectDefinition" xml:space="preserve">
+    <value>Oczekiwany stan elementu (albo ekranu przy rename-display) w projekcie, sprawdzany przed operacją. Wymagane co najmniej jedno pole; wartości pochodzą z polecenia inspect --section displays --display. Niezgodność przerywa cały plan kodem PRJ072, także przy --dry-run, i plik nie powstaje.</value>
+  </data>
+  <data name="HmiExpectDefinition_Type" xml:space="preserve">
+    <value>Oczekiwany typ elementu: nazwa z inspect (rectangle, line, label, button, variable) albo rodzaj zmiennej (binary-text, numeric, gauge, trend, bargraph, tank).</value>
+  </data>
+  <data name="HmiExpectDefinition_Display" xml:space="preserve">
+    <value>Oczekiwany ekran elementu: Id (liczba) albo nazwa ekranu.</value>
+  </data>
+  <data name="HmiExpectDefinition_Text" xml:space="preserve">
+    <value>Oczekiwany tekst: label i button kolumna Text; tekst dwustanowy część wspólna bez końcówki ':0' i ':1' (albo txt_1); zmienna numeryczna format razem z postfiksem.</value>
+  </data>
+  <data name="HmiExpectDefinition_Texts" xml:space="preserve">
+    <value>Oczekiwane dwa teksty tekstu dwustanowego dokładnie jak w property bag: [txt_1, txt_2].</value>
+  </data>
+  <data name="HmiExpectDefinition_Operand" xml:space="preserve">
+    <value>Oczekiwany operand zmiennej elementu, np. 'MB 42' albo 'MI 7'.</value>
+  </data>
+  <data name="HmiExpectDefinition_X" xml:space="preserve">
+    <value>Oczekiwana kolumna x (Xs) elementu.</value>
+  </data>
+  <data name="HmiExpectDefinition_Y" xml:space="preserve">
+    <value>Oczekiwana linia y (Ys) elementu.</value>
+  </data>
+  <data name="HmiExpectDefinition_W" xml:space="preserve">
+    <value>Oczekiwana szerokość (Dx) elementu.</value>
+  </data>
+  <data name="HmiExpectDefinition_H" xml:space="preserve">
+    <value>Oczekiwana wysokość (Dy) elementu.</value>
+  </data>
+  <data name="HmiExpectDefinition_Name" xml:space="preserve">
+    <value>Oczekiwana dotychczasowa nazwa ekranu (tylko rename-display).</value>
+  </data>
+  <data name="HmiOperationDefinition" xml:space="preserve">
+    <value>Operacja edycji istniejącego ekranu HMI. Pole 'op': relabel (element + text albo texts), rebind (element + operand, opcjonalnie purpose i name), move (element + x i y), resize (element + w i h), style (element + co najmniej jedno z font, flat3D, color, background), remove (element), clone (element + x i y, opcjonalnie display, alias, touchOperand), rename-display (display + name). 'element' to HMI_Elements.ID (liczba) albo '@alias' klona utworzonego wcześniej w tym manifeście. Operacje wykonują się po kolei na stanie rosnącym; 'expect' porównuje się ze stanem projektu przed manifestem i jest wymagane dla elementów i ekranów istniejących w projekcie.</value>
+  </data>
+  <data name="HmiOperationDefinition_Op" xml:space="preserve">
+    <value>Rodzaj operacji: relabel, rebind, move, resize, style, remove, clone albo rename-display.</value>
+  </data>
+  <data name="HmiOperationDefinition_Element" xml:space="preserve">
+    <value>Element docelowy: HMI_Elements.ID (liczba) albo '@alias' klona z tego manifestu.</value>
+  </data>
+  <data name="HmiOperationDefinition_Display" xml:space="preserve">
+    <value>Ekran: Id (liczba) albo nazwa (Pages.Description). Wymagany w rename-display; w clone opcjonalny (domyślnie ekran źródła).</value>
+  </data>
+  <data name="HmiOperationDefinition_Expect" xml:space="preserve">
+    <value>Oczekiwany stan elementu albo ekranu (wymagany dla celów istniejących w projekcie, opcjonalny dla '@alias').</value>
+  </data>
+  <data name="HmiOperationDefinition_Text" xml:space="preserve">
+    <value>Nowy tekst (relabel): label i button kolumna Text; tekst dwustanowy tekst bazowy zapisywany jako '&lt;tekst&gt;:0' i '&lt;tekst&gt;:1' (tylko gdy obecne teksty mają taki wzorzec, w przeciwnym razie użyj 'texts').</value>
+  </data>
+  <data name="HmiOperationDefinition_Texts" xml:space="preserve">
+    <value>Dwa nowe teksty tekstu dwustanowego (relabel): [stan 0, stan 1], zapisywane dokładnie.</value>
+  </data>
+  <data name="HmiOperationDefinition_Purpose" xml:space="preserve">
+    <value>Cel zmiany operandu (rebind): variable (domyślnie; zmienna elementu), touch (dotyk; tylko element z operandem dotyku MB) albo visible (widoczność; MB).</value>
+  </data>
+  <data name="HmiOperationDefinition_Operand" xml:space="preserve">
+    <value>Nowy operand (rebind), np. 'MB 42' albo 'MI 7'. Dla purpose visible wartość 'none' usuwa operand widoczności.</value>
+  </data>
+  <data name="HmiOperationDefinition_Name" xml:space="preserve">
+    <value>Nowa nazwa: rename-display nowa nazwa ekranu (maks. 50 znaków, unikalna); rebind opcjonalnie nowa kolumna Text elementu.</value>
+  </data>
+  <data name="HmiOperationDefinition_X" xml:space="preserve">
+    <value>Nowa kolumna x (move, clone), liczba całkowita &gt;= 0.</value>
+  </data>
+  <data name="HmiOperationDefinition_Y" xml:space="preserve">
+    <value>Nowa linia y (move, clone), liczba całkowita &gt;= 0.</value>
+  </data>
+  <data name="HmiOperationDefinition_W" xml:space="preserve">
+    <value>Nowa szerokość (resize), liczba całkowita &gt;= 1.</value>
+  </data>
+  <data name="HmiOperationDefinition_H" xml:space="preserve">
+    <value>Nowa wysokość (resize), liczba całkowita &gt;= 1.</value>
+  </data>
+  <data name="HmiOperationDefinition_Font" xml:space="preserve">
+    <value>Czcionka (style): nazwa z szablonu (Small, Medium, MediumBold, Large, XLarge, ArialSmall, ArialLarge) albo numer FontCRC istniejący w szablonie.</value>
+  </data>
+  <data name="HmiOperationDefinition_Flat3D" xml:space="preserve">
+    <value>Styl ramki 3D (style): wartość kolumny Flat3D 0..3 (0 płasko).</value>
+  </data>
+  <data name="HmiOperationDefinition_Color" xml:space="preserve">
+    <value>Kolor tekstu (style, tylko label i button): nazwa koloru z palety albo indeks -1..255.</value>
+  </data>
+  <data name="HmiOperationDefinition_Background" xml:space="preserve">
+    <value>Kolor tła (style, tylko label i button): nazwa koloru z palety albo indeks -1..255.</value>
+  </data>
+  <data name="HmiOperationDefinition_Alias" xml:space="preserve">
+    <value>Alias klona (clone), unikalny w manifeście; potem 'element' może go wskazywać jako '@alias'. Litery, cyfry, '_' i '-'.</value>
+  </data>
+  <data name="HmiOperationDefinition_TouchOperand" xml:space="preserve">
+    <value>Operand dotyku klona (clone), np. 'MB 120'. Wymagany, gdy element źródłowy ma operand dotyku (inaczej dwa elementy miałyby ten sam dotyk).</value>
+  </data>
+  <data name="RungReferenceDefinition" xml:space="preserve">
+    <value>Odwołanie do szczebla istniejącego podprogramu. Oba pola są wymagane: numer (SeqNum w pliku źródłowym, od 1, Return Strip jest ostatni) oraz komentarz szczebla jako strażnik (porównanie po obcięciu spacji, wielkość liter ma znaczenie; pusty tekst oznacza szczebel bez komentarza).</value>
+  </data>
+  <data name="RungReferenceDefinition_Number" xml:space="preserve">
+    <value>Numer szczebla w pliku źródłowym, od 1. Wszystkie numery w jednym podprogramie odnoszą się do stanu pliku przed jakąkolwiek operacją.</value>
+  </data>
+  <data name="RungReferenceDefinition_Comment" xml:space="preserve">
+    <value>Komentarz szczebla w projekcie (strażnik); niezgodność przerywa plan kodem PRJ050. Pusty tekst oznacza szczebel bez komentarza.</value>
+  </data>
+  <data name="RungExpectDefinition" xml:space="preserve">
+    <value>Oczekiwana tożsamość szczebla wskazanego polem 'rung', sprawdzana przed operacją na tym szczeblu. Co najmniej jedno z pól 'stripId' i 'fingerprint' jest wymagane (obie wartości zwraca inspect --section ladder). Niezgodność przerywa cały plan kodem PRJ043, także przy --dry-run, i plik nie powstaje.</value>
+  </data>
+  <data name="RungExpectDefinition_StripId" xml:space="preserve">
+    <value>Oczekiwany StripID szczebla w bazie (liczba całkowita &gt;= 1), taki jak w polu stripId raportu inspect --section ladder.</value>
+  </data>
+  <data name="RungExpectDefinition_Fingerprint" xml:space="preserve">
+    <value>Oczekiwany odcisk zawartości szczebla w formacie 'fp1:' i 16 cyfr szesnastkowych (pole fingerprint raportu inspect --section ladder). Odcisk nie zależy od komentarza, etykiety ani identyfikatorów (ElementID, StripID), a zmienia się przy zmianie operandu, wartości stałej, typu albo geometrii elementu.</value>
+  </data>
+  <data name="ElementPositionDefinition" xml:space="preserve">
+    <value>Współrzędne elementu w szczeblu: kolumna x i linia prądowa y (wartości z polecenia inspect --section ladder).</value>
+  </data>
+  <data name="ElementPositionDefinition_X" xml:space="preserve">
+    <value>Kolumna (Xs) lewego górnego rogu elementu, liczba całkowita &gt;= 0.</value>
+  </data>
+  <data name="ElementPositionDefinition_Y" xml:space="preserve">
+    <value>Linia prądowa (Ys) elementu, liczba całkowita &gt;= 0.</value>
+  </data>
+  <data name="ElementExpectDefinition" xml:space="preserve">
+    <value>Oczekiwania wobec elementu we wskazanych współrzędnych; niezgodność przerywa plan kodem PRJ054.</value>
+  </data>
+  <data name="ElementExpectDefinition_Type" xml:space="preserve">
+    <value>Oczekiwany typ elementu (wymagany), nazwa z polecenia inspect, np. contact-no, contact-nc, contact-rising, contact-falling, coil-direct, coil-set, coil-reset, coil-toggle, compare-lt, compare-gt, compare-eq, compare-le, compare-ge, compare-ne, math-add, math-sub, math-mul, math-div, math-mod, store, inc, dec, call, linearize; nieznany blok to fb-&lt;kod&gt;.</value>
+  </data>
+  <data name="ElementExpectDefinition_Operand" xml:space="preserve">
+    <value>Oczekiwany operand (opcjonalny): adres jak 'MB 257' albo stała liczbowa. Sprawdzany jest operand pinu 'pin' operacji, a bez niego pierwszy operand wejściowy elementu (przy braku wejść pierwszy wyjściowy).</value>
+  </data>
+  <data name="LadderOperationDefinition" xml:space="preserve">
+    <value>Operacja na drabince. Pole 'op': delete (rung), move (rung + dokładnie jedno z before, after, position, opcjonalnie toSubroutine: przeniesienie do innego podprogramu), insert (jedno z after, before, position + rungs), replace (rung + rungs z jednym szczeblem), comment (rung + text), rebind (from, to, opcjonalnie rung), element (rung, at, expect, action + pola akcji). Nieużywane pola są ignorowane.</value>
+  </data>
+  <data name="LadderOperationDefinition_Op" xml:space="preserve">
+    <value>Rodzaj operacji: delete, move, insert, replace, comment, rebind albo element.</value>
+  </data>
+  <data name="LadderOperationDefinition_Rung" xml:space="preserve">
+    <value>Szczebel docelowy (delete, move, replace, comment, element; w rebind opcjonalny: brak oznacza cały podprogram). Return Strip nie może być celem.</value>
+  </data>
+  <data name="LadderOperationDefinition_RungExpect" xml:space="preserve">
+    <value>Opcjonalna kontrola tożsamości szczebla 'rung' (delete, move, replace, comment, element oraz rebind z polem 'rung'): stripId i/lub odcisk z inspect --section ladder. Niezgodność przerywa plan kodem PRJ043. Niedozwolone bez pola 'rung' i przy insert.</value>
+  </data>
+  <data name="LadderOperationDefinition_Before" xml:space="preserve">
+    <value>Kotwica 'przed szczeblem' (move, insert). Wskazanie Return Strip oznacza koniec podprogramu.</value>
+  </data>
+  <data name="LadderOperationDefinition_After" xml:space="preserve">
+    <value>Kotwica 'za szczeblem' (move, insert). Return Strip nie może być kotwicą 'after'.</value>
+  </data>
+  <data name="LadderOperationDefinition_Position" xml:space="preserve">
+    <value>Pozycja bezwzględna (move, insert): jedyna dozwolona wartość to 'end' (na końcu, przed szczeblami z sekcji append i Return Strip).</value>
+  </data>
+  <data name="LadderOperationDefinition_ToSubroutine" xml:space="preserve">
+    <value>Przeniesienie szczebla do innego podprogramu (move, opcjonalne): nazwa istniejącego podprogramu docelowego (FunctionType 2 lub 3, bez rozróżniania wielkości liter, nie _Start, nie nowy podprogram z sekcji subroutines i nie ten sam podprogram). Kotwice before, after i position odnoszą się wtedy do podprogramu docelowego (numery i komentarze-strażnicy z pliku źródłowego); before wskazujące Return Strip celu oznacza koniec celu. Szczebel z etykietą nie może być przeniesiony (PRJ059). Pominięte oznacza przeniesienie w obrębie podprogramu.</value>
+  </data>
+  <data name="LadderOperationDefinition_Rungs" xml:space="preserve">
+    <value>Szczeble do wstawienia (insert: co najmniej jeden) albo szczebel zastępujący (replace: dokładnie jeden; gdy jego 'comment' jest pominięty, zostaje stary komentarz).</value>
+  </data>
+  <data name="LadderOperationDefinition_Text" xml:space="preserve">
+    <value>Nowy komentarz szczebla (comment), maks. 255 znaków; pusty tekst usuwa komentarz.</value>
+  </data>
+  <data name="LadderOperationDefinition_From" xml:space="preserve">
+    <value>Operand do zastąpienia (rebind): adres typu MB, SB, MI, SI, ML, SL, MF, I, O, T, C, MDW lub SDW, np. 'O 5'.</value>
+  </data>
+  <data name="LadderOperationDefinition_To" xml:space="preserve">
+    <value>Operand zastępujący (rebind): adres tej samej klasy co 'from' (bit z bitem, liczba z liczbą, T z T, C z C), np. 'MB 120'.</value>
+  </data>
+  <data name="LadderOperationDefinition_At" xml:space="preserve">
+    <value>Współrzędne elementu (element): kolumna x i linia prądowa y; element jest szukany po (x, y), linie 100 i 101 są pomijane.</value>
+  </data>
+  <data name="LadderOperationDefinition_Expect" xml:space="preserve">
+    <value>Oczekiwania wobec elementu (element, wymagane): typ i opcjonalnie operand.</value>
+  </data>
+  <data name="LadderOperationDefinition_Action" xml:space="preserve">
+    <value>Akcja na elemencie (element): set-kind (zmiana odmiany w obrębie rodziny, pole 'kind'), set-operand (pole 'operand', opcjonalnie 'pin'), remove (tylko styk i porównanie, zastępowane linią), insert-before albo insert-after (pole 'element': contact albo compare, wstawiany w istniejącą linię poziomą), add-parallel (pole 'branch' wymagane, opcjonalnie 'until' i 'untilExpect': dodaje równoległą gałąź OR pod elementem 'at' albo pod zakresem od 'at' do 'until' w tym samym rzędzie).</value>
+  </data>
+  <data name="LadderOperationDefinition_Kind" xml:space="preserve">
+    <value>Nowa odmiana (set-kind): styk no, nc, rising, falling; cewka direct, inverted, set, reset, toggle; porównanie lt, gt, eq, le, ge, ne; matematyka add, sub, mul, div, mod. Zmiana tylko w obrębie tej samej rodziny.</value>
+  </data>
+  <data name="LadderOperationDefinition_Operand" xml:space="preserve">
+    <value>Nowy operand (set-operand): adres albo stała liczbowa (stała tylko na pinie wejściowym, zapis jak w polach odczytu: tekst niezaczynający się od litery).</value>
+  </data>
+  <data name="LadderOperationDefinition_Pin" xml:space="preserve">
+    <value>Pin elementu (set-operand): in1..in5 albo out1. Pominięty jest dozwolony tylko, gdy element ma jeden operand.</value>
+  </data>
+  <data name="LadderOperationDefinition_Element" xml:space="preserve">
+    <value>Wstawiany element (insert-before, insert-after): definicja jak element rungu, typ contact albo compare.</value>
+  </data>
+  <data name="LadderOperationDefinition_Until" xml:space="preserve">
+    <value>Koniec zakresu gałęzi równoległej (add-parallel, opcjonalne): współrzędne x i y ostatniego elementu zakresu; y musi być równe 'at.y', a x nie mniejsze niż 'at.x'. Pominięte oznacza zakres jednego elementu 'at'. W zakresie mogą leżeć tylko styki, porównania i linie poziome, bez przerw.</value>
+  </data>
+  <data name="LadderOperationDefinition_UntilExpect" xml:space="preserve">
+    <value>Oczekiwania wobec elementu końcowego zakresu (add-parallel, opcjonalne; wymaga pola 'until'): typ i opcjonalnie operand; niezgodność przerywa plan kodem PRJ054.</value>
+  </data>
+  <data name="LadderOperationDefinition_Branch" xml:space="preserve">
+    <value>Elementy nowej gałęzi równoległej (add-parallel, wymagane, co najmniej jeden): tylko contact i compare, od lewej do prawej, bez odstępów między elementami. Łączna szerokość nie może przekraczać szerokości zakresu; węższa gałąź jest dopełniana linią poziomą.</value>
+  </data>
+  <data name="ProjectLadderEntry" xml:space="preserve">
+    <value>Edycja drabinki istniejącego podprogramu (nie _Start i nie nowego z sekcji subroutines): opisy operandów dla nowych szczebli i lista operacji wykonywanych względem stanu pliku źródłowego.</value>
+  </data>
+  <data name="ProjectLadderEntry_Subroutine" xml:space="preserve">
+    <value>Nazwa istniejącego podprogramu (FunctionType 2 lub 3), bez rozróżniania wielkości liter. Jeden podprogram może wystąpić w sekcji tylko raz.</value>
+  </data>
+  <data name="ProjectLadderEntry_Operands" xml:space="preserve">
+    <value>Opisy operandów użytych w nowych szczeblach i wstawianych elementach (opcjonalne).</value>
+  </data>
+  <data name="ProjectLadderEntry_Operations" xml:space="preserve">
+    <value>Niepusta lista operacji. Numery szczebli odnoszą się do pliku źródłowego, niezależnie od kolejności operacji.</value>
+  </data>
+  <data name="ProjectOperandDefinition" xml:space="preserve">
+    <value>Operand projektu: adres, opis i opcjonalna wartość początkowa (power-up).</value>
+  </data>
+  <data name="ProjectOperandDefinition_Address" xml:space="preserve">
+    <value>Adres operandu: typ MB, MI, ML, MF, MDW, SB, SI, SL, SDW, I, O, T lub C i numer 0..8191, np. 'MB 100'.</value>
+  </data>
+  <data name="ProjectOperandDefinition_Description" xml:space="preserve">
+    <value>Opis operandu, maks. 50 znaków. Istniejący operand dostaje nowy opis.</value>
+  </data>
+  <data name="ProjectOperandDefinition_PowerUp" xml:space="preserve">
+    <value>Wartość początkowa (power-up): liczba; dla bitu 0, 1 albo 2 (MB SET). Brak pola nie zmienia power-up.</value>
+  </data>
+  <data name="ProjectSubroutineEntry" xml:space="preserve">
+    <value>Nowy podprogram: dokładnie jedno z pól file (ścieżka względem katalogu manifestu) albo definition (jak plik wejściowy polecenia subroutine).</value>
+  </data>
+  <data name="ProjectSubroutineEntry_File" xml:space="preserve">
+    <value>Ścieżka pliku JSON z definicją podprogramu, względna do katalogu manifestu (dozwolone ..\) albo bezwzględna lokalna z literą dysku; ścieżki sieciowe (\\host\udział, //host) i urządzeń (\\?\, \\.\, CON, NUL, COM1...) są odrzucane.</value>
+  </data>
+  <data name="ProjectSubroutineEntry_Definition" xml:space="preserve">
+    <value>Definicja podprogramu wbudowana w manifest.</value>
+  </data>
+  <data name="ProjectAppendEntry" xml:space="preserve">
+    <value>Szczeble dopisywane przed Return Strip istniejącego podprogramu albo podprogramu z sekcji subroutines.</value>
+  </data>
+  <data name="ProjectAppendEntry_Subroutine" xml:space="preserve">
+    <value>Nazwa podprogramu docelowego (istniejącego w projekcie albo nowego z sekcji subroutines).</value>
+  </data>
+  <data name="ProjectAppendEntry_Operands" xml:space="preserve">
+    <value>Opisy operandów użytych w dopisywanych szczeblach (opcjonalne).</value>
+  </data>
+  <data name="ProjectAppendEntry_Rungs" xml:space="preserve">
+    <value>Niepusta lista szczebli do dopisania.</value>
+  </data>
+  <data name="ProjectDisplaysEntry" xml:space="preserve">
+    <value>Ekrany HMI: nowe ekrany (najwyżej jedno z pól file, ścieżka względna do katalogu manifestu, albo definition, jak plik wejściowy polecenia display) i/lub operations (edycja istniejących ekranów). Wymagane co najmniej jedno z pól file, definition, operations.</value>
+  </data>
+  <data name="ProjectDisplaysEntry_Operations" xml:space="preserve">
+    <value>Operacje na istniejących ekranach HMI: relabel, rebind, move, resize, style, remove, clone, rename-display. Wykonują się w jednej transakcji z resztą manifestu; elementy i ekrany wskazuje się po ID z inspect --section displays --display i potwierdza polem expect.</value>
+  </data>
+  <data name="ProjectDisplaysEntry_File" xml:space="preserve">
+    <value>Ścieżka pliku JSON z ekranami, względna do katalogu manifestu (dozwolone ..\) albo bezwzględna lokalna z literą dysku; ścieżki sieciowe (\\host\udział, //host) i urządzeń (\\?\, \\.\, CON, NUL, COM1...) są odrzucane.</value>
+  </data>
+  <data name="ProjectDisplaysEntry_Definition" xml:space="preserve">
+    <value>Definicja ekranów wbudowana w manifest.</value>
+  </data>
+  <data name="ProjectDataTablesEntry" xml:space="preserve">
+    <value>Data Tables: dokładnie jedno z pól file (ścieżka względna do katalogu manifestu) albo definition (jak plik wejściowy polecenia datatable). Wynik trafia do osobnego pliku XML do importu w VisiLogic.</value>
+  </data>
+  <data name="ProjectDataTablesEntry_File" xml:space="preserve">
+    <value>Ścieżka pliku JSON z tabelami, względna do katalogu manifestu (dozwolone ..\) albo bezwzględna lokalna z literą dysku; ścieżki sieciowe (\\host\udział, //host) i urządzeń (\\?\, \\.\, CON, NUL, COM1...) są odrzucane.</value>
+  </data>
+  <data name="ProjectDataTablesEntry_Definition" xml:space="preserve">
+    <value>Definicja tabel wbudowana w manifest.</value>
+  </data>
+  <data name="ProjectCurveDefinition" xml:space="preserve">
+    <value>Krzywa trendu: nazwa, operand MI, zakres wartości i kolor.</value>
+  </data>
+  <data name="ProjectCurveDefinition_Name" xml:space="preserve">
+    <value>Nazwa krzywej, maks. 50 znaków.</value>
+  </data>
+  <data name="ProjectCurveDefinition_Operand" xml:space="preserve">
+    <value>Operand MI rysowany na krzywej, np. 'MI 10'.</value>
+  </data>
+  <data name="ProjectCurveDefinition_Min" xml:space="preserve">
+    <value>Dolna granica osi wartości (liczba całkowita, domyślnie 0).</value>
+  </data>
+  <data name="ProjectCurveDefinition_Max" xml:space="preserve">
+    <value>Górna granica osi wartości (liczba całkowita, domyślnie 1000); musi być większa od min.</value>
+  </data>
+  <data name="ProjectCurveDefinition_Color" xml:space="preserve">
+    <value>Indeks koloru z palety VisiLogic 0..255 (domyślnie numer krzywej minus 1).</value>
+  </data>
+  <data name="ProjectTrendDefinition" xml:space="preserve">
+    <value>Trend: nazwa, okres próbkowania, liczba punktów historii, bit kasowania historii MB i krzywe.</value>
+  </data>
+  <data name="ProjectTrendDefinition_Name" xml:space="preserve">
+    <value>Nazwa trendu (unikalna, maks. 50 znaków); odwołuje się do niej pole 'trend' elementu ekranu.</value>
+  </data>
+  <data name="ProjectTrendDefinition_SamplingInterval" xml:space="preserve">
+    <value>Okres próbkowania w jednostkach 0,1 s, 1..36000.</value>
+  </data>
+  <data name="ProjectTrendDefinition_HistoryPoints" xml:space="preserve">
+    <value>Liczba punktów historii na krzywą, minimum 50.</value>
+  </data>
+  <data name="ProjectTrendDefinition_EraseHistory" xml:space="preserve">
+    <value>Bit MB kasowania historii trendu (kolumna VisiLogic Trends.EraseHistoryOpAddress), np. 'MB 120'. Zastępuje przestarzałe pole 'run'.</value>
+  </data>
+  <data name="ProjectTrendDefinition_Run" xml:space="preserve">
+    <value>Przestarzały alias pola eraseHistory (bit MB kasowania historii); używaj eraseHistory.</value>
+  </data>
+  <data name="ProjectTrendDefinition_DescriptionOperand" xml:space="preserve">
+    <value>Opcjonalny operand MI opisu trendu (Trends.DescriptionOperandType/Address), np. 'MI 112'; pominięty = 0/0 jak dotąd.</value>
+  </data>
+  <data name="ProjectTrendDefinition_Curves" xml:space="preserve">
+    <value>Od 1 do 8 krzywych.</value>
+  </data>
+  <data name="ProjectHardwareModuleDefinition" xml:space="preserve">
+    <value>Moduł rozszerzeń w pozycji szyny 1..8: dokładnie jedno z pól model (dodaje albo zamienia moduł) albo remove (usuwa moduł).</value>
+  </data>
+  <data name="ProjectHardwareModuleDefinition_Position" xml:space="preserve">
+    <value>Pozycja modułu na szynie rozszerzeń, 1..8; w manifeście unikalna.</value>
+  </data>
+  <data name="ProjectHardwareModuleDefinition_Model" xml:space="preserve">
+    <value>Model modułu z katalogu sprzętu (vlgen hardware list --type module), np. 'IO-DI8-TO8'; zgodny z jednostką projektu.</value>
+  </data>
+  <data name="ProjectHardwareModuleDefinition_Remove" xml:space="preserve">
+    <value>true usuwa moduł z pozycji (razem z jego przypisaniami Memory Linked); wyklucza pole model.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition" xml:space="preserve">
+    <value>Przypisanie Memory Linked IO: kanał (pozycja i IOGeneralIndex z ini elementu), tryb, operandy, filtr i jednostki; albo remove usuwające przypisanie kanału.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Position" xml:space="preserve">
+    <value>Element: 0 = konfiguracja I/O (HW_Elements typ 2), 1..8 = moduł rozszerzeń w pozycji szyny (stan po zmianach z sekcji modules).</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_IoGeneralIndex" xml:space="preserve">
+    <value>Numer kanału IOGeneralIndex z pliku ini elementu (vlgen hardware show &lt;model&gt;).</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Mode" xml:space="preserve">
+    <value>Tryb kanału: kod liczbowy (IOType) albo nazwa znana vlgen, np. '4-20mA'; musi należeć do opcji kanału. Wymagany bez remove.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Operands" xml:space="preserve">
+    <value>Adresy operandów, np. ['MI 10']; liczba równa liczbie operandów kanału, typ zgodny ze slotem. Wymagane bez remove.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Filter" xml:space="preserve">
+    <value>Filtr wejścia analogowego: 0..3 albo 'medium'; tylko dla kanałów analogowych wymagających filtra.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Units" xml:space="preserve">
+    <value>Jednostki (liczba całkowita &gt;= 0); tylko dla kanałów wymagających jednostek.</value>
+  </data>
+  <data name="ProjectHardwareMemoryLinkedDefinition_Remove" xml:space="preserve">
+    <value>true usuwa przypisanie kanału; wyklucza pola mode, operands, filter i units.</value>
+  </data>
+  <data name="ProjectHardwareDefinition" xml:space="preserve">
+    <value>Sprzęt projektu: konfiguracja I/O jednostki (ioConfiguration), moduły rozszerzeń (modules) i przypisania Memory Linked IO (memoryLinked). Kolejność zmian: konfiguracja I/O, moduły, przypisania.</value>
+  </data>
+  <data name="ProjectHardwareDefinition_IoConfiguration" xml:space="preserve">
+    <value>Model konfiguracji I/O z katalogu sprzętu (vlgen hardware list --type io), np. 'V350-35-RA22'; zgodny z jednostką projektu. Projekt bez snap-in (np. V-570 z '--new V-570 --io V200-18-E3B') dostaje konfigurację dodaną; błąd PRJ069 dotyczy tylko braku jednostki.</value>
+  </data>
+  <data name="ProjectHardwareDefinition_Modules" xml:space="preserve">
+    <value>Moduły rozszerzeń: dodawanie, zamiana i usuwanie w pozycjach 1..8.</value>
+  </data>
+  <data name="ProjectHardwareDefinition_MemoryLinked" xml:space="preserve">
+    <value>Przypisania operandów do kanałów Memory Linked IO konfiguracji I/O (position 0) i modułów (position 1..8).</value>
+  </data>
+  <data name="ProjectManifest" xml:space="preserve">
+    <value>Manifest polecenia vlgen project: operandy, nowe podprogramy, szczeble dopisywane, edycja drabinki istniejących podprogramów, ekrany HMI, trendy, Data Tables i sprzęt (hardware: konfiguracja I/O, moduły rozszerzeń, Memory Linked IO). Wszystkie sekcje są opcjonalne, ale manifest nie może być pusty. Ścieżki 'file' są względne do katalogu manifestu.</value>
+  </data>
+  <data name="ProjectManifest_Operands" xml:space="preserve">
+    <value>Operandy do dodania lub uzupełnienia (opis, power-up).</value>
+  </data>
+  <data name="ProjectManifest_Subroutines" xml:space="preserve">
+    <value>Nowe podprogramy LAD.</value>
+  </data>
+  <data name="ProjectManifest_Append" xml:space="preserve">
+    <value>Szczeble dopisywane do istniejących albo nowych podprogramów.</value>
+  </data>
+  <data name="ProjectManifest_Ladder" xml:space="preserve">
+    <value>Edycja drabinki istniejących podprogramów: usuwanie, przenoszenie, wstawianie i zamiana szczebli, komentarze, zamiana operandów oraz edycja pojedynczych elementów. Szczeble wskazuje się numerem i komentarzem-strażnikiem.</value>
+  </data>
+  <data name="ProjectManifest_Displays" xml:space="preserve">
+    <value>Ekrany HMI dodawane do projektu.</value>
+  </data>
+  <data name="ProjectManifest_Trends" xml:space="preserve">
+    <value>Trendy dodawane do projektu.</value>
+  </data>
+  <data name="ProjectManifest_DataTables" xml:space="preserve">
+    <value>Data Tables zapisywane do osobnego pliku XML.</value>
+  </data>
+  <data name="ProjectManifest_Hardware" xml:space="preserve">
+    <value>Sprzęt: zmiana konfiguracji I/O, modułów rozszerzeń EX-A2X i przypisań Memory Linked IO (tabele HW_Elements, HW_Elements_Operands). Wymaga katalogu sprzętu (templates\hwcfg).</value>
+  </data>
+  <data name="ProjectManifest_TrendHistoryLimit" xml:space="preserve">
+    <value>Limit sumy 'punkty historii x liczba krzywych' wszystkich trendów projektu; domyślnie 11520 (V350).</value>
+  </data>
 </root>

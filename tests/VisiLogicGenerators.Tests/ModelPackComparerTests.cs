@@ -67,7 +67,7 @@ public sealed class ModelPackComparerTests
         var differences = ModelPackComparer.Compare(Sample(), Sample(withDescription: false));
 
         Assert.Contains(differences, d => d.Contains("Opis", StringComparison.Ordinal));
-        Assert.Contains(differences, d => d.StartsWith("dane:", StringComparison.Ordinal));
+        Assert.Contains(differences, d => d.StartsWith("data:", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class ModelPackComparerTests
     {
         var differences = ModelPackComparer.Compare(Sample(), Sample(extraRow: true));
 
-        Assert.Contains(differences, d => d.Contains("liczba wierszy", StringComparison.Ordinal));
+        Assert.Contains(differences, d => d.Contains("row count", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -2,140 +2,142 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using VisiLogicGenerators.Core.Common;
+using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Operands;
+using VisiLogicGenerators.Core.Resources;
 using VisiLogicGenerators.Core.Subroutines;
 
 namespace VisiLogicGenerators.Core.Projects;
 
-/// <summary>Odwołanie do szczebla istniejącego podprogramu: numer i komentarz-strażnik.</summary>
-[Description("Odwołanie do szczebla istniejącego podprogramu. Oba pola są wymagane: numer (SeqNum w pliku źródłowym, od 1, Return Strip jest ostatni) oraz komentarz szczebla jako strażnik (porównanie po obcięciu spacji, wielkość liter ma znaczenie; pusty tekst oznacza szczebel bez komentarza).")]
+/// <summary>Reference to a rung of an existing subroutine: number and guard comment.</summary>
+[Description("Reference to a rung of an existing subroutine. Both fields are required: the number (SeqNum in the source file, from 1, the Return Strip is last) and the rung comment as a guard (compared after trimming spaces, case-sensitive; an empty text means a rung without a comment).")]
 public sealed class RungReferenceDefinition
 {
-    [Description("Numer szczebla w pliku źródłowym, od 1. Wszystkie numery w jednym podprogramie odnoszą się do stanu pliku przed jakąkolwiek operacją.")]
+    [Description("Rung number in the source file, from 1. All numbers within one subroutine refer to the file state before any operation.")]
     public int? Number { get; set; }
 
-    [Description("Komentarz szczebla w projekcie (strażnik); niezgodność przerywa plan kodem PRJ050. Pusty tekst oznacza szczebel bez komentarza.")]
+    [Description("Rung comment in the project (guard); a mismatch aborts the plan with code PRJ050. An empty text means a rung without a comment.")]
     public string? Comment { get; set; }
 }
 
-/// <summary>Oczekiwana tożsamość szczebla (stripId i odcisk) sprawdzana przed operacją na szczeblu.</summary>
-[Description("Oczekiwana tożsamość szczebla wskazanego polem 'rung', sprawdzana przed operacją na tym szczeblu. Co najmniej jedno z pól 'stripId' i 'fingerprint' jest wymagane (obie wartości zwraca inspect --section ladder). Niezgodność przerywa cały plan kodem PRJ043, także przy --dry-run, i plik nie powstaje.")]
+/// <summary>Expected rung identity (stripId and fingerprint), checked before an operation on the rung.</summary>
+[Description("Expected identity of the rung given in the field 'rung', checked before the operation on that rung. At least one of the fields 'stripId' and 'fingerprint' is required (both values are returned by inspect --section ladder). A mismatch aborts the whole plan with code PRJ043, also with --dry-run, and no file is created.")]
 public sealed class RungExpectDefinition
 {
-    [Description("Oczekiwany StripID szczebla w bazie (liczba całkowita >= 1), taki jak w polu stripId raportu inspect --section ladder.")]
+    [Description("Expected StripID of the rung in the database (integer >= 1), as in the stripId field of the inspect --section ladder report.")]
     public int? StripId { get; set; }
 
-    [Description("Oczekiwany odcisk zawartości szczebla w formacie 'fp1:' i 16 cyfr szesnastkowych (pole fingerprint raportu inspect --section ladder). Odcisk nie zależy od komentarza, etykiety ani identyfikatorów (ElementID, StripID), a zmienia się przy zmianie operandu, wartości stałej, typu albo geometrii elementu.")]
+    [Description("Expected fingerprint of the rung content in the format 'fp1:' followed by 16 hexadecimal digits (field fingerprint of the inspect --section ladder report). The fingerprint does not depend on the comment, label or identifiers (ElementID, StripID), and changes when an operand, a constant value, the type or the geometry of an element changes.")]
     public string? Fingerprint { get; set; }
 }
 
-/// <summary>Współrzędne elementu na siatce szczebla.</summary>
-[Description("Współrzędne elementu w szczeblu: kolumna x i linia prądowa y (wartości z polecenia inspect --section ladder).")]
+/// <summary>Element coordinates on the rung grid.</summary>
+[Description("Element coordinates in a rung: column x and power line y (values from the command inspect --section ladder).")]
 public sealed class ElementPositionDefinition
 {
-    [Description("Kolumna (Xs) lewego górnego rogu elementu, liczba całkowita >= 0.")]
+    [Description("Column (Xs) of the top left corner of the element, integer >= 0.")]
     public int? X { get; set; }
 
-    [Description("Linia prądowa (Ys) elementu, liczba całkowita >= 0.")]
+    [Description("Power line (Ys) of the element, integer >= 0.")]
     public int? Y { get; set; }
 }
 
-/// <summary>Oczekiwany typ (i opcjonalnie operand) elementu we wskazanych współrzędnych.</summary>
-[Description("Oczekiwania wobec elementu we wskazanych współrzędnych; niezgodność przerywa plan kodem PRJ054.")]
+/// <summary>Expected type (and optionally operand) of the element at the given coordinates.</summary>
+[Description("Expectations for the element at the given coordinates; a mismatch aborts the plan with code PRJ054.")]
 public sealed class ElementExpectDefinition
 {
-    [Description("Oczekiwany typ elementu (wymagany), nazwa z polecenia inspect, np. contact-no, contact-nc, contact-rising, contact-falling, coil-direct, coil-set, coil-reset, coil-toggle, compare-lt, compare-gt, compare-eq, compare-le, compare-ge, compare-ne, math-add, math-sub, math-mul, math-div, math-mod, store, inc, dec, call, linearize; nieznany blok to fb-<kod>.")]
+    [Description("Expected element type (required), a name from the inspect command, e.g. contact-no, contact-nc, contact-rising, contact-falling, coil-direct, coil-set, coil-reset, coil-toggle, compare-lt, compare-gt, compare-eq, compare-le, compare-ge, compare-ne, math-add, math-sub, math-mul, math-div, math-mod, store, inc, dec, call, linearize; an unknown block is fb-<code>.")]
     public string? Type { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Oczekiwany operand (opcjonalny): adres jak 'MB 257' albo stała liczbowa. Sprawdzany jest operand pinu 'pin' operacji, a bez niego pierwszy operand wejściowy elementu (przy braku wejść pierwszy wyjściowy).")]
+    [Description("Expected operand (optional): an address like 'MB 257' or a numeric constant. The operand of the operation pin 'pin' is checked, and without it the first input operand of the element (the first output one if there are no inputs).")]
     public string? Operand { get; set; }
 }
 
-/// <summary>Pojedyncza operacja na drabince istniejącego podprogramu.</summary>
-[Description("Operacja na drabince. Pole 'op': delete (rung), move (rung + dokładnie jedno z before, after, position, opcjonalnie toSubroutine: przeniesienie do innego podprogramu), insert (jedno z after, before, position + rungs), replace (rung + rungs z jednym szczeblem), comment (rung + text), rebind (from, to, opcjonalnie rung), element (rung, at, expect, action + pola akcji). Nieużywane pola są ignorowane.")]
+/// <summary>A single operation on the ladder of an existing subroutine.</summary>
+[Description("Ladder operation. Field 'op': delete (rung), move (rung + exactly one of before, after, position, optionally toSubroutine: transfer to another subroutine), insert (one of after, before, position + rungs), replace (rung + rungs with one rung), comment (rung + text), rebind (from, to, optionally rung), element (rung, at, expect, action + action fields). Unused fields are ignored.")]
 public sealed class LadderOperationDefinition
 {
-    [Description("Rodzaj operacji: delete, move, insert, replace, comment, rebind albo element.")]
+    [Description("Operation kind: delete, move, insert, replace, comment, rebind or element.")]
     public string? Op { get; set; }
 
-    [Description("Szczebel docelowy (delete, move, replace, comment, element; w rebind opcjonalny: brak oznacza cały podprogram). Return Strip nie może być celem.")]
+    [Description("Target rung (delete, move, replace, comment, element; optional in rebind: absent means the whole subroutine). The Return Strip cannot be a target.")]
     public RungReferenceDefinition? Rung { get; set; }
 
-    [Description("Opcjonalna kontrola tożsamości szczebla 'rung' (delete, move, replace, comment, element oraz rebind z polem 'rung'): stripId i/lub odcisk z inspect --section ladder. Niezgodność przerywa plan kodem PRJ043. Niedozwolone bez pola 'rung' i przy insert.")]
+    [Description("Optional identity check of the rung 'rung' (delete, move, replace, comment, element and rebind with the field 'rung'): stripId and/or fingerprint from inspect --section ladder. A mismatch aborts the plan with code PRJ043. Not allowed without the field 'rung' and with insert.")]
     public RungExpectDefinition? RungExpect { get; set; }
 
-    [Description("Kotwica 'przed szczeblem' (move, insert). Wskazanie Return Strip oznacza koniec podprogramu.")]
+    [Description("Anchor 'before the rung' (move, insert). Pointing at the Return Strip means the end of the subroutine.")]
     public RungReferenceDefinition? Before { get; set; }
 
-    [Description("Kotwica 'za szczeblem' (move, insert). Return Strip nie może być kotwicą 'after'.")]
+    [Description("Anchor 'after the rung' (move, insert). The Return Strip cannot be an 'after' anchor.")]
     public RungReferenceDefinition? After { get; set; }
 
-    [Description("Pozycja bezwzględna (move, insert): jedyna dozwolona wartość to 'end' (na końcu, przed szczeblami z sekcji append i Return Strip).")]
+    [Description("Absolute position (move, insert): the only allowed value is 'end' (at the end, before the rungs from the append section and the Return Strip).")]
     public string? Position { get; set; }
 
-    [Description("Przeniesienie szczebla do innego podprogramu (move, opcjonalne): nazwa istniejącego podprogramu docelowego (FunctionType 2 lub 3, bez rozróżniania wielkości liter, nie _Start, nie nowy podprogram z sekcji subroutines i nie ten sam podprogram). Kotwice before, after i position odnoszą się wtedy do podprogramu docelowego (numery i komentarze-strażnicy z pliku źródłowego); before wskazujące Return Strip celu oznacza koniec celu. Szczebel z etykietą nie może być przeniesiony (PRJ059). Pominięte oznacza przeniesienie w obrębie podprogramu.")]
+    [Description("Transfer of the rung to another subroutine (move, optional): name of an existing target subroutine (FunctionType 2 or 3, case-insensitive, not _Start, not a new subroutine from the subroutines section and not the same subroutine). The anchors before, after and position then refer to the target subroutine (numbers and guard comments from the source file); before pointing at the Return Strip of the target means the end of the target. A rung with a label cannot be transferred (PRJ059). Omitted means a move within the subroutine.")]
     public string? ToSubroutine { get; set; }
 
-    [Description("Szczeble do wstawienia (insert: co najmniej jeden) albo szczebel zastępujący (replace: dokładnie jeden; gdy jego 'comment' jest pominięty, zostaje stary komentarz).")]
+    [Description("Rungs to insert (insert: at least one) or the replacing rung (replace: exactly one; when its 'comment' is omitted, the old comment is kept).")]
     public List<RungDefinition>? Rungs { get; set; }
 
-    [Description("Nowy komentarz szczebla (comment), maks. 255 znaków; pusty tekst usuwa komentarz.")]
+    [Description("New rung comment (comment), max. 255 characters; an empty text removes the comment.")]
     public string? Text { get; set; }
 
-    [Description("Operand do zastąpienia (rebind): adres typu MB, SB, MI, SI, ML, SL, MF, I, O, T, C, MDW lub SDW, np. 'O 5'.")]
+    [Description("Operand to replace (rebind): an address of type MB, SB, MI, SI, ML, SL, MF, I, O, T, C, MDW or SDW, e.g. 'O 5'.")]
     public string? From { get; set; }
 
-    [Description("Operand zastępujący (rebind): adres tej samej klasy co 'from' (bit z bitem, liczba z liczbą, T z T, C z C), np. 'MB 120'.")]
+    [Description("Replacing operand (rebind): an address of the same class as 'from' (bit with bit, number with number, T with T, C with C), e.g. 'MB 120'.")]
     public string? To { get; set; }
 
-    [Description("Współrzędne elementu (element): kolumna x i linia prądowa y; element jest szukany po (x, y), linie 100 i 101 są pomijane.")]
+    [Description("Element coordinates (element): column x and power line y; the element is looked up by (x, y), lines 100 and 101 are skipped.")]
     public ElementPositionDefinition? At { get; set; }
 
-    [Description("Oczekiwania wobec elementu (element, wymagane): typ i opcjonalnie operand.")]
+    [Description("Expectations for the element (element, required): type and optionally operand.")]
     public ElementExpectDefinition? Expect { get; set; }
 
-    [Description("Akcja na elemencie (element): set-kind (zmiana odmiany w obrębie rodziny, pole 'kind'), set-operand (pole 'operand', opcjonalnie 'pin'), remove (tylko styk i porównanie, zastępowane linią), insert-before albo insert-after (pole 'element': contact albo compare, wstawiany w istniejącą linię poziomą), add-parallel (pole 'branch' wymagane, opcjonalnie 'until' i 'untilExpect': dodaje równoległą gałąź OR pod elementem 'at' albo pod zakresem od 'at' do 'until' w tym samym rzędzie).")]
+    [Description("Action on the element (element): set-kind (change of variant within a family, field 'kind'), set-operand (field 'operand', optionally 'pin'), remove (contact and compare only, replaced with a line), insert-before or insert-after (field 'element': contact or compare, inserted into an existing horizontal line), add-parallel (field 'branch' required, optionally 'until' and 'untilExpect': adds a parallel OR branch below the element 'at' or below the range from 'at' to 'until' in the same row).")]
     public string? Action { get; set; }
 
-    [Description("Nowa odmiana (set-kind): styk no, nc, rising, falling; cewka direct, inverted, set, reset, toggle; porównanie lt, gt, eq, le, ge, ne; matematyka add, sub, mul, div, mod. Zmiana tylko w obrębie tej samej rodziny.")]
+    [Description("New variant (set-kind): contact no, nc, rising, falling; coil direct, inverted, set, reset, toggle; compare lt, gt, eq, le, ge, ne; math add, sub, mul, div, mod. Change only within the same family.")]
     public string? Kind { get; set; }
 
     [JsonConverter(typeof(FlexibleTextConverter))]
-    [Description("Nowy operand (set-operand): adres albo stała liczbowa (stała tylko na pinie wejściowym, zapis jak w polach odczytu: tekst niezaczynający się od litery).")]
+    [Description("New operand (set-operand): an address or a numeric constant (constant only on an input pin, written as in read fields: a text that does not start with a letter).")]
     public string? Operand { get; set; }
 
-    [Description("Pin elementu (set-operand): in1..in5 albo out1. Pominięty jest dozwolony tylko, gdy element ma jeden operand.")]
+    [Description("Element pin (set-operand): in1..in5 or out1. Omitting it is allowed only when the element has one operand.")]
     public string? Pin { get; set; }
 
-    [Description("Wstawiany element (insert-before, insert-after): definicja jak element rungu, typ contact albo compare.")]
+    [Description("Inserted element (insert-before, insert-after): definition like a rung element, type contact or compare.")]
     public ElementDefinition? Element { get; set; }
 
-    [Description("Koniec zakresu gałęzi równoległej (add-parallel, opcjonalne): współrzędne x i y ostatniego elementu zakresu; y musi być równe 'at.y', a x nie mniejsze niż 'at.x'. Pominięte oznacza zakres jednego elementu 'at'. W zakresie mogą leżeć tylko styki, porównania i linie poziome, bez przerw.")]
+    [Description("End of the parallel branch range (add-parallel, optional): x and y coordinates of the last element of the range; y must equal 'at.y' and x must not be less than 'at.x'. Omitted means a range of the single element 'at'. Only contacts, compares and horizontal lines without gaps may lie in the range.")]
     public ElementPositionDefinition? Until { get; set; }
 
-    [Description("Oczekiwania wobec elementu końcowego zakresu (add-parallel, opcjonalne; wymaga pola 'until'): typ i opcjonalnie operand; niezgodność przerywa plan kodem PRJ054.")]
+    [Description("Expectations for the last element of the range (add-parallel, optional; requires the field 'until'): type and optionally operand; a mismatch aborts the plan with code PRJ054.")]
     public ElementExpectDefinition? UntilExpect { get; set; }
 
-    [Description("Elementy nowej gałęzi równoległej (add-parallel, wymagane, co najmniej jeden): tylko contact i compare, od lewej do prawej, bez odstępów między elementami. Łączna szerokość nie może przekraczać szerokości zakresu; węższa gałąź jest dopełniana linią poziomą.")]
+    [Description("Elements of the new parallel branch (add-parallel, required, at least one): contact and compare only, from left to right, without gaps between elements. The total width must not exceed the width of the range; a narrower branch is padded with a horizontal line.")]
     public List<ElementDefinition>? Branch { get; set; }
 }
 
-/// <summary>Zmiany drabinki jednego istniejącego podprogramu.</summary>
-[Description("Edycja drabinki istniejącego podprogramu (nie _Start i nie nowego z sekcji subroutines): opisy operandów dla nowych szczebli i lista operacji wykonywanych względem stanu pliku źródłowego.")]
+/// <summary>Ladder changes of one existing subroutine.</summary>
+[Description("Ladder edit of an existing subroutine (not _Start and not a new one from the subroutines section): operand descriptions for the new rungs and a list of operations performed against the source file state.")]
 public sealed class ProjectLadderEntry
 {
-    [Description("Nazwa istniejącego podprogramu (FunctionType 2 lub 3), bez rozróżniania wielkości liter. Jeden podprogram może wystąpić w sekcji tylko raz.")]
+    [Description("Name of an existing subroutine (FunctionType 2 or 3), case-insensitive. One subroutine may appear in the section only once.")]
     public string? Subroutine { get; set; }
 
-    [Description("Opisy operandów użytych w nowych szczeblach i wstawianych elementach (opcjonalne).")]
+    [Description("Descriptions of the operands used in the new rungs and inserted elements (optional).")]
     public List<SubroutineOperandDefinition>? Operands { get; set; }
 
-    [Description("Niepusta lista operacji. Numery szczebli odnoszą się do pliku źródłowego, niezależnie od kolejności operacji.")]
+    [Description("Non-empty list of operations. Rung numbers refer to the source file, regardless of the order of the operations.")]
     public List<LadderOperationDefinition>? Operations { get; set; }
 }
 
-/// <summary>Rodzaj operacji na drabince.</summary>
+/// <summary>Kind of ladder operation.</summary>
 public enum LadderOp
 {
     Delete,
@@ -147,7 +149,7 @@ public enum LadderOp
     Element,
 }
 
-/// <summary>Miejsce wstawienia lub przeniesienia szczebla względem kotwicy.</summary>
+/// <summary>Where a rung is inserted or moved relative to the anchor.</summary>
 public enum LadderPlacement
 {
     None,
@@ -156,7 +158,7 @@ public enum LadderPlacement
     End,
 }
 
-/// <summary>Akcja na pojedynczym elemencie szczebla.</summary>
+/// <summary>Action on a single rung element.</summary>
 public enum ElementAction
 {
     None,
@@ -168,26 +170,26 @@ public enum ElementAction
     AddParallel,
 }
 
-/// <summary>Zwalidowane odwołanie do szczebla: numer w pliku źródłowym i komentarz-strażnik (po <c>Trim</c>).</summary>
-/// <param name="StripId">Oczekiwany StripID (rungExpect) albo null, gdy nie wymagany.</param>
-/// <param name="Fingerprint">Oczekiwany odcisk szczebla (małe litery) albo null, gdy nie wymagany.</param>
+/// <summary>Validated rung reference: number in the source file and guard comment (after <c>Trim</c>).</summary>
+/// <param name="StripId">Expected StripID (rungExpect), or null when not required.</param>
+/// <param name="Fingerprint">Expected rung fingerprint (lower case), or null when not required.</param>
 public sealed record ResolvedRungRef(int Number, string Comment, int? StripId = null, string? Fingerprint = null);
 
-/// <summary>Pin elementu: wejście <c>inN</c> (<c>OprndInIdx</c> = N) albo wyjście <c>out1</c> (<c>OprndOutIdx</c> = 1).</summary>
+/// <summary>Element pin: input <c>inN</c> (<c>OprndInIdx</c> = N) or output <c>out1</c> (<c>OprndOutIdx</c> = 1).</summary>
 public sealed record LadderPin(bool IsOutput, int Index);
 
-/// <summary>Oczekiwany typ (kod elementu) i opcjonalnie operand elementu.</summary>
+/// <summary>Expected type (element code) and optionally operand of an element.</summary>
 public sealed record ResolvedElementExpect(int TypeCode, VlxValue? Operand);
 
-/// <summary>Zwalidowana operacja na drabince; użyte pola zależą od <see cref="Op"/>.</summary>
-/// <param name="Index">Numer operacji w pozycji manifestu (od 1), do lokalizacji komunikatów.</param>
-/// <param name="Spec">Szczeble nowe (insert, replace) albo szczebel z wstawianym elementem; zawiera opisy operandów pozycji.</param>
-/// <param name="KeepComment">Replace: pominięty komentarz nowego szczebla, więc zostaje stary.</param>
-/// <param name="UntilX">add-parallel: kolumna elementu końcowego zakresu (null = zakres jednego elementu).</param>
-/// <param name="UntilY">add-parallel: rząd elementu końcowego zakresu (null = zakres jednego elementu).</param>
-/// <param name="UntilExpect">add-parallel: oczekiwania wobec elementu końcowego zakresu.</param>
-/// <param name="Branch">add-parallel: elementy nowej gałęzi (tylko styki i porównania) w kolejności od lewej.</param>
-/// <param name="ToSubroutine">move: nazwa podprogramu docelowego przy przeniesieniu między podprogramami (null = przeniesienie lokalne).</param>
+/// <summary>Validated ladder operation; which fields are used depends on <see cref="Op"/>.</summary>
+/// <param name="Index">Operation number within the manifest entry (from 1), used to locate messages.</param>
+/// <param name="Spec">New rungs (insert, replace) or a rung with the inserted element; carries the entry operand descriptions.</param>
+/// <param name="KeepComment">Replace: the comment of the new rung is omitted, so the old one is kept.</param>
+/// <param name="UntilX">add-parallel: column of the last element of the range (null = single element range).</param>
+/// <param name="UntilY">add-parallel: row of the last element of the range (null = single element range).</param>
+/// <param name="UntilExpect">add-parallel: expectations for the last element of the range.</param>
+/// <param name="Branch">add-parallel: elements of the new branch (contacts and compares only), left to right.</param>
+/// <param name="ToSubroutine">move: target subroutine name for a transfer between subroutines (null = local move).</param>
 public sealed record ResolvedLadderOperation(
     int Index,
     LadderOp Op,
@@ -213,14 +215,14 @@ public sealed record ResolvedLadderOperation(
     IReadOnlyList<VlxElementSpec>? Branch = null,
     string? ToSubroutine = null);
 
-/// <summary>Zwalidowana pozycja sekcji <c>ladder</c>: podprogram, jego opisy operandów i operacje.</summary>
+/// <summary>Validated entry of the <c>ladder</c> section: subroutine, its operand descriptions and operations.</summary>
 public sealed record ResolvedLadderEntry(
     int Index,
     string Subroutine,
     IReadOnlyDictionary<(int TypeCode, int Address), VlxOperandInfo> OperandInfo,
     IReadOnlyList<ResolvedLadderOperation> Operations);
 
-/// <summary>Walidacja sekcji <c>ladder</c> manifestu: błędy zbiorczo, z lokalizacją <c>ladder, pozycja i, operacja j</c>.</summary>
+/// <summary>Validation of the manifest <c>ladder</c> section: errors are collected, with the location of the entry and operation.</summary>
 internal static class LadderManifestResolver
 {
     private const int MaxPin = 5;
@@ -234,11 +236,11 @@ internal static class LadderManifestResolver
         var result = new List<ResolvedLadderEntry>();
         for (var i = 0; i < (entries?.Count ?? 0); i++)
         {
-            var location = $"ladder, pozycja {i + 1}";
+            var location = Msg.Format(ManifestText.EntryLocation, "ladder", i + 1);
             var entry = entries![i];
             if (entry is null)
             {
-                errors.Add(location, "pusta pozycja");
+                errors.Add(location, CoreText.Operands_EntryEmpty);
                 continue;
             }
 
@@ -258,21 +260,21 @@ internal static class LadderManifestResolver
         var name = entry.Subroutine?.Trim() ?? string.Empty;
         if (name.Length is 0 or > SubroutineDefinition.MaxNameLength || name.Any(char.IsControl))
         {
-            errors.Add(location, $"brak nazwy podprogramu ('subroutine', 1..{SubroutineDefinition.MaxNameLength} znaków bez znaków sterujących)");
+            errors.Add(location, Msg.Format(ManifestText.SubroutineNameMissing, SubroutineDefinition.MaxNameLength));
         }
 
         var info = ResolveOperandInfo(entry, name, location, errors);
 
         if (entry.Operations is null || entry.Operations.Count == 0)
         {
-            errors.Add(location, "brak operacji (oczekiwano niepustej tablicy 'operations')");
+            errors.Add(location, ManifestText.OperationsMissing);
             return null;
         }
 
         var operations = new List<ResolvedLadderOperation>();
         for (var j = 0; j < entry.Operations.Count; j++)
         {
-            var operation = ResolveOperation(entry.Operations[j], j + 1, $"{location}, operacja {j + 1}", name, info, errors);
+            var operation = ResolveOperation(entry.Operations[j], j + 1, Msg.Format(ManifestText.OperationLocation, location, j + 1), name, info, errors);
             if (operation is not null)
             {
                 operations.Add(operation);
@@ -282,9 +284,9 @@ internal static class LadderManifestResolver
         return errors.Count > before ? null : new ResolvedLadderEntry(index, name, info, operations);
     }
 
-    // [INTENCJA I POWÓD DZIAŁANIA]
-    // Opisy operandów pozycji są sprawdzane raz (przez pozorny jednoszczeblowy podprogram), a nie przy każdej operacji,
-    // żeby błąd w opisie nie powtarzał się tyle razy, ile operacji ma pozycja.
+    // [INTENT AND RATIONALE]
+    // The operand descriptions of an entry are checked once (through a dummy single-rung subroutine) and not for every operation,
+    // so that an error in a description is not repeated as many times as the entry has operations.
     private static Dictionary<(int TypeCode, int Address), VlxOperandInfo> ResolveOperandInfo(ProjectLadderEntry entry, string name, string location, DefinitionErrors errors)
     {
         if (entry.Operands is null || entry.Operands.Count == 0)
@@ -320,7 +322,7 @@ internal static class LadderManifestResolver
     {
         if (definition is null)
         {
-            errors.Add(location, "pusta operacja");
+            errors.Add(location, ManifestText.OperationEmpty);
             return null;
         }
 
@@ -339,19 +341,19 @@ internal static class LadderManifestResolver
 
         if (kind is null)
         {
-            errors.Add(location, $"nieznana operacja 'op' '{definition.Op}' (dozwolone: {string.Join(", ", Operations)})");
+            errors.Add(location, Msg.Format(ManifestText.UnknownOperation, definition.Op, string.Join(", ", Operations)));
             return null;
         }
 
         var before = errors.Count;
         if (definition.RungExpect is not null && (definition.Rung is null || kind.Value == LadderOp.Insert))
         {
-            errors.Add(location, "'rungExpect' wymaga pola 'rung' i nie dotyczy operacji insert");
+            errors.Add(location, ManifestText.RungExpectRequiresRung);
         }
 
         if (definition.ToSubroutine is not null && kind.Value != LadderOp.Move)
         {
-            errors.Add(location, "'toSubroutine' dotyczy wyłącznie operacji move");
+            errors.Add(location, ManifestText.ToSubroutineOnlyMove);
         }
 
         var context = new OperationContext(definition, index, location, subroutine, info, errors);
@@ -424,7 +426,7 @@ internal static class LadderManifestResolver
                 target = definition.ToSubroutine.Trim();
                 if (target.Length is 0 or > SubroutineDefinition.MaxNameLength || target.Any(char.IsControl))
                 {
-                    errors.Add(location, $"'toSubroutine' musi mieć 1..{SubroutineDefinition.MaxNameLength} znaków bez znaków sterujących");
+                    errors.Add(location, Msg.Format(ManifestText.ToSubroutineLength, SubroutineDefinition.MaxNameLength));
                     target = null;
                 }
             }
@@ -453,14 +455,14 @@ internal static class LadderManifestResolver
             string? text = null;
             if (definition.Text is null)
             {
-                errors.Add(location, "brak pola 'text' (nowy komentarz; pusty tekst usuwa komentarz)");
+                errors.Add(location, ManifestText.CommentTextMissing);
             }
             else
             {
                 text = definition.Text.Trim();
                 if (text.Length > SubroutineDefinition.MaxCommentLength || text.Any(char.IsControl))
                 {
-                    errors.Add(location, $"'text' dłuższy niż {SubroutineDefinition.MaxCommentLength} znaków albo zawiera znaki sterujące");
+                    errors.Add(location, Msg.Format(ManifestText.CommentTextInvalid, SubroutineDefinition.MaxCommentLength));
                 }
             }
 
@@ -474,7 +476,7 @@ internal static class LadderManifestResolver
             var to = ReadAddress(definition.To, "to");
             if (from is not null && to is not null && from == to)
             {
-                errors.Add(location, "'from' i 'to' wskazują ten sam operand");
+                errors.Add(location, ManifestText.RebindSameOperand);
             }
 
             return Build(LadderOp.Rebind, rung: rung, from: from, to: to);
@@ -500,13 +502,13 @@ internal static class LadderManifestResolver
 
             if (action == ElementAction.None)
             {
-                errors.Add(location, $"nieznana akcja 'action' '{definition.Action}' (dozwolone: {string.Join(", ", Actions)})");
+                errors.Add(location, Msg.Format(ManifestText.UnknownAction, definition.Action, string.Join(", ", Actions)));
                 return Build(LadderOp.Element, rung: rung, x: x, y: y, expect: expect);
             }
 
             if (action != ElementAction.AddParallel && (definition.Until is not null || definition.UntilExpect is not null || definition.Branch is not null))
             {
-                errors.Add(location, "pola 'until', 'untilExpect' i 'branch' są dozwolone tylko przy akcji 'add-parallel'");
+                errors.Add(location, ManifestText.AddParallelOnlyFields);
             }
 
             VlxOpcode? kind = null;
@@ -528,7 +530,7 @@ internal static class LadderManifestResolver
                     }
                     else
                     {
-                        errors.Add(location, $"niepoprawne 'kind' '{definition.Kind}' (dozwolone: {string.Join(", ", VlxElementNames.KindNames)})");
+                        errors.Add(location, Msg.Format(ManifestText.KindInvalid, definition.Kind, string.Join(", ", VlxElementNames.KindNames)));
                     }
 
                     break;
@@ -566,16 +568,16 @@ internal static class LadderManifestResolver
                 branch: branch);
         }
 
-        // [INTENCJA I POWÓD DZIAŁANIA]
-        // Koniec zakresu add-parallel leży w tym samym rzędzie co 'at' i nie wcześniej; brak 'until' oznacza zakres jednego elementu,
-        // a 'untilExpect' bez 'until' jest błędem (nie byłoby czego sprawdzać).
+        // [INTENT AND RATIONALE]
+        // The end of an add-parallel range lies in the same row as 'at' and not earlier; no 'until' means a single element range,
+        // and 'untilExpect' without 'until' is an error (there would be nothing to check).
         private (int? X, int? Y, ResolvedElementExpect? Expect) ReadUntil(int atX, int atY)
         {
             if (definition.Until is null)
             {
                 if (definition.UntilExpect is not null)
                 {
-                    errors.Add(location, "'untilExpect' wymaga pola 'until'");
+                    errors.Add(location, ManifestText.UntilExpectRequiresUntil);
                 }
 
                 return (null, null, null);
@@ -585,18 +587,18 @@ internal static class LadderManifestResolver
             var y = definition.Until.Y;
             if (x is not >= 0 || y is not >= 0)
             {
-                errors.Add(location, "'until' wymaga 'x' i 'y' (liczby całkowite >= 0)");
+                errors.Add(location, ManifestText.UntilRequiresXy);
                 return (null, null, null);
             }
 
             if (y.Value != atY)
             {
-                errors.Add(location, $"'until.y' ({y.Value}) musi być równe 'at.y' ({atY}): zakres leży w jednym rzędzie");
+                errors.Add(location, Msg.Format(ManifestText.UntilRowMismatch, y.Value, atY));
             }
 
             if (x.Value < atX)
             {
-                errors.Add(location, $"'until.x' ({x.Value}) nie może być mniejsze niż 'at.x' ({atX})");
+                errors.Add(location, Msg.Format(ManifestText.UntilColumnBeforeAt, x.Value, atX));
             }
 
             var expect = definition.UntilExpect is null ? null : ReadExpectOf(definition.UntilExpect, "untilExpect");
@@ -607,7 +609,7 @@ internal static class LadderManifestResolver
         {
             if (definition.Branch is not { Count: > 0 })
             {
-                errors.Add(location, "brak pola 'branch' (wymagana niepusta lista elementów contact albo compare)");
+                errors.Add(location, ManifestText.BranchMissing);
                 return null;
             }
 
@@ -617,7 +619,7 @@ internal static class LadderManifestResolver
                 var type = definition.Branch[k]?.Type?.Trim().ToLowerInvariant();
                 if (type is not ("contact" or "compare"))
                 {
-                    errors.Add(location, $"'branch', element {k + 1}: dozwolone tylko 'contact' i 'compare' (podano '{definition.Branch[k]?.Type}')");
+                    errors.Add(location, Msg.Format(ManifestText.BranchElementType, k + 1, definition.Branch[k]?.Type));
                     ok = false;
                 }
             }
@@ -643,7 +645,7 @@ internal static class LadderManifestResolver
             {
                 if (item is not VlxSingleItem single)
                 {
-                    errors.Add(location, "'branch' nie może zawierać zagnieżdżonych gałęzi");
+                    errors.Add(location, ManifestText.NestedBranchNotAllowed);
                     return null;
                 }
 
@@ -659,7 +661,7 @@ internal static class LadderManifestResolver
             {
                 if (required)
                 {
-                    errors.Add(location, $"brak pola '{field}' (wymagane: numer i komentarz szczebla)");
+                    errors.Add(location, Msg.Format(ManifestText.RungReferenceMissing, field));
                 }
 
                 return null;
@@ -668,13 +670,13 @@ internal static class LadderManifestResolver
             var ok = true;
             if (reference.Number is not >= 1)
             {
-                errors.Add(location, $"'{field}': brak 'number' albo numer mniejszy niż 1");
+                errors.Add(location, Msg.Format(ManifestText.RungNumberInvalid, field));
                 ok = false;
             }
 
             if (reference.Comment is null)
             {
-                errors.Add(location, $"'{field}': brak 'comment' (komentarz-strażnik jest wymagany; pusty tekst oznacza szczebel bez komentarza)");
+                errors.Add(location, Msg.Format(ManifestText.RungCommentMissing, field));
                 ok = false;
             }
 
@@ -689,8 +691,8 @@ internal static class LadderManifestResolver
                 : null;
         }
 
-        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-        // rungExpect bez żadnego pola, stripId < 1 albo odcisk w złym formacie to błąd manifestu (nie PRJ043), bo plan nie ma czego porównać.
+        // [ERROR HANDLING AND EDGE CASES]
+        // rungExpect without any field, stripId < 1 or a badly formatted fingerprint is a manifest error (not PRJ043), because the plan has nothing to compare.
         private (int? StripId, string? Fingerprint, bool Ok) ReadRungExpect()
         {
             var expect = definition.RungExpect;
@@ -702,13 +704,13 @@ internal static class LadderManifestResolver
             var ok = true;
             if (expect.StripId is null && expect.Fingerprint is null)
             {
-                errors.Add(location, "'rungExpect' wymaga co najmniej jednego pola: 'stripId' albo 'fingerprint'");
+                errors.Add(location, ManifestText.RungExpectEmpty);
                 return (null, null, false);
             }
 
             if (expect.StripId is < 1)
             {
-                errors.Add(location, "'rungExpect.stripId' musi być liczbą >= 1");
+                errors.Add(location, ManifestText.RungExpectStripId);
                 ok = false;
             }
 
@@ -718,7 +720,7 @@ internal static class LadderManifestResolver
                 fingerprint = expect.Fingerprint.Trim().ToLowerInvariant();
                 if (!VisiLogicGenerators.Core.Inspection.RungFingerprint.IsValid(fingerprint))
                 {
-                    errors.Add(location, "'rungExpect.fingerprint' musi mieć format 'fp1:' i 16 cyfr szesnastkowych (wartość z inspect --section ladder)");
+                    errors.Add(location, ManifestText.RungExpectFingerprint);
                     ok = false;
                 }
             }
@@ -731,7 +733,7 @@ internal static class LadderManifestResolver
             var count = (definition.Before is null ? 0 : 1) + (definition.After is null ? 0 : 1) + (definition.Position is null ? 0 : 1);
             if (count != 1)
             {
-                errors.Add(location, "podaj dokładnie jedno z pól 'before', 'after' albo 'position'");
+                errors.Add(location, ManifestText.PlacementExactlyOne);
                 return (null, LadderPlacement.None);
             }
 
@@ -747,7 +749,7 @@ internal static class LadderManifestResolver
 
             if (!string.Equals(definition.Position?.Trim(), "end", StringComparison.OrdinalIgnoreCase))
             {
-                errors.Add(location, $"'position' może mieć tylko wartość 'end' (podano '{definition.Position}')");
+                errors.Add(location, Msg.Format(ManifestText.PositionOnlyEnd, definition.Position));
                 return (null, LadderPlacement.None);
             }
 
@@ -759,9 +761,7 @@ internal static class LadderManifestResolver
             var count = definition.Rungs?.Count ?? 0;
             if (count < minimum || (exact && count != minimum))
             {
-                errors.Add(location, exact
-                    ? $"'rungs' musi zawierać dokładnie {minimum} szczebel"
-                    : $"'rungs' musi zawierać co najmniej {minimum} szczebel");
+                errors.Add(location, Msg.Format(exact ? ManifestText.RungsExactly : ManifestText.RungsAtLeast, minimum));
                 return null;
             }
 
@@ -787,14 +787,14 @@ internal static class LadderManifestResolver
             var source = definition.Element;
             if (source is null)
             {
-                errors.Add(location, "brak pola 'element' (wstawiany element: contact albo compare)");
+                errors.Add(location, ManifestText.InsertedElementMissing);
                 return (null, null);
             }
 
             var type = source.Type?.Trim().ToLowerInvariant();
             if (type is not ("contact" or "compare"))
             {
-                errors.Add(location, $"wstawiany element musi mieć typ 'contact' albo 'compare' (podano '{source.Type}')");
+                errors.Add(location, Msg.Format(ManifestText.InsertedElementType, source.Type));
                 return (null, null);
             }
 
@@ -812,7 +812,7 @@ internal static class LadderManifestResolver
         {
             if (definition.At is null)
             {
-                errors.Add(location, "brak pola 'at' (współrzędne x i y elementu)");
+                errors.Add(location, ManifestText.AtMissing);
                 return (0, 0);
             }
 
@@ -820,7 +820,7 @@ internal static class LadderManifestResolver
             var y = definition.At.Y;
             if (x is not >= 0 || y is not >= 0)
             {
-                errors.Add(location, "'at' wymaga 'x' i 'y' (liczby całkowite >= 0)");
+                errors.Add(location, ManifestText.AtRequiresXy);
                 return (0, 0);
             }
 
@@ -831,7 +831,7 @@ internal static class LadderManifestResolver
         {
             if (definition.Expect is null)
             {
-                errors.Add(location, "brak pola 'expect' (wymagany co najmniej 'type')");
+                errors.Add(location, ManifestText.ExpectMissing);
                 return null;
             }
 
@@ -842,7 +842,7 @@ internal static class LadderManifestResolver
         {
             if (!VlxElementNames.TryGetCode(source.Type, out var code))
             {
-                errors.Add(location, $"'{field}.type': nieznany typ '{source.Type}' (nazwy jak w poleceniu inspect --section ladder)");
+                errors.Add(location, Msg.Format(ManifestText.ElementTypeUnknown, field, source.Type));
                 return null;
             }
 
@@ -877,7 +877,7 @@ internal static class LadderManifestResolver
                 return new LadderPin(false, text[2] - '0');
             }
 
-            errors.Add(location, $"niepoprawny 'pin' '{definition.Pin}' (dozwolone: in1..in{MaxPin}, out1)");
+            errors.Add(location, Msg.Format(ManifestText.PinInvalid, definition.Pin, MaxPin));
             return null;
         }
 
@@ -887,7 +887,7 @@ internal static class LadderManifestResolver
         {
             if (string.IsNullOrWhiteSpace(text))
             {
-                errors.Add(location, $"brak pola '{field}'");
+                errors.Add(location, Msg.Format(ManifestText.FieldMissing, field));
                 return null;
             }
 
@@ -896,13 +896,13 @@ internal static class LadderManifestResolver
             {
                 if (!allowConstant)
                 {
-                    errors.Add(location, $"'{field}': stała '{trimmed}' jest niedozwolona w tej pozycji (oczekiwano adresu operandu)");
+                    errors.Add(location, Msg.Format(ManifestText.ConstantNotAllowed, field, trimmed));
                     return null;
                 }
 
                 if (!decimal.TryParse(trimmed, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number))
                 {
-                    errors.Add(location, $"'{field}': '{trimmed}' nie jest ani adresem operandu, ani liczbą");
+                    errors.Add(location, Msg.Format(ManifestText.NotAddressNorNumber, field, trimmed));
                     return null;
                 }
 
@@ -917,13 +917,13 @@ internal static class LadderManifestResolver
 
             if (!VlxOperandTypes.TryGetCode(address.Type, out var code))
             {
-                errors.Add(location, $"'{field}': nieobsługiwany typ '{address.Type}' (dozwolone: {string.Join(", ", VlxOperandTypes.KnownTypes)})");
+                errors.Add(location, Msg.Format(ManifestText.FieldUnsupportedType, field, address.Type, string.Join(", ", VlxOperandTypes.KnownTypes)));
                 return null;
             }
 
             if (address.Index >= OperandsCsvFormat.AddressCount)
             {
-                errors.Add(location, $"'{field}': {address} poza zakresem 0..{OperandsCsvFormat.AddressCount - 1}");
+                errors.Add(location, Msg.Format(ManifestText.FieldAddressOutOfRange, field, address, OperandsCsvFormat.AddressCount - 1));
                 return null;
             }
 

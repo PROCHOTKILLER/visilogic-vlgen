@@ -3,19 +3,21 @@ using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using VisiLogicGenerators.Core.Common;
+using VisiLogicGenerators.Core.Localization;
+using VisiLogicGenerators.Core.Resources;
 
 namespace VisiLogicGenerators.Core.Projects.Scaffold;
 
-/// <summary>Zapis i odczyt paczki modelu: JSON (UTF-8) skompresowany GZip.</summary>
+/// <summary>Writing and reading of a model pack: JSON (UTF-8) compressed with GZip.</summary>
 public static class ModelPackSerializer
 {
-    /// <summary>Obsługiwana wersja formatu paczki.</summary>
+    /// <summary>Supported pack format version.</summary>
     public const int CurrentFormatVersion = 1;
 
-    // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-    // Paczki modeli mają po rozpakowaniu najwyżej kilka MB; limit zatrzymuje spreparowany GZip (bomba dekompresyjna),
-    // zanim JsonDocument zbuduje go w pamięci. `model list` wczytuje każdą paczkę z katalogu, więc limit działa i tam.
-    /// <summary>Najwięcej bajtów JSON po rozpakowaniu paczki.</summary>
+    // [ERROR HANDLING AND EDGE CASES]
+    // Model packs are at most a few MB after decompression; the limit stops a crafted GZip (decompression bomb) before
+    // JsonDocument builds it in memory. `model list` loads every pack in the directory, so the limit applies there too.
+    /// <summary>The maximum number of JSON bytes after decompressing a pack.</summary>
     public const long MaxDecompressedBytes = 256L * 1024 * 1024;
 
     private static readonly JsonSerializerOptions SchemaOptions = new()
@@ -25,11 +27,11 @@ public static class ModelPackSerializer
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    // [ARCHITEKTURA I ADR]
-    // Nagłówek i dane są pisane ręcznie (Utf8JsonWriter), bo wartości kolumn zależą od typu kolumny w schemacie:
-    // liczby jako liczby JSON, Currency/Numeric jako tekst niezmienniczy, daty ISO 8601, GUID jako tekst, binaria Base64.
-    // Schemat jest zwykłymi rekordami serializowanymi przez System.Text.Json.
-    /// <summary>Zapisuje paczkę do strumienia (GZip + JSON); strumień docelowy pozostaje otwarty.</summary>
+    // [ARCHITECTURE AND ADR]
+    // The header and the data are written by hand (Utf8JsonWriter), because column values depend on the column type in the
+    // schema: numbers as JSON numbers, Currency/Numeric as invariant text, dates as ISO 8601, GUID as text, binaries as Base64.
+    // The schema consists of ordinary records serialized by System.Text.Json.
+    /// <summary>Writes the pack to a stream (GZip + JSON); the destination stream stays open.</summary>
     public static void Write(ModelPack pack, Stream destination)
     {
         ArgumentNullException.ThrowIfNull(pack);
@@ -70,26 +72,26 @@ public static class ModelPackSerializer
         writer.Flush();
     }
 
-    /// <summary>Odczytuje paczkę ze strumienia GZip; błędny format to <see cref="InvalidDataException"/>.</summary>
+    /// <summary>Reads a pack from a GZip stream; an invalid format gives an <see cref="InvalidDataException"/>.</summary>
     public static ModelPack Read(Stream source)
     {
         ArgumentNullException.ThrowIfNull(source);
         try
         {
             using var gzip = new GZipStream(source, CompressionMode.Decompress, leaveOpen: true);
-            using var limited = new LimitedReadStream(gzip, MaxDecompressedBytes, "Paczka modelu");
+            using var limited = new LimitedReadStream(gzip, MaxDecompressedBytes, ProjectText.Scaffold_ModelPackName);
             using var document = JsonDocument.Parse(limited);
             return ReadRoot(document.RootElement);
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException or OverflowException)
         {
-            // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-            // Brakujące pole, zły rodzaj wartości JSON lub liczba spoza zakresu to uszkodzona paczka, nie błąd programu.
-            throw new InvalidDataException("Paczka modelu ma niepoprawny format: " + ex.Message, ex);
+            // [ERROR HANDLING AND EDGE CASES]
+            // A missing field, a wrong kind of JSON value or an out-of-range number means a damaged pack, not a program error.
+            throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_InvalidPackFormat, ex.Message), ex);
         }
     }
 
-    /// <summary>Zapisuje paczkę do pliku (przez losowy plik roboczy i <see cref="File.Move(string, string, bool)"/>).</summary>
+    /// <summary>Saves the pack to a file (through a random work file and <see cref="File.Move(string, string, bool)"/>).</summary>
     public static void Save(ModelPack pack, string path)
     {
         ArgumentNullException.ThrowIfNull(pack);
@@ -118,7 +120,7 @@ public static class ModelPackSerializer
         }
     }
 
-    /// <summary>Wczytuje paczkę z pliku.</summary>
+    /// <summary>Loads a pack from a file.</summary>
     public static ModelPack Load(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -136,14 +138,14 @@ public static class ModelPackSerializer
         {
             if (!schemaTables.TryGetValue(table.Name, out var schema))
             {
-                throw new InvalidDataException($"Dane tabeli '{table.Name}' nie mają jej w schemacie paczki.");
+                throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_DataTableNotInSchema, table.Name));
             }
 
             var kinds = new ModelValueKind[table.Columns.Count];
             for (var i = 0; i < kinds.Length; i++)
             {
                 var column = schema.Columns.FirstOrDefault(c => string.Equals(c.Name, table.Columns[i], StringComparison.OrdinalIgnoreCase))
-                    ?? throw new InvalidDataException($"Kolumna '{table.Name}.{table.Columns[i]}' z danych nie istnieje w schemacie paczki.");
+                    ?? throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_DataColumnNotInSchema, table.Name, table.Columns[i]));
                 kinds[i] = ModelPackValues.KindOf(column.Type);
             }
 
@@ -163,7 +165,7 @@ public static class ModelPackSerializer
             {
                 if (row.Length != kinds.Length)
                 {
-                    throw new InvalidDataException($"Wiersz tabeli '{table.Name}' ma {row.Length} wartości zamiast {kinds.Length}.");
+                    throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_RowValueCount, table.Name, row.Length, kinds.Length));
                 }
 
                 writer.WriteStartArray();
@@ -219,8 +221,8 @@ public static class ModelPackSerializer
                     }
                     else
                     {
-                        // [OBSŁUGA BŁĘDÓW, ANOMALII I PRZYPADKÓW BRZEGOWYCH (EDGE CASES)]
-                        // JSON nie ma NaN ani nieskończoności: zapisujemy je jako tekst i odczytujemy z powrotem.
+                        // [ERROR HANDLING AND EDGE CASES]
+                        // JSON has no NaN or infinity: they are written as text and read back.
                         writer.WriteStringValue(number.ToString("R", inv));
                     }
 
@@ -266,17 +268,17 @@ public static class ModelPackSerializer
     {
         if (root.ValueKind != JsonValueKind.Object)
         {
-            throw new InvalidDataException("Paczka modelu musi być obiektem JSON.");
+            throw new InvalidDataException(ProjectText.Scaffold_PackNotObject);
         }
 
         var formatVersion = root.GetProperty("formatVersion").GetInt32();
         if (formatVersion != CurrentFormatVersion)
         {
-            throw new InvalidDataException($"Nieobsługiwana wersja formatu paczki modelu: {formatVersion} (obsługiwana: {CurrentFormatVersion}).");
+            throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_UnsupportedFormatVersion, formatVersion, CurrentFormatVersion));
         }
 
         var schema = root.GetProperty("schema").Deserialize<ModelPackSchema>(SchemaOptions)
-            ?? throw new InvalidDataException("Paczka modelu nie zawiera schematu.");
+            ?? throw new InvalidDataException(ProjectText.Scaffold_NoSchema);
         var data = ReadData(root.GetProperty("data"), schema);
 
         int? databaseVersion = null;
@@ -312,13 +314,13 @@ public static class ModelPackSerializer
             var name = RequiredString(table, "name");
             if (!schemaTables.TryGetValue(name, out var tableSchema))
             {
-                throw new InvalidDataException($"Dane tabeli '{name}' nie mają jej w schemacie paczki.");
+                throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_DataTableNotInSchema, name));
             }
 
             var columns = table.GetProperty("columns").EnumerateArray().Select(c => c.GetString() ?? string.Empty).ToList();
             var kinds = columns
                 .Select(c => ModelPackValues.KindOf((tableSchema.Columns.FirstOrDefault(s => string.Equals(s.Name, c, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new InvalidDataException($"Kolumna '{name}.{c}' z danych nie istnieje w schemacie paczki.")).Type))
+                    ?? throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_DataColumnNotInSchema, name, c))).Type))
                 .ToArray();
 
             var rows = new List<object?[]>();
@@ -330,7 +332,7 @@ public static class ModelPackSerializer
                 {
                     if (index >= kinds.Length)
                     {
-                        throw new InvalidDataException($"Wiersz tabeli '{name}' ma więcej wartości niż kolumn ({kinds.Length}).");
+                        throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_RowTooManyValues, name, kinds.Length));
                     }
 
                     row[index] = ReadValue(cell, kinds[index]);
@@ -339,7 +341,7 @@ public static class ModelPackSerializer
 
                 if (index != kinds.Length)
                 {
-                    throw new InvalidDataException($"Wiersz tabeli '{name}' ma {index} wartości zamiast {kinds.Length}.");
+                    throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_RowValueCount, name, index, kinds.Length));
                 }
 
                 rows.Add(row);
@@ -382,7 +384,7 @@ public static class ModelPackSerializer
     }
 
     private static string RequiredString(JsonElement element, string name) =>
-        OptionalString(element, name) ?? throw new InvalidDataException($"Paczka modelu nie zawiera pola '{name}'.");
+        OptionalString(element, name) ?? throw new InvalidDataException(Msg.Format(ProjectText.Scaffold_PackFieldMissing, name));
 
     private static string? OptionalString(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
