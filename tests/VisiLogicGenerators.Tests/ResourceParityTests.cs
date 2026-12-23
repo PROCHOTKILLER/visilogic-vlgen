@@ -21,6 +21,7 @@ public sealed partial class ResourceParityTests
         { "src/VisiLogicGenerators.Core/Resources", "CoreText" },
         { "src/VisiLogicGenerators.Core/Resources", "ManifestText" },
         { "src/VisiLogicGenerators.Core/Resources", "ProjectText" },
+        { "src/VisiLogicGenerators.Core/Resources", "GraphText" },
     };
 
     [Theory]

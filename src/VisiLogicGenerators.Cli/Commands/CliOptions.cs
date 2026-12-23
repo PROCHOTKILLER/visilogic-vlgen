@@ -7,7 +7,6 @@ internal static class ExitCodes
 {
     public const int Ok = 0;
     public const int Usage = 1;
-    public const int NotImplemented = 2;
     public const int Error = 3;
 }
 
@@ -54,6 +53,38 @@ internal sealed class CliOptions
         }
 
         return options;
+    }
+
+    /// <summary>
+    /// Moves the values of a repeatable option to <paramref name="values"/> and returns the remaining arguments,
+    /// because <see cref="Parse"/> keeps a single value per option.
+    /// </summary>
+    /// <param name="args">Command arguments (without the command name).</param>
+    /// <param name="name">Name of the repeatable option.</param>
+    /// <param name="values">Receives the values in the order of the command line.</param>
+    /// <exception cref="UsageException">The option is the last argument and has no value.</exception>
+    public static string[] TakeRepeated(string[] args, string name, List<string> values)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        ArgumentNullException.ThrowIfNull(values);
+        var rest = new List<string>();
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (!string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase))
+            {
+                rest.Add(args[i]);
+                continue;
+            }
+
+            if (i + 1 >= args.Length)
+            {
+                throw new UsageException(Msg.Format(CliText.Error_OptionRequiresValue, name));
+            }
+
+            values.Add(args[++i]);
+        }
+
+        return [.. rest];
     }
 
     public bool Has(string name) => _values.ContainsKey(name);

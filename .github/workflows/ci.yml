@@ -14,10 +14,10 @@ jobs:
   build-and-test:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: "10.0.x"
           cache: true
@@ -37,10 +37,10 @@ jobs:
     needs: build-and-test
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: "10.0.x"
           cache: true
@@ -109,11 +109,97 @@ jobs:
           Invoke-VlgenCase 'demo-v350-xref' 0 @('xref', '--file', $demo, '--operand', 'MB 42')
           Invoke-VlgenCase 'demo-v350-inspect-display' 0 @('inspect', '--file', $demo, '--section', 'displays', '--display', '1_Glowny')
 
+          # Trend Run bit: the demo sets MB 48 at power-up, so the trend records. Without that value nothing sets the bit (PRJ139),
+          # and the key eraseHistory of the beta versions is an unknown property.
+          Invoke-VlgenCase 'trend-run-xref' 0 @('xref', '--file', $demo, '--operand', 'MB 48')
+          $verified = Get-Content (Join-Path $out 'demo-v350-verify.json') -Raw | ConvertFrom-Json
+          if (@($verified.issues.code) -contains 'PRJ139') { $script:failures.Add('demo-v350-verify: PRJ139 although MB 48 is set at power-up') }
+          $noRun = Join-Path $out 'demo-no-run'
+          Copy-Item examples/demo-zbiornik $noRun -Recurse
+          $manifest = Get-Content (Join-Path $noRun 'manifest-320x240.json') -Raw | ConvertFrom-Json -AsHashtable
+          ($manifest.operands | Where-Object { $_.address -eq 'MB 48' }).Remove('powerUp')
+          $manifest | ConvertTo-Json -Depth 30 | Set-Content (Join-Path $noRun 'no-run.json') -Encoding utf8
+          $trend = $manifest.trends[0]
+          $trend.eraseHistory = $trend.run
+          $trend.Remove('run')
+          $manifest | ConvertTo-Json -Depth 30 | Set-Content (Join-Path $noRun 'old-key.json') -Encoding utf8
+          $noRunProject = Join-Path $out 'demo_no_run.vlp'
+          Invoke-VlgenCase 'trend-never-runs' 0 @('project', '--new', 'V350-35-R34', '--manifest', (Join-Path $noRun 'no-run.json'), '--output', $noRunProject, '--sign', 'none') @('PRJ139')
+          Invoke-VlgenCase 'trend-never-runs-verify' 0 @('verify', 'project', '--file', $noRunProject) @('PRJ139')
+          $oldKey = Join-Path $out 'demo_old_key.vlp'
+          Invoke-VlgenCase 'trend-old-key' 3 @('project', '--new', 'V350-35-R34', '--manifest', (Join-Path $noRun 'old-key.json'), '--output', $oldKey, '--sign', 'none') @('JSON_INVALID')
+          if ((Get-Content (Join-Path $out 'trend-old-key.json') -Raw) -notmatch 'eraseHistory') { $script:failures.Add('trend-old-key: the message does not name the key') }
+          if (Test-Path $oldKey) { $script:failures.Add('trend-old-key: output file was written') }
+
           $edited = Join-Path $out 'demo_V350_edit.vlp'
           Invoke-VlgenCase 'demo-v350-hmi-edit' 0 @('project', '--base', $demo, '--manifest', 'examples/project-hmi-edit.json', '--output', $edited, '--sign', 'none')
           Invoke-VlgenCase 'demo-v350-hmi-edit-verify' 0 @('verify', 'project', '--file', $edited) @('PRJ100')
           Invoke-VlgenCase 'demo-v350-diff' 0 @('diff', '--base', $demo, '--file', $edited)
           Invoke-VlgenCase 'demo-v350-diff-same' 0 @('diff', '--base', $demo, '--file', $demo, '--section', 'operands,ladder,displays,hardware')
+
+          # Dependency graph and impact: the rungs of an operand must be the same ones that xref reports.
+          Invoke-VlgenCase 'demo-v350-graph-operand' 0 @('graph', '--file', $demo, '--operand', 'MB 42') @('GRF003')
+          Invoke-VlgenCase 'demo-v350-graph-display' 0 @('graph', '--file', $demo, '--display', '1_Glowny', '--depth', '2')
+          Invoke-VlgenCase 'demo-v350-graph-mermaid' 0 @('graph', '--file', $demo, '--operand', 'MB 42', '--format', 'mermaid')
+          Invoke-VlgenCase 'demo-v350-graph-dot' 0 @('graph', '--file', $demo, '--operand', 'MB 42', '--format', 'dot')
+          Invoke-VlgenCase 'demo-v350-graph-bad-target' 1 @('graph', '--file', $demo, '--display', 'NoSuchScreen') @('USAGE')
+          $xref = Get-Content (Join-Path $out 'demo-v350-xref.json') -Raw | ConvertFrom-Json
+          $graph = Get-Content (Join-Path $out 'demo-v350-graph-operand.json') -Raw | ConvertFrom-Json
+          $xrefRungs = @($xref.data.queries[0].items[0].ladder.stripId | Sort-Object -Unique) -join ','
+          $graphRungs = @($graph.data.edges | Where-Object { $_.from -eq 'operand:MB 42' -or $_.to -eq 'operand:MB 42' } |
+            ForEach-Object { $_.from; $_.to } | Where-Object { $_ -like 'rung:*' } | ForEach-Object { [int]($_ -replace '^rung:', '') } | Sort-Object -Unique) -join ','
+          if (-not $xrefRungs -or $xrefRungs -ne $graphRungs) { $script:failures.Add("graph: rungs of MB 42 [$graphRungs], xref [$xrefRungs]") }
+          Invoke-VlgenCase 'demo-v350-impact' 0 @('impact', '--base', $demo, '--file', $edited) @('GRF003')
+          Invoke-VlgenCase 'demo-v350-impact-same' 0 @('impact', '--base', $demo, '--file', $demo)
+          $same = Get-Content (Join-Path $out 'demo-v350-impact-same.json') -Raw | ConvertFrom-Json
+          if ($same.summary.risk -ne 'none') { $script:failures.Add("impact: risk of identical projects is '$($same.summary.risk)'") }
+
+          # Git layer: the base version is in a commit, the edited one on disk. The runner has full Git (textconv needs its sh.exe).
+          $repo = Join-Path $out 'git-demo'
+          New-Item -ItemType Directory -Force -Path (Join-Path $repo 'plc') | Out-Null
+          $tracked = Join-Path $repo 'plc/line 1.vlp'
+          Invoke-VlgenCase 'git-not-a-repository' 3 @('diff', '--ref', 'HEAD', '--file', $demo) @('GIT002')
+          git -C $repo init --quiet
+          git -C $repo config user.name 'ci'
+          git -C $repo config user.email 'ci@example.invalid'
+          git -C $repo config core.autocrlf false
+          git -C $repo config diff.vlp.textconv "$($exe -replace '\\', '/') textconv"
+          git -C $repo config diff.vlp.cachetextconv true
+          Set-Content (Join-Path $repo '.gitattributes') '*.vlp diff=vlp -merge'
+          Copy-Item $demo $tracked
+          Set-Content (Join-Path $repo 'operands.csv') "a,1`nb,2"
+          Set-Content (Join-Path $repo 'notes.txt') 'one'
+          git -C $repo add --all
+          git -C $repo commit --quiet -m 'base'
+          if ($LASTEXITCODE -ne 0) { throw 'git commit failed' }
+          Copy-Item $edited $tracked -Force
+          Set-Content (Join-Path $repo 'operands.csv') "a,1`nb,3"
+          Set-Content (Join-Path $repo 'notes.txt') 'two'
+          $shaBefore = (Get-FileHash $tracked).Hash
+          Invoke-VlgenCase 'git-diff-file' 0 @('diff', '--ref', 'HEAD', '--file', $tracked)
+          Invoke-VlgenCase 'git-diff-unknown-ref' 3 @('diff', '--ref', 'no-such-branch', '--file', $tracked) @('GIT003')
+          Copy-Item $demo (Join-Path $repo 'plc/untracked.vlp')
+          Invoke-VlgenCase 'git-diff-not-in-ref' 3 @('diff', '--ref', 'HEAD', '--file', (Join-Path $repo 'plc/untracked.vlp')) @('GIT004')
+          Invoke-VlgenCase 'git-impact' 0 @('impact', '--ref', 'HEAD', '--file', $tracked) @('GRF003')
+          Invoke-VlgenCase 'git-textconv' 0 @('textconv', $tracked)
+          Push-Location $repo
+          Invoke-VlgenCase 'git-diff-tree' 0 @('diff', '--ref', 'HEAD') @('GIT006')
+          $textDiff = (git diff -- 'plc/line 1.vlp') -join "`n"
+          Pop-Location
+          $plain = Get-Content (Join-Path $out 'demo-v350-diff.json') -Raw | ConvertFrom-Json
+          $viaGit = Get-Content (Join-Path $out 'git-diff-file.json') -Raw | ConvertFrom-Json
+          foreach ($section in @('operands', 'ladder', 'displays', 'hardware')) {
+            $a = $plain.data.$section | ConvertTo-Json -Depth 30 -Compress
+            $b = $viaGit.data.$section | ConvertTo-Json -Depth 30 -Compress
+            if ($a -ne $b) { $script:failures.Add("git-diff-file: section $section differs from diff --base") }
+          }
+          $tree = Get-Content (Join-Path $out 'git-diff-tree.json') -Raw | ConvertFrom-Json
+          $kinds = @($tree.data.files | Sort-Object path | ForEach-Object { "$($_.path)=$($_.kind)" }) -join ';'
+          if ($kinds -ne 'notes.txt=skipped;operands.csv=text;plc/line 1.vlp=semantic') { $script:failures.Add("git-diff-tree: $kinds") }
+          Set-Content (Join-Path $out 'git-textconv-diff.txt') $textDiff -Encoding utf8
+          if ($textDiff -notmatch '(?m)^@@' -or $textDiff -match 'Binary files') { $script:failures.Add('git diff did not use textconv') }
+          if ((Get-FileHash $tracked).Hash -ne $shaBefore) { $script:failures.Add('git layer: the source file changed') }
+
           $editBad = Join-Path $out 'demo_V350_edit_bad.vlp'
           Invoke-VlgenCase 'demo-v350-hmi-edit-bad-expect' 3 @('project', '--base', $demo, '--manifest', 'examples/project-hmi-edit-bad-expect.json', '--output', $editBad, '--sign', 'none') @('PRJ072')
           if (Test-Path $editBad) { $script:failures.Add('demo-v350-hmi-edit-bad-expect: output file was written') }
@@ -175,10 +261,12 @@ jobs:
 
       - name: Upload practical test results
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vlgen-practical-${{ github.sha }}
-          path: ${{ runner.temp }}/vlgen-practical/*.json
+          path: |
+            ${{ runner.temp }}/vlgen-practical/*.json
+            ${{ runner.temp }}/vlgen-practical/*.txt
           if-no-files-found: warn
           retention-days: 14
 
@@ -195,7 +283,7 @@ jobs:
           Compress-Archive -Path dist/vlgen-test/* -DestinationPath dist/vlgen-test-$env:GITHUB_SHA.zip
 
       - name: Upload private test package
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vlgen-test-${{ github.sha }}
           path: dist/vlgen-test-${{ github.sha }}.zip
@@ -210,5 +298,5 @@ jobs:
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ""
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Commit: ``$env:GITHUB_SHA``"
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Build: [Run $env:GITHUB_RUN_NUMBER](https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID)"
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Practical tests: project --new (V350, V130, V280, hardware), monochrome screens, verify, inspect and negative cases on Jet 4.0, unsigned"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Practical tests: project --new (V350, V130, V280, hardware), monochrome screens, verify, inspect, diff and textconv against git, graph, impact and negative cases on Jet 4.0, unsigned"
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Not covered here: VisiLogic Build All and COM signing (require a Windows self-hosted runner with VisiLogic)"

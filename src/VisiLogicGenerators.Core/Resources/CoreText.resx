@@ -696,6 +696,9 @@
   <data name="Verification_TrendHistory" xml:space="preserve">
     <value>The total trend history ({0}) exceeds the limit {1}; Download will be blocked (error 56).</value>
   </data>
+  <data name="Verification_TrendNeverRuns" xml:space="preserve">
+    <value>Trend(s) {0}{1}: nothing in the project sets the Run bit (no power-up SET, no ladder or HMI write), so the trend records nothing unless PCOM/SCADA, indirect addressing or a block write sets it.</value>
+  </data>
   <data name="Verification_HwUnitCount" xml:space="preserve">
     <value>HW_Elements contains {0} main units (GeneralType 1, RailIndex -1); exactly one is required.</value>
   </data>
@@ -1172,5 +1175,47 @@
   </data>
   <data name="HmiDisplays_BagTemplateMissing" xml:space="preserve">
     <value>Missing property bag template: {0}</value>
+  </data>
+  <data name="Git_Missing" xml:space="preserve">
+    <value>git was not found on PATH. Install Git for Windows or add its folder to PATH.</value>
+  </data>
+  <data name="Git_NotARepository" xml:space="preserve">
+    <value>The file or folder is not inside a git working tree.</value>
+  </data>
+  <data name="Git_UnknownRef" xml:space="preserve">
+    <value>Unknown or invalid git reference: {0}</value>
+  </data>
+  <data name="Git_Failed" xml:space="preserve">
+    <value>git failed with exit code {0}: {1}</value>
+  </data>
+  <data name="Git_StartFailed" xml:space="preserve">
+    <value>git could not be started: {0}</value>
+  </data>
+  <data name="Git_TooLarge" xml:space="preserve">
+    <value>The git output or file exceeds the limit of {0} bytes.</value>
+  </data>
+  <data name="Git_Timeout" xml:space="preserve">
+    <value>git did not finish within {0} seconds and was stopped.</value>
+  </data>
+  <data name="Git_BadOutput" xml:space="preserve">
+    <value>git returned output in an unexpected format.</value>
+  </data>
+  <data name="Git_FileNotInRef" xml:space="preserve">
+    <value>The file {0} does not exist in {1}.</value>
+  </data>
+  <data name="Git_FileDiffFailed" xml:space="preserve">
+    <value>Comparison of {0} failed: {1}</value>
+  </data>
+  <data name="Git_FilesSkipped" xml:space="preserve">
+    <value>Changed files of types that cannot be compared were skipped: {0}</value>
+  </data>
+  <data name="TextDiff_Unsupported" xml:space="preserve">
+    <value>Files of type {0} cannot be compared.</value>
+  </data>
+  <data name="TextDiff_TooLarge" xml:space="preserve">
+    <value>The text file exceeds the limit of {0} bytes.</value>
+  </data>
+  <data name="TextConv_Unsupported" xml:space="preserve">
+    <value>textconv reads VisiLogic files only, not files of type {0}.</value>
   </data>
 </root>

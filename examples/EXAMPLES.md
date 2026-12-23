@@ -66,7 +66,7 @@ Example envelope (input validation error):
 {
   "schemaVersion": 1,
   "tool": "vlgen",
-  "version": "2.0.0-beta.15",
+  "version": "2.0.0",
   "language": "en",
   "command": "subroutine",
   "ok": false,
@@ -82,7 +82,7 @@ Example envelope (input validation error):
 ```
 
 - `ok` is true only for `exitCode` 0 (0 = success, 1 = wrong usage, 3 = execution or verification error).
-- `issues[].code`: general codes (`USAGE`, `UNKNOWN_COMMAND`, `INPUT_INVALID`, `JSON_INVALID`, `FILE_NOT_FOUND`, `IO_ERROR`, `ACCESS_DENIED`, `PROVIDER_MISSING`, `DATABASE_ERROR`, `INVALID_DATA`, `INVALID_ARGUMENT`) and verifier codes with the prefixes `VLX`, `VLD`, `DT`, `OP`. `issues[].location` points to the place in the input file (e.g. `rungs`) and is sometimes omitted.
+- `issues[].code`: general codes (`USAGE`, `UNKNOWN_COMMAND`, `INPUT_INVALID`, `JSON_INVALID`, `FILE_NOT_FOUND`, `IO_ERROR`, `ACCESS_DENIED`, `PROVIDER_MISSING`, `DATABASE_ERROR`, `INVALID_DATA`, `INVALID_ARGUMENT`) and codes of the areas with a prefix (`VLX`, `VLD`, `DT`, `OP`, `PRJ`, `INS`, `XRF`, `GIT`, `GRF`, `IMP` and others; the full list is in `capabilities --json`). `issues[].location` points to the place in the input file (e.g. `rungs`) and is sometimes omitted.
 - `outputs` contains only files that were actually written (empty with `--dry-run`); `summary` carries the counters of the command.
 - Save input files as UTF-8 files (e.g. with a file writing tool), not through a stdin pipe: Windows PowerShell 5.1 corrupts non-ASCII characters in pipes.
 
@@ -139,6 +139,32 @@ Outline of the response shape:
 }
 ```
 
+### What changed since a commit (`diff --ref`)
+
+The base version comes from git instead of a second file:
+
+```powershell
+vlgen diff --ref HEAD --file project.vlp --json          # last commit -> file on disk
+vlgen diff --ref v1.4 --file project.vlp --section ladder --json
+vlgen diff --ref main --json                             # all changed tracked files of the repository in the current directory
+```
+
+- With `--file`, `data` has the same shape as `diff --base` (for `.json`, `.csv` and `.xml`: `linesAdded`, `linesRemoved`, `hunks[]`), and `summary` adds `ref`, `commit` and `path`.
+- Without `--file`, `data.files[]` has `path`, `status`, `kind` (`semantic`, `text`, `skipped`) and the differences of each file.
+- The setup of `git diff` for `.vlp` files (`textconv`) is described in the README, section "Projects in git".
+
+### Dependencies and impact of a change (`graph`, `impact`)
+
+```powershell
+vlgen graph --file project.vlp --operand "MB 257" --json
+vlgen graph --file project.vlp --subroutine Pompa1Sterowanie --depth 2 --format mermaid
+vlgen impact --base old.vlp --file new.vlp --json
+vlgen impact --ref HEAD --file project.vlp --depth 3 --json
+```
+
+- `graph`: `data.nodes[]` (`id` such as `operand:MB 257`, `rung:1376`, `screen:39`), `data.edges[]` (`from`, `to`, `kind`, `uses[]`) and `data.unknown[]`. In text mode `--format mermaid` and `--format dot` print only the diagram, so the output can be redirected to a file.
+- `impact`: read `summary.risk` and the `IMP` findings first, then `data.outputs[]` (`operand`, `distance`, `via` = the rungs and called subroutines on the way), `data.screens[]`, `data.operands[]` and `data.changes`. Always check `data.unknown[]`: it lists what the project file cannot prove (indirect addressing, external writes over PCOM).
+
 ### Ladder of an existing project (`inspect --section ladder` and the `ladder` section of the manifest)
 
 Before editing rungs, read the ladder: rung numbers (from 1, in execution order, Return Strip last), their comments, element type names, positions (`x`, `y`) and operands on the pins:
@@ -160,7 +186,7 @@ The `ladder` section of the manifest (`examples\project-ladder-edit.json`) edits
 
 ### Full project (`project`)
 
-One command adds operands, new subroutines, rungs to existing subroutines, HMI screens, trends and Data Tables to a .vlp project. The manifest (`examples\project-manifest.json`) has optional sections: `operands`, `subroutines`, `append`, `displays`, `trends`, `dataTables`, `hardware`, `trendHistoryLimit`; `file` paths are relative to the manifest directory. Exactly one of `--base <project.vlp>` (changes in a copy of an existing project) or `--template <empty.vlp>` (an empty project created in VisiLogic for the given PLC model). Screens with `startup: true` are allowed only in `--template` mode (in `--base` it is error `PRJ032`), which is why the example uses `project-display.json` without a startup screen.
+One command adds operands, new subroutines, rungs to existing subroutines, HMI screens, trends and Data Tables to a .vlp project. The manifest (`examples\project-manifest.json`) has optional sections: `operands`, `subroutines`, `append`, `displays`, `trends`, `dataTables`, `hardware`, `trendHistoryLimit`; `file` paths are relative to the manifest directory. Exactly one of `--base <project.vlp>` (changes in a copy of an existing project), `--template <empty.vlp>` (an empty project created in VisiLogic for the given PLC model) or `--new <model>` (an empty project built from a model pack, see "Project from scratch" below). Screens with `startup: true` are allowed only in `--template` and `--new` mode (in `--base` it is error `PRJ032`), which is why the example uses `project-display.json` without a startup screen.
 
 ```powershell
 vlgen schema project
@@ -173,7 +199,7 @@ vlgen verify project --file out\project.vlp --json
 - `--sign auto|com|none` (default `auto`): a new function in a `.vlp` requires the project signature (ProjectTable 58) through VisiLogic COM, available only in an x86 process (`capabilities --json`, field `comSigning`). Without a signature, new subroutines go to `<output>.<name>.vlx`; the `.vlp` file then does not contain the new functions. Data Tables are always written into the `.vlp` file.
 - The example manifest is neutral and on an existing project it may collide with used addresses (`PRJ011`, `PRJ012`, `PRJ014`). Before writing to a project, pick free addresses based on `vlgen inspect`.
 - The result file cannot be the source file; an existing result file and side files require `--force`. The source is never modified.
-- Trend in the `trends` section: the history-erase MB bit is given in the `eraseHistory` field (VisiLogic column `Trends.EraseHistoryOpAddress`, e.g. `"MB 120"`). The `run` field is a deprecated alias (warning `PRJ041`); giving both fields is an error. The optional `descriptionOperand` (e.g. `"MI 112"`) sets the trend description operand; without it vlgen writes 0/0 (type and address), as in versions up to beta.11.
+- Trend in the `trends` section: the required `run` field is the MB bit that runs the trend (the "Run" bit of a VisiLogic trend, stored in the column `Trends.EraseHistoryOpAddress`), e.g. `"MB 120"`. The change 0 → 1 clears the history and starts recording, 1 keeps recording, 1 → 0 stops and keeps the history. A bit that stays 0 records nothing, so for a continuous trend give the operand `"powerUp": "2"` (SET at power-up) or set the bit in the ladder or on a screen; `verify project` reports a bit that nothing in the project sets as `PRJ139` (warning). The `eraseHistory` field of the beta versions no longer exists: rename it to `run`. The optional `descriptionOperand` (e.g. `"MI 112"`) sets the trend description operand; without it vlgen writes 0/0 (type and address), as in versions up to beta.11.
 - Screen elements of type `trend` can point to a trend from the `trends` section with the `trend` field (name). In the `display` command the `trend` field is ignored (warning `DISPLAY_TREND_IGNORED`).
 - Planning codes: `PRJ010` address out of range, `PRJ011` operand written more than once (warning), `PRJ012` description overwritten, `PRJ013` touch operand other than MB, `PRJ014` touch MB bit also written in LAD (warning; intended only when LAD clears the bit after handling it), `PRJ020` subroutine already exists, `PRJ021` call of a subroutine that does not exist, `PRJ022` unknown trend, `PRJ023` screen name taken, `PRJ024` trend history limit, `PRJ025` trend name taken, `PRJ026` identifier range exceeded, `PRJ027` trend template, `PRJ028` trend too small, `PRJ030` subroutine exported to `.vlx`, `PRJ031` rung skipped, `PRJ032` startup in a base project, `PRJ033` more than one `startup` screen in `--template` mode, `PRJ034` the startup screen of the template is not empty (has HMI elements), `PRJ035` (information) empty template rungs removed from a function to which the plan appends rungs, `PRJ040` (information) Data Tables written into the project, `PRJ044` Data Table name taken, `PRJ045` Data Tables cannot be written (unreadable block, format limit or UInt16 column), `PRJ046` (warning) Data Table setting adjusted or to be checked (read-only follows `partOfProject`; only the Timer setpoint is stored). `verify project` reports a damaged Data Tables block, CRC or cell data as `PRJ138`.
 - The `hardware` section (`examples\project-hardware.json`): `ioConfiguration` (I/O configuration model), `modules[{position 1..8, model | remove}]`, `memoryLinked[{position 0..8, ioGeneralIndex, mode, operands[], filter, units | remove}]`; `position` 0 is the I/O configuration, 1..8 a module (state after the changes from `modules`). `mode` is a code from `AvailableOptions` of the channel (`vlgen hardware show <model>`) or a name (`0-10V`, `4-20mA`, `PT100`, `TC-J`, `Counter`, `Frequency`); the number of operands must equal `OperandsCount` of the channel, and the operand type must be one of its allowed types. Only `HW_Elements`, `HW_Elements_Operands` and `LdrOperands` are written. Digital I/O addresses: the I/O configuration from 0, a module at position `p` from `16 * (p + 1)`. Codes: `PRJ060` unknown or wrong class of model, `PRJ061` incompatible with the unit, `PRJ062` invalid position, `PRJ063` unknown channel, `PRJ064` invalid mode, `PRJ065` invalid operands, filter or units, `PRJ066` (warning) Memory Linked assignments removed, `PRJ067` inputs or outputs used in LAD/HMI disappear, `PRJ068` (information) no change or described I/O operands kept, `PRJ069` the project has no unit or no I/O configuration, `PRJ070` two assignments on one physical high-speed input or output (`DestOperand` of the channel in the catalog, e.g. HSC and HSC with reload on input 0, or PWM and stepper control on output 0) or a channel assigned twice; VisiLogic rejects this on Build All with the message “duplicate definition”. `PRJ070` is an error when the manifest creates the conflict, and a warning when it is already in the base file and the manifest does not touch it (remove the redundant assignment with a `remove` entry). The hardware catalog (`templates\hwcfg`) is loaded only for a manifest with a `hardware` section.
@@ -223,7 +249,7 @@ vlgen hardware show V350-35-RA22 --json
 
 - `hardware list [--type all|unit|io|module|other] [--compatible-with <model>] [--catalog <directory>]`: `summary.elements[]` with the fields `model`, `caption`, `generalType`, `kind`, `panelFamily`, `expansionsPort`, `internalAdapter`, `digitalInputs`, `digitalOutputs`, `memoryLinkedIos` (count) and `description`; `kind` is `Unit`, `IoConfiguration`, `ExpansionModule`, `IntegratedUnit`, `Umi` or `Unknown`. `--type`: `unit` (Unit and IntegratedUnit), `io`, `module`, `other` (Umi and Unknown).
 - `hardware show <model>` (or `--model <model>`): the full element, `summary.memoryLinkedIos[]` (`index`, `ioGeneralIndex`, `generalType`, `kind`, `ioIndexForType`, `availableOptions[]`, `operandsCount`, `destOperand`, `operands[]`) and `summary.compatible[]` (models). The model is looked up by `ElementModel`, then by file name, case-insensitive.
-- Compatibility is a heuristic based on the ini file fields: for a unit, I/O configurations with the same `PanelFamily` and expansion modules when the unit has an expansion port (`ExpansionsPort` 1); for an I/O configuration, units with the same `PanelFamily`. The meaning of Memory Linked IO kinds 6, 9 and 11 and the `availableOptions` codes are provisional (to be confirmed on reference projects), so the options remain numbers.
+- Compatibility is a heuristic based on the ini file fields: for a unit, I/O configurations with the same `PanelFamily` and expansion modules when the unit has an expansion port (`ExpansionsPort` 1); for an I/O configuration, units with the same `PanelFamily`. Known limitation: the meaning of Memory Linked IO kinds 6, 9 and 11 and of the less common `availableOptions` codes is not confirmed on reference projects, so these codes remain numbers.
 - Codes: `HWC001` catalog missing (error, exit code 3), `HWC002` unreadable file or parse error (warning; among others two vendor files `V130-33-TR20.ini` and `V350-35-TR20.ini` have a section header without `]`, which the parser tolerates), `HWC003` duplicate model, `HWC004` mismatching number of Memory Linked IO (warnings), `HWC010` model not found (error, code 3), `HWC011` invalid value of `--type` (code 1). `capabilities --json` reports the catalog state in `data.hardwareCatalog`.
 - The `hardware` command only reads the catalog; to assign an I/O configuration, modules and Memory Linked IO in a project, use the `hardware` section of the manifest (see "Full project" above).
 
@@ -234,7 +260,7 @@ The `examples/demo-zbiornik/` directory contains a complete demonstration progra
 | File | Contents |
 | :--- | :--- |
 | `symulacja.json` | The `Symulacja` subroutine (10 rungs): 0.5 s clock (T10), pump SET/RESET with min/max conditions (comparisons), OR for switching off, valve, level INC/DEC, fill cycle counter, fill time alarm, emergency lockout and reset |
-| `manifest-<WxH>.json` | Operands with `powerUp`, the subroutine from the file, 2 rungs in `! Main Routine` (Start/Stop with latching and OR, call of `Symulacja`), the `TrendPoziom` trend, screens from `ekrany-<WxH>.json` |
+| `manifest-<WxH>.json` | Operands with `powerUp`, the subroutine from the file, 2 rungs in `! Main Routine` (Start/Stop with latching and OR, call of `Symulacja`), the `TrendPoziom` trend (its `run` bit MB 48 is set at power-up, so it records all the time), screens from `ekrany-<WxH>.json` |
 | `ekrany-<WxH>.json` | 4 screens: `1_Glowny` (startup: bargraph, states, START/STOP, lockout), `2_Ustawienia` (min/max/limit with keypad), `3_Alarmy` (alarm, lockout, RESET), `4_Trend`; navigation with buttons MB 1-4 |
 
 | Manifest | Models (`project --new`) |
@@ -271,3 +297,4 @@ vlgen project --manifest examples\manifest-ekran-v280.json --new V280-18-B20 --o
 
 - Verifier codes (`verify project`, also run after writing): `PRJ100` summary, `PRJ101` not a ZIP archive, `PRJ102` database missing, `PRJ110`-`PRJ120` consistency of rungs, operands, HMI, DLU and calls (`PRJ112`: a subroutine and the main routine have exactly one Return Strip at the end, the module start `_Start` has none), `PRJ121` trend history, `PRJ122` signature not matching the pattern from `ProjectTable 121` or the CRC of the function table (VisiLogic rejects the file, Error 20101025), `PRJ123` signature checked only against the pattern (without VisiLogic COM; a full check requires COM), `PRJ124` two elements (other than lines 100/101) in the same grid cell of one rung, `PRJ125` (warning) vertical junction line (101) not touching an element or a line of the neighboring row, `PRJ126` (information) database schema without the `DownloadDLUs` registry or GUID columns (legacy family, DatabaseVersion 28: V120, V230, V260, V280, V290-B20, V530), so checks `PRJ114`, `PRJ116`-`PRJ119` were skipped, and the remaining ones (rungs, Return Strip, operands, calls, geometry, signature) were performed. A verification error after writing gives code 3 and a message not to open the file in VisiLogic.
 - HMI layout checks: `PRJ133` (warning) a text, variable or button whose Dx/Dy is smaller than the text in the element font requires (a 3D element requires `+8`/`+7` px, flat static text `+2` px, no margin on monochrome panels), `PRJ134` (warning) the element font is not in the project font table (`tblFonts`, on monochrome panels `Fonts`), `PRJ135` (warning) overlapping elements of one screen (pairs with different visibility operands are alternative elements and are skipped), `PRJ136` (error) the mirror columns `TouchOprndAddr` and `VisibleOpAddr` differ from `HMI_Operands`, `PRJ137` (error) the same touch bit in two elements of one screen. A schema without the needed columns skips these checks and reports `PRJ126`.
+- Trends: `PRJ139` (warning) nothing in the project can set the `run` bit of a trend (no SET at power-up, no ladder or HMI write), so the trend records nothing. PCOM, indirect addressing or a block write that starts at another address may still set the bit; vlgen cannot see that.

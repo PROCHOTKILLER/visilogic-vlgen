@@ -90,37 +90,47 @@ public static partial class ProjectDiffBuilder
 
     private static List<DiffFieldChange> ElementFields(ScreenElement before, ScreenElement after)
     {
-        var a = before.Element;
-        var b = after.Element;
+        var left = ElementValues(before.Screen, before.Element);
+        var right = ElementValues(after.Screen, after.Element);
         var fields = new List<DiffFieldChange>();
-        Compare(fields, "type", Text(a.Type), Text(b.Type));
-        Compare(fields, "varType", Text(a.VarType), Text(b.VarType));
-        Compare(fields, "screen", Text(before.Screen), Text(after.Screen));
-        Compare(fields, "x", Text(a.X), Text(b.X));
-        Compare(fields, "y", Text(a.Y), Text(b.Y));
-        Compare(fields, "w", Text(a.W), Text(b.W));
-        Compare(fields, "h", Text(a.H), Text(b.H));
-        Compare(fields, "orderIndex", Text(a.OrderIndex), Text(b.OrderIndex));
-        Compare(fields, "flat3D", Text(a.Flat3D), Text(b.Flat3D));
-        Compare(fields, "fontNumber", Text(a.FontNumber), Text(b.FontNumber));
-        Compare(fields, "colorFore", Text(a.ColorFore), Text(b.ColorFore));
-        Compare(fields, "colorBack", Text(a.ColorBack), Text(b.ColorBack));
-        Compare(fields, "colorForeTouch", Text(a.ColorForeTouch), Text(b.ColorForeTouch));
-        Compare(fields, "colorBackTouch", Text(a.ColorBackTouch), Text(b.ColorBackTouch));
-        Compare(fields, "text", a.Text, b.Text);
-        Compare(fields, "txt1", a.Txt1, b.Txt1);
-        Compare(fields, "txt2", a.Txt2, b.Txt2);
-        Compare(fields, "drawingText", a.DrawingText, b.DrawingText);
-        Compare(fields, "format", a.Format, b.Format);
-        Compare(fields, "postfix", a.Postfix, b.Postfix);
-        Compare(fields, "bagFontNumber", Text(a.BagFontNumber), Text(b.BagFontNumber));
-        Compare(fields, "variable", a.Variable, b.Variable);
-        Compare(fields, "touch", a.Touch, b.Touch);
-        Compare(fields, "visible", a.Visible, b.Visible);
-        Compare(fields, "keypad", Text(a.Keypad), Text(b.Keypad));
-        Compare(fields, "operands", OperandsText(a), OperandsText(b));
+        for (var i = 0; i < left.Length; i++)
+        {
+            Compare(fields, left[i].Field, left[i].Value, right[i].Value);
+        }
+
         return fields;
     }
+
+    /// <summary>The compared fields of an element, always in the same order; shared by the comparison and <c>textconv</c>.</summary>
+    internal static (string Field, string? Value)[] ElementValues(int screen, DisplayElementInfo element) =>
+    [
+        ("type", Text(element.Type)),
+        ("varType", Text(element.VarType)),
+        ("screen", Text(screen)),
+        ("x", Text(element.X)),
+        ("y", Text(element.Y)),
+        ("w", Text(element.W)),
+        ("h", Text(element.H)),
+        ("orderIndex", Text(element.OrderIndex)),
+        ("flat3D", Text(element.Flat3D)),
+        ("fontNumber", Text(element.FontNumber)),
+        ("colorFore", Text(element.ColorFore)),
+        ("colorBack", Text(element.ColorBack)),
+        ("colorForeTouch", Text(element.ColorForeTouch)),
+        ("colorBackTouch", Text(element.ColorBackTouch)),
+        ("text", element.Text),
+        ("txt1", element.Txt1),
+        ("txt2", element.Txt2),
+        ("drawingText", element.DrawingText),
+        ("format", element.Format),
+        ("postfix", element.Postfix),
+        ("bagFontNumber", Text(element.BagFontNumber)),
+        ("variable", element.Variable),
+        ("touch", element.Touch),
+        ("visible", element.Visible),
+        ("keypad", Text(element.Keypad)),
+        ("operands", OperandsText(element)),
+    ];
 
     // Element operands as one ordinally sorted text (the order of HMI_Operands rows is not significant).
     private static string? OperandsText(DisplayElementInfo element)
@@ -137,9 +147,9 @@ public static partial class ProjectDiffBuilder
 
     // ---------------------------------------------------------------- hardware
 
-    private sealed record KeyedElement(string Key, HardwareElementInfo Element);
+    internal sealed record KeyedElement(string Key, HardwareElementInfo Element);
 
-    private sealed record KeyedAssignment(string Key, HardwareMemoryLinkedInfo Linked);
+    internal sealed record KeyedAssignment(string Key, HardwareMemoryLinkedInfo Linked);
 
     private static DiffHardware BuildHardware(InspectionReport before, InspectionReport after)
     {
@@ -220,7 +230,7 @@ public static partial class ProjectDiffBuilder
     // [ERROR HANDLING AND EDGE CASES]
     // The element key is type/rail/position; elements with the same key (e.g. several remote adapters) get the suffix #2, #3
     // in report order, so the comparison stays deterministic.
-    private static Dictionary<string, KeyedElement> KeyElements(HardwareInfo? hardware)
+    internal static Dictionary<string, KeyedElement> KeyElements(HardwareInfo? hardware)
     {
         var map = new Dictionary<string, KeyedElement>(StringComparer.Ordinal);
         foreach (var element in hardware?.Elements ?? [])
@@ -238,7 +248,7 @@ public static partial class ProjectDiffBuilder
         return map;
     }
 
-    private static Dictionary<string, KeyedAssignment> KeyAssignments(Dictionary<string, KeyedElement> elements)
+    internal static Dictionary<string, KeyedAssignment> KeyAssignments(Dictionary<string, KeyedElement> elements)
     {
         var map = new Dictionary<string, KeyedAssignment>(StringComparer.Ordinal);
         foreach (var (elementKey, item) in elements)
@@ -264,12 +274,12 @@ public static partial class ProjectDiffBuilder
     private static DiffHardwareAssignmentRef ToAssignmentRef(KeyedAssignment item) =>
         new(item.Key, item.Linked.Mode, BindingsText(item.Linked) ?? string.Empty);
 
-    private static string? BindingsText(HardwareMemoryLinkedInfo linked) =>
+    internal static string? BindingsText(HardwareMemoryLinkedInfo linked) =>
         linked.Operands.Count == 0
             ? null
             : string.Join(", ", linked.Operands.Select(o => string.Create(CultureInfo.InvariantCulture, $"{o.Type} {o.Address}")));
 
-    private static string? RangesText(IReadOnlyList<HardwareAddressRange>? ranges) =>
+    internal static string? RangesText(IReadOnlyList<HardwareAddressRange>? ranges) =>
         ranges is not { Count: > 0 }
             ? null
             : string.Join(

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using VisiLogicGenerators.Core.Localization;
 using VisiLogicGenerators.Core.Reporting;
@@ -26,6 +27,12 @@ internal static class ResultWriter
             return result.ExitCode;
         }
 
+        if (result.RawText is { } raw)
+        {
+            WriteRaw(result, raw);
+            return result.ExitCode;
+        }
+
         // Same order as in verification so far: findings first (errors on stderr), then the summary line.
         foreach (var issue in result.Issues)
         {
@@ -45,5 +52,21 @@ internal static class ResultWriter
         }
 
         return result.ExitCode;
+    }
+
+    // [WARNINGS AND CONSEQUENCES]
+    // The text is read by another program (git, Graphviz, a Mermaid renderer): UTF-8 without BOM regardless of the console code page,
+    // and nothing else on stdout.
+    private static void WriteRaw(ToolResult result, string text)
+    {
+        foreach (var issue in result.Issues)
+        {
+            Console.Error.WriteLine(issue.ToString());
+        }
+
+        Console.Out.Flush();
+        using var stdout = Console.OpenStandardOutput();
+        stdout.Write(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text));
+        stdout.Flush();
     }
 }

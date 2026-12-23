@@ -131,7 +131,7 @@ public static partial class ProjectDiffBuilder
     }
 
     // The dictionary keeps the report order (type in VisiLogic order, then address).
-    private static Dictionary<(string Type, int Address), OperandInfo> FlattenOperands(InspectionReport report)
+    internal static Dictionary<(string Type, int Address), OperandInfo> FlattenOperands(InspectionReport report)
     {
         var map = new Dictionary<(string Type, int Address), OperandInfo>();
         foreach (var type in report.Operands ?? [])

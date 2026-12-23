@@ -550,7 +550,7 @@
     <value>Indeks koloru z palety VisiLogic 0..255 (domyślnie numer krzywej minus 1).</value>
   </data>
   <data name="ProjectTrendDefinition" xml:space="preserve">
-    <value>Trend: nazwa, okres próbkowania, liczba punktów historii, bit kasowania historii MB i krzywe.</value>
+    <value>Trend: nazwa, okres próbkowania, liczba punktów historii, bit MB uruchamiający trend i krzywe.</value>
   </data>
   <data name="ProjectTrendDefinition_Name" xml:space="preserve">
     <value>Nazwa trendu (unikalna, maks. 50 znaków); odwołuje się do niej pole 'trend' elementu ekranu.</value>
@@ -561,11 +561,8 @@
   <data name="ProjectTrendDefinition_HistoryPoints" xml:space="preserve">
     <value>Liczba punktów historii na krzywą, minimum 50.</value>
   </data>
-  <data name="ProjectTrendDefinition_EraseHistory" xml:space="preserve">
-    <value>Bit MB kasowania historii trendu (kolumna VisiLogic Trends.EraseHistoryOpAddress), np. 'MB 120'. Zastępuje przestarzałe pole 'run'.</value>
-  </data>
   <data name="ProjectTrendDefinition_Run" xml:space="preserve">
-    <value>Przestarzały alias pola eraseHistory (bit MB kasowania historii); używaj eraseHistory.</value>
+    <value>Bit MB uruchamiający trend: 0 na 1 kasuje historię i zaczyna zapis, 1 = zapis trwa, 1 na 0 zatrzymuje z zachowaniem historii; bit stale równy 0 nic nie zapisuje. Przykład: 'MB 120' (kolumna VisiLogic Trends.EraseHistoryOpAddress).</value>
   </data>
   <data name="ProjectTrendDefinition_DescriptionOperand" xml:space="preserve">
     <value>Opcjonalny operand MI opisu trendu (Trends.DescriptionOperandType/Address), np. 'MI 112'; pominięty = 0/0 jak dotąd.</value>

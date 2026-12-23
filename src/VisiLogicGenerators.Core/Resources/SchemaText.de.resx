@@ -550,7 +550,7 @@
     <value>Farbindex aus der VisiLogic-Palette 0..255 (Standard: Kurvennummer minus 1).</value>
   </data>
   <data name="ProjectTrendDefinition" xml:space="preserve">
-    <value>Trend: Name, Abtastintervall, Anzahl der Verlaufspunkte, MB-Bit zum Löschen des Verlaufs und Kurven.</value>
+    <value>Trend: Name, Abtastintervall, Anzahl der Verlaufspunkte, MB-Bit, das den Trend ausführt, und Kurven.</value>
   </data>
   <data name="ProjectTrendDefinition_Name" xml:space="preserve">
     <value>Name des Trends (eindeutig, max. 50 Zeichen); das Feld 'trend' eines Bildelements verweist darauf.</value>
@@ -561,11 +561,8 @@
   <data name="ProjectTrendDefinition_HistoryPoints" xml:space="preserve">
     <value>Anzahl der Verlaufspunkte pro Kurve, mindestens 50.</value>
   </data>
-  <data name="ProjectTrendDefinition_EraseHistory" xml:space="preserve">
-    <value>MB-Bit, das den Trendverlauf löscht (VisiLogic-Spalte Trends.EraseHistoryOpAddress), z. B. 'MB 120'. Ersetzt das veraltete Feld 'run'.</value>
-  </data>
   <data name="ProjectTrendDefinition_Run" xml:space="preserve">
-    <value>Veralteter Alias des Feldes eraseHistory (MB-Bit zum Löschen des Verlaufs); verwenden Sie eraseHistory.</value>
+    <value>MB-Bit, das den Trend ausführt: 0 nach 1 löscht den Verlauf und startet die Aufzeichnung, 1 zeichnet auf, 1 nach 0 stoppt und behält den Verlauf; ein Bit, das 0 bleibt, zeichnet nichts auf. Beispiel: 'MB 120' (VisiLogic-Spalte Trends.EraseHistoryOpAddress).</value>
   </data>
   <data name="ProjectTrendDefinition_DescriptionOperand" xml:space="preserve">
     <value>Optionaler MI-Operand der Trendbeschreibung (Trends.DescriptionOperandType/Address), z. B. 'MI 112'; ohne Angabe wie bisher 0/0.</value>

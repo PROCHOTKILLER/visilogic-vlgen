@@ -696,6 +696,9 @@
   <data name="Verification_TrendHistory" xml:space="preserve">
     <value>Suma historii trendów ({0}) przekracza limit {1}; Download będzie zablokowany (błąd 56).</value>
   </data>
+  <data name="Verification_TrendNeverRuns" xml:space="preserve">
+    <value>Trend(y) {0}{1}: nic w projekcie nie ustawia bitu Run (brak SET przy załączeniu zasilania oraz zapisu z drabinki lub HMI), więc trend nic nie zapisuje, chyba że bit ustawi PCOM/SCADA, adresowanie pośrednie lub zapis blokowy.</value>
+  </data>
   <data name="Verification_HwUnitCount" xml:space="preserve">
     <value>HW_Elements zawiera {0} jednostek głównych (GeneralType 1, RailIndex -1); wymagana jest dokładnie jedna.</value>
   </data>
@@ -1172,5 +1175,47 @@
   </data>
   <data name="HmiDisplays_BagTemplateMissing" xml:space="preserve">
     <value>Brak szablonu property bag: {0}</value>
+  </data>
+  <data name="Git_Missing" xml:space="preserve">
+    <value>Nie znaleziono programu git w PATH. Zainstaluj Git for Windows albo dodaj jego folder do PATH.</value>
+  </data>
+  <data name="Git_NotARepository" xml:space="preserve">
+    <value>Plik lub folder nie leży w drzewie roboczym git.</value>
+  </data>
+  <data name="Git_UnknownRef" xml:space="preserve">
+    <value>Nieznana lub niepoprawna referencja git: {0}</value>
+  </data>
+  <data name="Git_Failed" xml:space="preserve">
+    <value>git zakończył się błędem o kodzie {0}: {1}</value>
+  </data>
+  <data name="Git_StartFailed" xml:space="preserve">
+    <value>Nie udało się uruchomić programu git: {0}</value>
+  </data>
+  <data name="Git_TooLarge" xml:space="preserve">
+    <value>Wynik git lub plik przekracza limit {0} bajtów.</value>
+  </data>
+  <data name="Git_Timeout" xml:space="preserve">
+    <value>git nie zakończył pracy w ciągu {0} s i został zatrzymany.</value>
+  </data>
+  <data name="Git_BadOutput" xml:space="preserve">
+    <value>git zwrócił wynik w nieoczekiwanym formacie.</value>
+  </data>
+  <data name="Git_FileNotInRef" xml:space="preserve">
+    <value>Pliku {0} nie ma w {1}.</value>
+  </data>
+  <data name="Git_FileDiffFailed" xml:space="preserve">
+    <value>Nie udało się porównać {0}: {1}</value>
+  </data>
+  <data name="Git_FilesSkipped" xml:space="preserve">
+    <value>Pominięte zmienione pliki typów, których nie da się porównać: {0}</value>
+  </data>
+  <data name="TextDiff_Unsupported" xml:space="preserve">
+    <value>Plików typu {0} nie da się porównać.</value>
+  </data>
+  <data name="TextDiff_TooLarge" xml:space="preserve">
+    <value>Plik tekstowy przekracza limit {0} bajtów.</value>
+  </data>
+  <data name="TextConv_Unsupported" xml:space="preserve">
+    <value>textconv czyta tylko pliki VisiLogic, a nie pliki typu {0}.</value>
   </data>
 </root>

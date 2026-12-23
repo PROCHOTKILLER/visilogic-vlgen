@@ -1,5 +1,7 @@
+using System.Globalization;
 using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.Diff;
+using VisiLogicGenerators.Core.Git;
 using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
@@ -7,6 +9,8 @@ namespace VisiLogicGenerators.Cli.Commands;
 /// <summary>
 /// <c>vlgen diff --base a.vlp --file b.vlp [--section operands,ladder,displays,hardware]</c> (read-only): differences between two
 /// projects. Differences are not an error (exit code 0); an unreadable file yields the existing read error codes.
+/// <c>vlgen diff --ref &lt;ref&gt; [--file &lt;file&gt;]</c> takes the base side from git; without <c>--file</c> every changed tracked
+/// file of the repository in the current folder is compared.
 /// </summary>
 internal static class DiffCommand
 {
@@ -18,18 +22,23 @@ internal static class DiffCommand
         ArgumentNullException.ThrowIfNull(context);
 
         var options = CliOptions.Parse(args);
+        var reference = options.Get("--ref");
+        if (reference is not null)
+        {
+            if (options.Has("--base"))
+            {
+                throw new UsageException(CliText.Diff_RefExcludesBase);
+            }
+
+            var selected = ParseSections(options);
+            return options.Get("--file") is { } target
+                ? RunRefFile(context, reference, target, selected)
+                : RunRefTree(context, reference, selected);
+        }
+
         var basePath = options.Require("--base");
         var file = options.Require("--file");
-
-        DiffSections sections;
-        try
-        {
-            sections = DiffSectionsParser.Parse(options.Get("--section"));
-        }
-        catch (ArgumentException ex)
-        {
-            throw new UsageException(ex.Message);
-        }
+        var sections = ParseSections(options);
 
         var diff = ProjectDiffer.Diff(context.Database, basePath, file, sections);
         var report = diff.Report;
@@ -48,6 +57,127 @@ internal static class DiffCommand
 
         FillMessages(result.Messages, report);
         return result;
+    }
+
+    private static DiffSections ParseSections(CliOptions options)
+    {
+        try
+        {
+            return DiffSectionsParser.Parse(options.Get("--section"));
+        }
+        catch (ArgumentException ex)
+        {
+            throw new UsageException(ex.Message);
+        }
+    }
+
+    private static ToolResult RunRefFile(CommandContext context, string reference, string file, DiffSections sections)
+    {
+        var diff = GitDiffer.DiffFile(GitClient.Create(), context.Database, file, reference, sections);
+        var result = new ToolResult("diff") { DryRun = context.DryRun };
+        foreach (var issue in diff.Issues)
+        {
+            result.Issues.Add(issue);
+        }
+
+        result.Summary["ref"] = diff.Reference;
+        result.Summary["commit"] = diff.Commit;
+        result.Summary["path"] = diff.Path;
+        result.Messages.Add(Msg.Format(CliText.Diff_Ref, diff.Reference, diff.Commit));
+
+        if (diff.Diff is { } report)
+        {
+            result.Data = ProjectDiffJson.ToJson(report);
+            foreach (var (key, value) in ProjectDiffBuilder.Count(report))
+            {
+                result.Summary[key] = value;
+            }
+
+            FillMessages(result.Messages, report);
+        }
+        else if (diff.TextDiff is { } text)
+        {
+            result.Data = ProjectDiffJson.ToJson(text);
+            result.Summary["linesAdded"] = text.LinesAdded;
+            result.Summary["linesRemoved"] = text.LinesRemoved;
+            result.Messages.Add(Msg.Format(CliText.Diff_Base, text.Base));
+            result.Messages.Add(Msg.Format(CliText.Diff_File, text.File));
+            AddText(result.Messages, text);
+        }
+
+        return result;
+    }
+
+    private static ToolResult RunRefTree(CommandContext context, string reference, DiffSections sections)
+    {
+        var tree = GitDiffer.DiffTree(GitClient.Create(), context.Database, Environment.CurrentDirectory, reference, sections);
+        var result = new ToolResult("diff") { DryRun = context.DryRun, Data = ProjectDiffJson.ToJson(tree) };
+        foreach (var issue in tree.Issues)
+        {
+            result.Issues.Add(issue);
+        }
+
+        var failed = tree.Files.Count(f => f.Error is not null);
+        result.Summary["ref"] = tree.Reference;
+        result.Summary["commit"] = tree.Commit;
+        result.Summary["files"] = tree.Files.Count;
+        result.Summary["semantic"] = tree.Files.Count(f => f.Kind == "semantic");
+        result.Summary["text"] = tree.Files.Count(f => f.Kind == "text");
+        result.Summary["skipped"] = tree.Files.Count(f => f.Kind == "skipped");
+        result.Summary["failed"] = failed;
+        if (failed > 0)
+        {
+            result.ExitCode = ExitCodes.Error;
+        }
+
+        result.Messages.Add(Msg.Format(CliText.Diff_Ref, tree.Reference, tree.Commit));
+        result.Messages.Add(Msg.Format(CliText.Diff_TreeSummary, tree.Files.Count));
+        foreach (var entry in tree.Files)
+        {
+            result.Messages.Add(FileLine(entry));
+            if (entry.Diff is { } report)
+            {
+                FillMessages(result.Messages, report);
+            }
+            else if (entry.TextDiff is { } text)
+            {
+                AddText(result.Messages, text);
+            }
+        }
+
+        return result;
+    }
+
+    // "status path (name=count, ...)"; the status and the count names are stable codes, not translated.
+    private static string FileLine(GitTreeFileDiff entry)
+    {
+        var path = entry.OldPath is null ? entry.Path : entry.OldPath + " -> " + entry.Path;
+        var line = entry.Status + " " + path;
+        if (entry.Counts is null)
+        {
+            return line;
+        }
+
+        var counts = entry.Counts
+            .Where(p => p.Value is int value && value != 0)
+            .Select(p => string.Create(CultureInfo.InvariantCulture, $"{p.Key}={p.Value}"))
+            .ToList();
+        return counts.Count == 0 ? line : line + " (" + string.Join(", ", counts) + ")";
+    }
+
+    private static void AddText(IList<string> messages, TextDiffReport report)
+    {
+        messages.Add(Msg.Format(CliText.Diff_TextSummary, report.LinesAdded, report.LinesRemoved));
+
+        var lines = new List<string>();
+        foreach (var hunk in report.Hunks)
+        {
+            lines.Add(string.Create(CultureInfo.InvariantCulture, $"@@ -{hunk.BaseStart} +{hunk.FileStart} @@"));
+            lines.AddRange(hunk.Removed.Select(line => "- " + line));
+            lines.AddRange(hunk.Added.Select(line => "+ " + line));
+        }
+
+        AddLimited(messages, lines, line => line);
     }
 
     private static void FillMessages(IList<string> messages, ProjectDiffReport report)

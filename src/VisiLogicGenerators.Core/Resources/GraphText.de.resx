@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Graph_ReasonExternalWrites" xml:space="preserve">
+    <value>Schreibzugriffe über PCOM oder SCADA stehen nicht in der Projektdatei; jeder Operand kann daher auch von außen geändert werden.</value>
+  </data>
+  <data name="Graph_ReasonUnknownElement" xml:space="preserve">
+    <value>Die Bedeutung des Elementcodes {0} ist nicht bekannt.</value>
+  </data>
+  <data name="Graph_ReasonIndirect" xml:space="preserve">
+    <value>Indirekte oder blockweise Adressierung: Es können mehr Operanden gelesen oder geschrieben werden, als die Pins zeigen.</value>
+  </data>
+  <data name="Graph_ReasonDataTable" xml:space="preserve">
+    <value>Data-Table-Baustein: Die verwendete Tabelle lässt sich nicht bestimmen.</value>
+  </data>
+  <data name="Graph_UnknownFinding" xml:space="preserve">
+    <value>{0} Stelle(n): {1}.</value>
+  </data>
+  <data name="Graph_UnknownOperand" xml:space="preserve">
+    <value>Der Operand {0} kommt im Projekt nicht vor.</value>
+  </data>
+  <data name="Graph_UnknownSubroutine" xml:space="preserve">
+    <value>Unbekanntes Unterprogramm: {0}.</value>
+  </data>
+  <data name="Graph_UnknownDisplay" xml:space="preserve">
+    <value>Unbekanntes Bild: {0}.</value>
+  </data>
+  <data name="Impact_OutputWrittenByChange" xml:space="preserve">
+    <value>{0} physische(r) Ausgang/Ausgänge werden von geänderten Strompfaden geschrieben: {1}.</value>
+  </data>
+  <data name="Impact_OutputReachedIndirectly" xml:space="preserve">
+    <value>{0} physische(r) Ausgang/Ausgänge hängen indirekt von den Änderungen ab: {1}.</value>
+  </data>
+  <data name="Impact_CoilConflict" xml:space="preserve">
+    <value>{0} Operand(en) werden neu durch direkte Spulen in mehreren Strompfaden angesteuert: {1}.</value>
+  </data>
+  <data name="Impact_NewOutputWriter" xml:space="preserve">
+    <value>{0} Ausgang/Ausgänge werden von einem Strompfad geschrieben, der bisher keinen Ausgang geschrieben hat: {1}.</value>
+  </data>
+  <data name="Impact_ProducerLost" xml:space="preserve">
+    <value>{0} Operand(en) werden noch gelesen, aber von nichts mehr geschrieben: {1}.</value>
+  </data>
+  <data name="Impact_ConsumerLost" xml:space="preserve">
+    <value>{0} Operand(en) werden noch geschrieben, aber von nichts mehr gelesen: {1}.</value>
+  </data>
+  <data name="Impact_UnassignedIo" xml:space="preserve">
+    <value>{0} neu verwendete(r) Ein- oder Ausgang/Ausgänge haben keine Hardwarezuordnung: {1}.</value>
+  </data>
+  <data name="Impact_LadderAndHmiWrite" xml:space="preserve">
+    <value>{0} Operand(en) werden neu sowohl vom Kontaktplan als auch vom HMI geschrieben: {1}.</value>
+  </data>
+  <data name="Impact_IndirectReach" xml:space="preserve">
+    <value>Auf {0} betroffene(n) Operand(en) kann auch durch indirekte Adressierung zugegriffen werden: {1}.</value>
+  </data>
+</root>

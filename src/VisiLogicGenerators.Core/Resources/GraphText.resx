@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Graph_ReasonExternalWrites" xml:space="preserve">
+    <value>Writes from PCOM or SCADA are not stored in the project file, so any operand may also be changed from outside.</value>
+  </data>
+  <data name="Graph_ReasonUnknownElement" xml:space="preserve">
+    <value>The meaning of element code {0} is not known.</value>
+  </data>
+  <data name="Graph_ReasonIndirect" xml:space="preserve">
+    <value>Indirect or block addressing: more operands than the pins show may be read or written.</value>
+  </data>
+  <data name="Graph_ReasonDataTable" xml:space="preserve">
+    <value>Data Table block: the accessed table cannot be determined.</value>
+  </data>
+  <data name="Graph_UnknownFinding" xml:space="preserve">
+    <value>{0} place(s): {1}.</value>
+  </data>
+  <data name="Graph_UnknownOperand" xml:space="preserve">
+    <value>Operand {0} does not occur in the project.</value>
+  </data>
+  <data name="Graph_UnknownSubroutine" xml:space="preserve">
+    <value>Unknown subroutine: {0}.</value>
+  </data>
+  <data name="Graph_UnknownDisplay" xml:space="preserve">
+    <value>Unknown screen: {0}.</value>
+  </data>
+  <data name="Impact_OutputWrittenByChange" xml:space="preserve">
+    <value>{0} physical output(s) are written by changed rungs: {1}.</value>
+  </data>
+  <data name="Impact_OutputReachedIndirectly" xml:space="preserve">
+    <value>{0} physical output(s) depend indirectly on the changes: {1}.</value>
+  </data>
+  <data name="Impact_CoilConflict" xml:space="preserve">
+    <value>{0} operand(s) are newly driven by direct coils on several rungs: {1}.</value>
+  </data>
+  <data name="Impact_NewOutputWriter" xml:space="preserve">
+    <value>{0} output(s) are written by a rung that wrote no output before: {1}.</value>
+  </data>
+  <data name="Impact_ProducerLost" xml:space="preserve">
+    <value>{0} operand(s) are still read but no longer written by anything: {1}.</value>
+  </data>
+  <data name="Impact_ConsumerLost" xml:space="preserve">
+    <value>{0} operand(s) are still written but no longer read by anything: {1}.</value>
+  </data>
+  <data name="Impact_UnassignedIo" xml:space="preserve">
+    <value>{0} newly used input(s) or output(s) have no hardware assignment: {1}.</value>
+  </data>
+  <data name="Impact_LadderAndHmiWrite" xml:space="preserve">
+    <value>{0} operand(s) are newly written by both the ladder and the HMI: {1}.</value>
+  </data>
+  <data name="Impact_IndirectReach" xml:space="preserve">
+    <value>{0} affected operand(s) may also be accessed by indirect addressing: {1}.</value>
+  </data>
+</root>

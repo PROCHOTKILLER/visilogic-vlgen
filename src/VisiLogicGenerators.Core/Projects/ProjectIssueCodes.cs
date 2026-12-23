@@ -81,8 +81,7 @@ public static class ProjectIssueCodes
     /// <summary>Information: Data Tables written into the project.</summary>
     public const string DataTablesWritten = "PRJ040";
 
-    /// <summary>Warning: the trend uses the deprecated 'run' field instead of 'eraseHistory' (MB bit for erasing history).</summary>
-    public const string TrendLegacyRunKey = "PRJ041";
+    // PRJ041 is retired and must not be reused.
 
     /// <summary>Error: the manifest requires a feature that the database schema of the project does not support (HMI screens and trends in the V130 and legacy families, edge contacts without the <c>RiseFallTbl</c> table).</summary>
     public const string SchemaFeatureUnsupported = "PRJ042";
@@ -264,4 +263,7 @@ public static class ProjectIssueCodes
 
     /// <summary>Error: the Data Tables block is damaged (unreadable, wrong checksum, cell data of a wrong size).</summary>
     public const string VerifyDataTables = "PRJ138";
+
+    /// <summary>Warning: nothing in the project sets the Run bit of a trend (power-up SET, ladder or HMI write), so the trend records nothing.</summary>
+    public const string VerifyTrendNeverRuns = "PRJ139";
 }

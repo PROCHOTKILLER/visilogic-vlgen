@@ -6,9 +6,11 @@
 - ladder subroutines (`.vlx`), including OR branches and parallel outputs,
 - Data Tables (`.xml` definitions for import into VisiLogic, or tables with values written directly into a project, see [Data Tables](#data-tables)),
 - HMI displays (`.vld`),
-- full projects (`.vlp`): adding operands, subroutines, rungs, displays and trends, and editing existing ladder rungs in a copy of the project.
+- full projects (`.vlp`): new projects from scratch or changes in a copy of an existing one: operands, subroutines, rungs, screens, trends, Data Tables and the hardware configuration, and edits of existing rungs and screens.
 
-Every generator has a matching `verify` command, and `inspect` reads an existing project without modifying it. The source project is never overwritten: results always go to a new file.
+Every generator has a matching `verify` command. `inspect`, `xref`, `diff`, `graph` and `impact` read existing projects (also versions stored in git) without modifying them. The source project is never overwritten: results always go to a new file.
+
+What changed between versions, with upgrade notes: [`CHANGELOG.md`](CHANGELOG.md).
 
 > CLI texts are available in English, German and Polish (see [Language](#language)). The JSON result envelope (`--json`) uses stable ASCII codes.
 
@@ -16,7 +18,7 @@ Every generator has a matching `verify` command, and `inspect` reads an existing
 
 | Branch | Content |
 | :--- | :--- |
-| `main` | Accepted release (currently `2.0.0-beta.15`) |
+| `main` | Accepted release (currently `2.0.0`) |
 | `test` | Working version; changes land here first |
 | `legacy` | Previous PowerShell generators (`v1.0.0`), no longer developed |
 
@@ -41,6 +43,9 @@ vlgen inspect --file project.vlp --section displays --display 1,Start --json  # 
 vlgen xref --file project.vlp --operand "MB 257" --operand "MI 10-14" --json  # where operands are used (ladder, HMI, hardware)
 vlgen diff --base old.vlp --file new.vlp --json                               # what changed between two projects (operands, ladder, screens, hardware)
 vlgen diff --base old.vlp --file new.vlp --section operands,ladder --json     # only selected sections
+vlgen diff --ref main --file project.vlp --json                               # the same comparison against a version stored in git
+vlgen impact --base old.vlp --file new.vlp --json                             # what the changes reach: operands, screens, physical outputs, risk
+vlgen graph --file project.vlp --operand "MB 257" --depth 2 --format mermaid  # dependency graph around an operand, subroutine or screen
 vlgen subroutine --input def.json --output sub.vlx
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --dry-run --json
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --sign com --json
@@ -62,6 +67,38 @@ vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --jso
 - `diff --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware] --json` is read-only and compares two projects (neither file is modified; `--dry-run` is a usage error). Operands are matched by type and address (added, removed, changed description, power-up value, reference counts, hardware I/O). Subroutines are matched by name and rungs by `stripId`: a rung is `changed` when its fingerprint differs (with the canonical `E|type|x|y|dx|dy|flow|pin=operand;...` lines present only on one side), `commentChanged` when only the comment differs, and `moved` when its number differs. Screens are matched by Id (renames) and elements by element Id with a list of changed fields; hardware elements by type/rail/position and Memory Linked IO by element, kind and index. The summary carries per-section counters and `differences` (total); finding differences is not an error (exit code 0).
 - `verify project` also checks HMI element layout: `PRJ133` (warning) a text, variable or button whose Dx/Dy is smaller than the text in the element font needs (3D elements need `+8`/`+7` px, flat static text `+2` px), `PRJ134` (warning) a font missing from `tblFonts`, `PRJ135` (warning) overlapping elements of one screen (pairs with different visibility operands are alternatives and are skipped), `PRJ136` (error) mirror columns `TouchOprndAddr`/`VisibleOpAddr` that differ from `HMI_Operands`, `PRJ137` (error) one touch bit used by two elements of the same screen (VisiLogic rejects it on Build All). Schemas without the needed columns skip these checks and report `PRJ126`.
 
+### Projects in git (`diff --ref`, `textconv`)
+
+`vlgen` reads versions stored in git with the `git` found in `PATH` (read-only; commits, branches and pushes stay in git).
+
+- `diff --ref <branch|tag|commit> --file <file>` compares the committed version (base) with the file on disk. `.vlp`, `.vlx`, `.vld` and `.udb` give the same result as `diff --base`, `.json`, `.csv` and `.xml` a line comparison. `--ref` and `--base` exclude each other.
+- `diff --ref <ref>` without `--file` compares every changed tracked file of the repository in the current directory; `data.files[]` has one entry per file. Added and deleted files are only listed, other file types are skipped (`GIT006`, info), and a file that cannot be compared is reported as `GIT007` (exit code 3) without stopping the others. Untracked files are not included.
+- `textconv <file>` prints a stable, sorted text of a project, so `git diff`, `git log -p` and `git show` can display changes of the binary files. Set it up once per repository (`vlgen` in `PATH`, or the full path with forward slashes):
+
+  ```gitattributes
+  *.vlp diff=vlp -merge
+  *.vlx diff=vlp -merge
+  *.vld diff=vlp -merge
+  ```
+
+  ```powershell
+  git config diff.vlp.textconv "vlgen textconv"
+  git config diff.vlp.cachetextconv true          # required in practice: reading a project takes about a second per version
+  git update-ref -d refs/notes/textconv/vlp       # after every vlgen update: drops the texts cached by the previous version
+  ```
+
+  `-merge` keeps git from merging the binary projects; choose one side and repeat the other change with a `project` manifest. With Git LFS, `lockable` prevents parallel edits. Git runs `textconv` through `sh`, which the MinGit package does not contain; use the full Git for Windows.
+- Codes: `GIT001` git not found, `GIT002` not a git repository, `GIT003` unknown ref, `GIT004` the file does not exist in the ref, `GIT005` git reported an error.
+
+### Dependency graph and impact (`graph`, `impact`)
+
+Both commands are read-only and deterministic.
+
+- `graph --file <project> [--operand "<type> <address>[-<address>]"] [--subroutine <name>] [--display <id|name>] [--depth <n>] [--format json|mermaid|dot]` returns the nodes (operand, rung, subroutine, HMI element, screen, Data Table, I/O channel, `ref` = trend or curve) and edges (`read`, `write`, `call`, `load`, `jump`, `display`, `touch`, `io`, `contains`) around the selected targets; without a target it returns the whole project. The targets are repeatable, `--depth` counts the edges from them (default 1). Edges follow the data flow and use the same access rules as `xref`.
+- `impact (--base <old.vlp> | --ref <ref>) --file <new.vlp> [--depth <n>]` starts from the differences of `diff` and lists the changed rungs and elements, the affected operands with their producers and consumers before and after, the affected screens, and the physical outputs reached within `--depth` rungs (default 2, `distance` 0 = written by a changed rung). `summary.risk` is `high` with `IMP001`, `IMP003` or `IMP004`, `medium` with `IMP002`, `IMP005`, `IMP007` or outputs beyond the depth (`summary.outputsBeyondDepth`), `low` for any other change and `none` without changes. Subroutine calls are followed to the outputs (a changed call condition reaches the outputs of the called subroutine); jumps, early returns and a changed rung order are not, so check them in `data.changes`.
+- Findings: `IMP001` (warning) a changed rung writes a physical output, `IMP002` outputs reached indirectly, `IMP003` (warning) new double direct coil, `IMP004` (warning) a rung that did not write outputs before now does, `IMP005` (warning) an operand lost its last producer but is still used, `IMP006` an operand lost its last consumer, `IMP007` (warning) new I/O without hardware, `IMP008` an operand newly written by both ladder and HMI, `IMP009` an operand that indirect addressing may also touch.
+- What the project file cannot prove is reported and never omitted: `GRF001` unknown element code, `GRF002` indirect addressing (vectors, load/store indirect), `GRF003` external writes over PCOM/SCADA (always present), `GRF004` Data Table blocks without a readable table reference. The risk level is a sorting aid, not a safety assessment.
+
 ### Data Tables
 
 - `project` writes the tables of the `dataTables` manifest section, with their cell values, into the `.vlp` file (`PRJ040`, info). Existing tables are kept and new tables are added after them. A name already used in the project or in the manifest is rejected (`PRJ044`). A project whose Data Tables cannot be read or extended, or a column of type UInt16 (the project format has none, use Integer or UInt32), is rejected with `PRJ045`. `PRJ046` (warning) reports a setting that was adjusted or needs a check in VisiLogic: the read-only flag follows `partOfProject`, and only the setpoint of a Timer value is stored.
@@ -76,7 +113,7 @@ vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --jso
 - The release ships packs for 18 models (`model list`): V350-35-R34, V430-J-R34, V-570, V-700, V-1040, V-1210, V560, SM35, SM43, SM70, V-Color, V130 and the legacy V120/V230/V260/V280/V290-B20/V530. See "Schema families" below for what a manifest may contain on V130 and the legacy models.
 - `project --new` is mutually exclusive with `--base` and `--template`; `--manifest` is optional (without it the result is an empty project). With a manifest the same pipeline as `--template` runs; a model (or, with `--base`/`--template`, a source project) whose schema lacks tables or columns needed for writing a manifest fails with `PRJ036`. An empty project (no manifest) from such a model is still written and verified.
 - `verify project` reads the database schema first. On the legacy schema (DatabaseVersion 28, no `DownloadDLUs` registry and no GUID columns) it runs the ladder, operand, call, geometry and signature checks, skips `PRJ114` and `PRJ116`-`PRJ119`, and reports info `PRJ126`.
-- `--io <I/O configuration model>` works only with `--new` and is merged into `hardware.ioConfiguration` of the manifest (a different value in both places is a usage error); the same section drives modules and Memory Linked IO (example: `examples/project-new-hardware.json`). A project without a GeneralType 2 row (for example V-570 with `--new V-570 --io V200-18-E3B`) gets the I/O configuration inserted the same way as a replacement; `PRJ069` is reported only when the project has no unit row. Trends in the manifest take the history-erase bit in `eraseHistory` (`Trends.EraseHistoryOpAddress`, for example `MB 120`); the old key `run` is a deprecated alias (warning `PRJ041`), and the optional `descriptionOperand` (`MI n`) sets the trend description operand.
+- `--io <I/O configuration model>` works only with `--new` and is merged into `hardware.ioConfiguration` of the manifest (a different value in both places is a usage error); the same section drives modules and Memory Linked IO (example: `examples/project-new-hardware.json`). A project without a GeneralType 2 row (for example V-570 with `--new V-570 --io V200-18-E3B`) gets the I/O configuration inserted the same way as a replacement; `PRJ069` is reported only when the project has no unit row. Trends in the manifest require the MB bit that runs the trend in `run` (for example `MB 120`): 0 to 1 clears the history and starts recording, 1 records, 1 to 0 stops. A bit that stays 0 records nothing, so set it at power-up (operand with `"powerUp": "2"`), in the ladder or on a screen; `verify project` reports a bit that nothing sets as `PRJ139` (warning). The key `eraseHistory` of the beta versions was removed. The optional `descriptionOperand` (`MI n`) sets the trend description operand.
 - `--dry-run` with `--new` validates the pack and the schema gate. Without a manifest and `--io` it does not build the database; with them it builds the database in memory, plans the changes and writes nothing.
 - **Schema families.** The manifest scope depends on the database schema: Current (DatabaseVersion 154/156) supports everything; Compact (313, V130) and Legacy (28, V120/V230/V260/V280/V290-B20/V530) support operands, subroutines, `append` with CALL, the `ladder` section and new monochrome HMI screens. Editing existing screens (`displays.operations`) and trends are not supported there and fail with `PRJ042`; on Legacy, edge contacts (rising/falling) also fail with `PRJ042` and a `hardware` section with `PRJ036`. Example: `examples/project-legacy-ladder.json`.
 - The result is always verified (`verify project`). Open it in VisiLogic and run **Build All** before downloading to a PLC.
@@ -103,7 +140,7 @@ vlgen hardware show V350-35-RA22 --json                          # ports, memory
 ```
 
 - `hardware list [--type all|unit|io|module|other] [--compatible-with <model>] [--catalog <dir>]` and `hardware show <model> [--catalog <dir>]` (the model is matched by `ElementModel`, then by file name, case-insensitive; an unknown model gives `HWC010`).
-- Compatibility is a heuristic: for a unit, I/O configurations with the same `PanelFamily` and, when the unit has an expansion port, the expansion modules; for an I/O configuration, units with the same `PanelFamily`. The meaning of the memory-linked I/O kinds 6, 9 and 11 and of the option codes is provisional (not yet confirmed on reference projects), so option codes stay numbers.
+- Compatibility is a heuristic: for a unit, I/O configurations with the same `PanelFamily` and, when the unit has an expansion port, the expansion modules; for an I/O configuration, units with the same `PanelFamily`. Known limitation: the meaning of the memory-linked I/O kinds 6, 9 and 11 and of the less common option codes is not confirmed on reference projects, so these codes stay numbers.
 - Problems of the catalog are reported as `HWC001` (directory missing, error), `HWC002` (unreadable file or parse problem), `HWC003` (duplicate model) and `HWC004` (memory-linked I/O count mismatch). `capabilities --json` summarises the catalog in `data.hardwareCatalog`.
 - The catalog is also used by the `hardware` section of the `project` manifest (below).
 

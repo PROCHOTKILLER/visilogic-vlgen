@@ -14,7 +14,7 @@ internal static class Program
     private const int ExitUsage = ExitCodes.Usage;
 
     private static readonly string[] KnownCommands =
-        ["operands", "subroutine", "datatable", "display", "project", "model", "hardware", "verify", "inspect", "xref", "diff", "schema", "capabilities"];
+        ["operands", "subroutine", "datatable", "display", "project", "model", "hardware", "verify", "inspect", "xref", "diff", "textconv", "graph", "impact", "schema", "capabilities"];
 
     private static readonly string[] DryRunCommands = ["operands", "subroutine", "datatable", "display", "project"];
 
@@ -142,6 +142,9 @@ internal static class Program
         "inspect" => InspectCommand.Run(args, context),
         "xref" => XrefCommand.Run(args, context),
         "diff" => DiffCommand.Run(args, context),
+        "textconv" => TextConvCommand.Run(args, context),
+        "graph" => GraphCommand.Run(args, context),
+        "impact" => ImpactCommand.Run(args, context),
         "schema" => SchemaCommand.Run(args),
         "capabilities" => CapabilitiesCommand.Run(context),
         _ => throw new UsageException(Msg.Format(CliText.Error_UnknownCommand, command)),

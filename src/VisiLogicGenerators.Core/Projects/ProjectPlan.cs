@@ -48,7 +48,7 @@ public sealed record PlannedFunction(
 public sealed record PlannedCurve(int CurveId, int LinkAddress, int Min, int Max, string Name, int Color);
 
 /// <summary>
-/// Trend (<c>Trends</c>) with its curves; <see cref="EraseHistoryAddress"/> is the MB bit that erases the history (column <c>EraseHistoryOpAddress</c>),
+/// Trend (<c>Trends</c>) with its curves; <see cref="RunBitAddress"/> is the MB bit that runs the trend (column <c>EraseHistoryOpAddress</c>),
 /// and <see cref="DescriptionOperandType"/>/<see cref="DescriptionOperandAddress"/> is the MI description operand (3 and the address) or 0/0.
 /// </summary>
 public sealed record PlannedTrend(
@@ -56,7 +56,7 @@ public sealed record PlannedTrend(
     string Name,
     int SamplingInterval,
     int HistoryPoints,
-    int EraseHistoryAddress,
+    int RunBitAddress,
     IReadOnlyList<PlannedCurve> Curves,
     int DescriptionOperandType,
     int DescriptionOperandAddress);
