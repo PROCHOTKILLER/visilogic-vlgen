@@ -1,6 +1,17 @@
 # Changelog
 
-Versions of `vlgen`, newest first. Every version up to 2.0.0 is a pre-release. Issue codes, command names and JSON keys are stable within 2.x; `vlgen capabilities --json` lists all codes.
+Versions of `vlgen`, newest first. Every version before 2.0.0 is a pre-release. Issue codes, command names and JSON keys are stable within 2.x; `vlgen capabilities --json` lists all codes.
+
+## 2.0.0
+
+First stable release of the .NET 10 tool. The program is the same as 2.0.0-rc.1; only the version number and the documentation changed. When upgrading from beta.15, read the notes of beta.16 and rc.1 below.
+
+### Known limitations
+
+- No results of a test on a physical controller are recorded for this version (trends, compare rungs, Data Tables, monochrome screens). It was checked with `verify` and automated tests. Run Build All in VisiLogic and try the project on a spare PLC or simulator before you use it on a machine.
+- The German texts have not been reviewed by a German speaker yet.
+- `verify operands` gives the warning `OP003` three times for every generated sheet, because three factory descriptions of system bits contain quotation marks. The warning can be ignored for these rows.
+- `PRJ011` names the operand by its type number, for example type 3 address 11 for `MI 11`.
 
 ## 2.0.0-rc.1
 

@@ -66,7 +66,7 @@ Example envelope (input validation error):
 {
   "schemaVersion": 1,
   "tool": "vlgen",
-  "version": "2.0.0-rc.1",
+  "version": "2.0.0",
   "language": "en",
   "command": "subroutine",
   "ok": false,

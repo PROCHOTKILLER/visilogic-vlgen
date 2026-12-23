@@ -18,7 +18,7 @@ What changed between versions, with upgrade notes: [`CHANGELOG.md`](CHANGELOG.md
 
 | Branch | Content |
 | :--- | :--- |
-| `main` | Accepted release (currently `2.0.0-beta.15`) |
+| `main` | Accepted release (currently `2.0.0`) |
 | `test` | Working version; changes land here first |
 | `legacy` | Previous PowerShell generators (`v1.0.0`), no longer developed |
 

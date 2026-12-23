@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: vlgen version
-      placeholder: "2.0.0-rc.1 (see: vlgen capabilities)"
+      placeholder: "2.0.0 (see: vlgen capabilities)"
     validations:
       required: true
   - type: textarea
