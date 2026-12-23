@@ -30,6 +30,12 @@
                       StronglyTypedLanguage="CSharp"
                       StronglyTypedNamespace="VisiLogicGenerators.Core.Resources"
                       StronglyTypedClassName="ProjectText" />
+    <EmbeddedResource Update="Resources\GraphText.resx"
+                      Generator="MSBuild:Compile"
+                      StronglyTypedFileName="$(IntermediateOutputPath)GraphText.Designer.cs"
+                      StronglyTypedLanguage="CSharp"
+                      StronglyTypedNamespace="VisiLogicGenerators.Core.Resources"
+                      StronglyTypedClassName="GraphText" />
   </ItemGroup>
 
   <ItemGroup>

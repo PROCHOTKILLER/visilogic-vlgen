@@ -82,6 +82,14 @@ Befehle:
              Verwendungen eines Operanden im Kontaktplan (lesen/schreiben), in HMI und Trends sowie seine Hardwarezuordnung (nur lesend)
   diff       --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware]
              Unterschiede zwischen zwei Projekten: Operanden, Kontaktplan (stripId, Fingerabdruck, Zeilen), Bildelemente, Hardware (nur lesend)
+  diff       --ref <Ref> [--file <Datei>] [--section operands,ladder,displays,hardware]
+             Unterschiede zu einem Git-Commit; ohne --file jede geänderte versionierte Datei des Repositorys (nur lesend)
+  textconv   <Datei.vlp|.vlx|.vld|.udb>
+             Stabile Textform eines Projekts für git diff (nur lesend)
+  graph      --file <Datei> [--operand "<Typ> <Adresse>[-<Adresse>]"] [--subroutine <Name>] [--display <ID|Name>] [--depth <n>] [--format json|mermaid|dot]
+             Abhängigkeitsgraph von Operanden, Strompfaden, Unterprogrammen, Bildern und E/A um die Ziele (wiederholbar) oder des ganzen Projekts (nur lesend)
+  impact     (--base <alt.vlp> | --ref <Ref>) --file <neu.vlp> [--depth <n>]
+             Auswirkungen einer Änderung: Operanden, Bilder, physische Ausgänge, Konflikte und Risikostufe (nur lesend)
   capabilities
              Fähigkeiten des Werkzeugs und Zustand der Umgebung (Architektur, Provider, Vorlagen)
   schema     <operands|subroutine|datatable|display|project>
@@ -568,10 +576,67 @@ Datenbank-Provider: Microsoft.Jet.OLEDB.4.0 (nur x86-Prozess).]]></value>
     <value>Verwendungsnachweis eines Operanden (nur Lesen): Beschreibung, Einschaltwert, Hardwarezuordnung, Verwendungen im Kontaktplan (Unterprogramm, Strompfad, Element, Pin, Zugriff read/write/read-write/call) sowie in HMI und Trends; Typen MB SB MI SI ML SL MF SF I O T C MDW SDW, Bereich bis zu 8192 Adressen.</value>
   </data>
   <data name="Capabilities_Usage_Diff" xml:space="preserve">
-    <value><![CDATA[diff --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware]]]></value>
+    <value><![CDATA[diff (--base <a.vlp> --file <b.vlp> | --ref <Ref> [--file <Datei>]) [--section operands,ladder,displays,hardware]]]></value>
+  </data>
+  <data name="Capabilities_Usage_TextConv" xml:space="preserve">
+    <value><![CDATA[textconv <Datei.vlp|.vlx|.vld|.udb>]]></value>
+  </data>
+  <data name="Capabilities_Desc_TextConv" xml:space="preserve">
+    <value>Stabile Textform eines Projekts auf stdout (nur lesend), für git: git config diff.vlp.textconv "vlgen textconv". Ohne Pfade und Strompfadnummern, daher erscheinen nur echte Änderungen.</value>
+  </data>
+  <data name="Capabilities_Usage_Graph" xml:space="preserve">
+    <value><![CDATA[graph --file <Datei> [--operand "<Typ> <Adresse>[-<Adresse>]" ...] [--subroutine <Name> ...] [--display <ID|Name> ...] [--depth <n>] [--format json|mermaid|dot]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Graph" xml:space="preserve">
+    <value>Abhängigkeitsgraph (nur lesend): Knoten (Operand, Strompfad, Unterprogramm, Element, Bild, Trend, Data Table, E/A-Kanal) und Kanten (read, write, call, load, jump, display, touch, io, contains) bis zu --depth Kanten (Standard 1) um die Ziele oder das ganze Projekt ohne Ziel; was die Datei nicht belegen kann, steht in data.unknown.</value>
+  </data>
+  <data name="Capabilities_Usage_Impact" xml:space="preserve">
+    <value><![CDATA[impact (--base <alt.vlp> | --ref <Ref>) --file <neu.vlp> [--depth <n>]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Impact" xml:space="preserve">
+    <value>Auswirkungen der Unterschiede zwischen zwei Projekten (nur lesend): geänderte Strompfade und Elemente, betroffene Operanden mit Erzeugern und Verbrauchern, Bilder, physische Ausgänge innerhalb von --depth Strompfaden (Standard 2), Konflikte sowie summary.risk (none, low, medium, high) als Sortierhilfe, nicht als Sicherheitsbewertung.</value>
+  </data>
+  <data name="Graph_FormatInvalid" xml:space="preserve">
+    <value>Unbekanntes Format '{0}'; verwenden Sie json, mermaid oder dot.</value>
+  </data>
+  <data name="Graph_Counts" xml:space="preserve">
+    <value>Knoten: {0}, Kanten: {1}, unbekannt: {2}</value>
+  </data>
+  <data name="Impact_BaseOrRefRequired" xml:space="preserve">
+    <value>Geben Sie die alte Version mit --base &lt;Datei&gt; oder --ref &lt;Ref&gt; an.</value>
+  </data>
+  <data name="Impact_Risk" xml:space="preserve">
+    <value>Risiko: {0}</value>
+  </data>
+  <data name="Impact_Rungs" xml:space="preserve">
+    <value>Geänderte Strompfade: {0} (nur Kommentar geändert: {1})</value>
+  </data>
+  <data name="Impact_Elements" xml:space="preserve">
+    <value>Geänderte Bildelemente: {0}, Hardwareänderungen: {1}</value>
+  </data>
+  <data name="Impact_Screens" xml:space="preserve">
+    <value>Betroffene Bilder: {0}</value>
+  </data>
+  <data name="Impact_Outputs" xml:space="preserve">
+    <value>Betroffene physische Ausgänge [Abstand]: {0}, außerhalb der Tiefe: {1}</value>
+  </data>
+  <data name="TextConv_FileRequired" xml:space="preserve">
+    <value>Geben Sie genau eine Datei an: textconv &lt;Datei&gt; oder --file &lt;Datei&gt;.</value>
+  </data>
+  <data name="Diff_RefExcludesBase" xml:space="preserve">
+    <value>Die Optionen --ref und --base schließen sich gegenseitig aus.</value>
+  </data>
+  <data name="Diff_Ref" xml:space="preserve">
+    <value>Git-Referenz: {0} (Commit {1})</value>
+  </data>
+  <data name="Diff_TreeSummary" xml:space="preserve">
+    <value>Geänderte Dateien: {0}</value>
+  </data>
+  <data name="Diff_TextSummary" xml:space="preserve">
+    <value>Zeilen: +{0} / -{1}</value>
   </data>
   <data name="Capabilities_Desc_Diff" xml:space="preserve">
-    <value>Unterschiede zwischen zwei Projekten (nur Lesen, Exitcode 0 auch bei Unterschieden): Operanden (hinzugefügt, entfernt, geänderte Beschreibung und Verwendungen), Kontaktplan (Strompfade nach stripId: hinzugefügt, entfernt, geänderter Inhalt mit einer Liste der E|...-Zeilen, Kommentare, Verschiebungen, Unterprogramme), Bilder (Namen und Elemente nach ID mit einer Liste der geänderten Felder) sowie Hardware (Elemente und Memory-Linked-IO-Zuordnungen).</value>
+    <value>Unterschiede zwischen zwei Projekten (nur Lesen, Exitcode 0 auch bei Unterschieden): Operanden (hinzugefügt, entfernt, geänderte Beschreibung und Verwendungen), Kontaktplan (Strompfade nach stripId: hinzugefügt, entfernt, geänderter Inhalt mit einer Liste der E|...-Zeilen, Kommentare, Verschiebungen, Unterprogramme), Bilder (Namen und Elemente nach ID mit einer Liste der geänderten Felder) sowie Hardware (Elemente und Memory-Linked-IO-Zuordnungen). Mit --ref stammt die Basisseite aus einem Git-Commit; ohne --file wird jede geänderte versionierte Datei verglichen (.vlp/.vlx/.vld/.udb semantisch, .json/.csv/.xml als Text).</value>
   </data>
   <data name="Capabilities_Usage_Schema" xml:space="preserve">
     <value><![CDATA[schema <operands|subroutine|datatable|display|project>]]></value>

@@ -93,6 +93,12 @@ public sealed class ToolResult
     /// <summary>Payload of the <c>capabilities</c> / <c>schema</c> commands.</summary>
     public JsonNode? Data { get; set; }
 
+    /// <summary>
+    /// Complete text output of a command whose stdout is consumed by another program (<c>textconv</c>, <c>graph --format mermaid|dot</c>).
+    /// In text mode stdout holds only this text and all findings go to stderr; in JSON mode the same text is in <see cref="Data"/>.
+    /// </summary>
+    public string? RawText { get; set; }
+
     /// <summary>Appends the verifier report: findings, summary, exit code and the text line.</summary>
     public void AddVerification(VerificationReport report)
     {

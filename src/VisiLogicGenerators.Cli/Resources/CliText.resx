@@ -82,6 +82,14 @@ Commands:
              Uses of an operand in the ladder (read/write), HMI and trends, plus its hardware assignment (read-only)
   diff       --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware]
              Differences between two projects: operands, ladder (stripId, fingerprint, lines), screen elements, hardware (read-only)
+  diff       --ref <ref> [--file <file>] [--section operands,ladder,displays,hardware]
+             Differences against a git commit; without --file every changed tracked file of the repository (read-only)
+  textconv   <file.vlp|.vlx|.vld|.udb>
+             Stable text form of a project for git diff (read-only)
+  graph      --file <file> [--operand "<type> <address>[-<address>]"] [--subroutine <name>] [--display <id|name>] [--depth <n>] [--format json|mermaid|dot]
+             Dependency graph of operands, rungs, subroutines, screens and I/O around the targets (repeatable), or of the whole project (read-only)
+  impact     (--base <old.vlp> | --ref <ref>) --file <new.vlp> [--depth <n>]
+             What a change affects: operands, screens, physical outputs, conflicts and a risk level (read-only)
   capabilities
              Tool capabilities and environment state (architecture, provider, templates)
   schema     <operands|subroutine|datatable|display|project>
@@ -568,10 +576,67 @@ Database provider: Microsoft.Jet.OLEDB.4.0 (x86 process only).]]></value>
     <value>Operand usage report (read-only): description, power-up value, hardware assignment, usages in ladder (subroutine, rung, element, pin, access read/write/read-write/call), in HMI and in trends; types MB SB MI SI ML SL MF SF I O T C MDW SDW, range up to 8192 addresses.</value>
   </data>
   <data name="Capabilities_Usage_Diff" xml:space="preserve">
-    <value><![CDATA[diff --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware]]]></value>
+    <value><![CDATA[diff (--base <a.vlp> --file <b.vlp> | --ref <ref> [--file <file>]) [--section operands,ladder,displays,hardware]]]></value>
+  </data>
+  <data name="Capabilities_Usage_TextConv" xml:space="preserve">
+    <value><![CDATA[textconv <file.vlp|.vlx|.vld|.udb>]]></value>
+  </data>
+  <data name="Capabilities_Desc_TextConv" xml:space="preserve">
+    <value>Stable text form of a project on stdout (read-only), for git: git config diff.vlp.textconv "vlgen textconv". No paths and no rung numbers, so only real changes show up.</value>
+  </data>
+  <data name="Capabilities_Usage_Graph" xml:space="preserve">
+    <value><![CDATA[graph --file <file> [--operand "<type> <address>[-<address>]" ...] [--subroutine <name> ...] [--display <id|name> ...] [--depth <n>] [--format json|mermaid|dot]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Graph" xml:space="preserve">
+    <value>Dependency graph (read-only): nodes (operand, rung, subroutine, element, screen, trend, Data Table, I/O channel) and edges (read, write, call, load, jump, display, touch, io, contains) within --depth edges (default 1) of the targets, or the whole project without a target; what the file cannot prove is listed in data.unknown.</value>
+  </data>
+  <data name="Capabilities_Usage_Impact" xml:space="preserve">
+    <value><![CDATA[impact (--base <old.vlp> | --ref <ref>) --file <new.vlp> [--depth <n>]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Impact" xml:space="preserve">
+    <value>Impact of the differences between two projects (read-only): changed rungs and elements, affected operands with producers and consumers, screens, physical outputs within --depth rungs (default 2), conflicts, and summary.risk (none, low, medium, high) as a sorting aid, not a safety assessment.</value>
+  </data>
+  <data name="Graph_FormatInvalid" xml:space="preserve">
+    <value>Unknown format '{0}'; use json, mermaid or dot.</value>
+  </data>
+  <data name="Graph_Counts" xml:space="preserve">
+    <value>Nodes: {0}, edges: {1}, unknown: {2}</value>
+  </data>
+  <data name="Impact_BaseOrRefRequired" xml:space="preserve">
+    <value>Provide the old version with --base &lt;file&gt; or --ref &lt;ref&gt;.</value>
+  </data>
+  <data name="Impact_Risk" xml:space="preserve">
+    <value>Risk: {0}</value>
+  </data>
+  <data name="Impact_Rungs" xml:space="preserve">
+    <value>Changed rungs: {0} (only the comment changed: {1})</value>
+  </data>
+  <data name="Impact_Elements" xml:space="preserve">
+    <value>Changed screen elements: {0}, hardware changes: {1}</value>
+  </data>
+  <data name="Impact_Screens" xml:space="preserve">
+    <value>Affected screens: {0}</value>
+  </data>
+  <data name="Impact_Outputs" xml:space="preserve">
+    <value>Affected physical outputs [distance]: {0}, beyond the depth: {1}</value>
+  </data>
+  <data name="TextConv_FileRequired" xml:space="preserve">
+    <value>Provide exactly one file: textconv &lt;file&gt; or --file &lt;file&gt;.</value>
+  </data>
+  <data name="Diff_RefExcludesBase" xml:space="preserve">
+    <value>The options --ref and --base exclude each other.</value>
+  </data>
+  <data name="Diff_Ref" xml:space="preserve">
+    <value>Git reference: {0} (commit {1})</value>
+  </data>
+  <data name="Diff_TreeSummary" xml:space="preserve">
+    <value>Changed files: {0}</value>
+  </data>
+  <data name="Diff_TextSummary" xml:space="preserve">
+    <value>Lines: +{0} / -{1}</value>
   </data>
   <data name="Capabilities_Desc_Diff" xml:space="preserve">
-    <value>Differences between two projects (read-only, exit code 0 even when there are differences): operands (added, removed, changed description and usages), ladder (rungs by stripId: added, removed, changed content with a list of E|... lines, comments, moves, subroutines), screens (names and elements by ID with a list of changed fields) and hardware (elements and Memory Linked IO assignments).</value>
+    <value>Differences between two projects (read-only, exit code 0 even when there are differences): operands (added, removed, changed description and usages), ladder (rungs by stripId: added, removed, changed content with a list of E|... lines, comments, moves, subroutines), screens (names and elements by ID with a list of changed fields) and hardware (elements and Memory Linked IO assignments). With --ref the base side comes from a git commit; without --file every changed tracked file is compared (.vlp/.vlx/.vld/.udb semantically, .json/.csv/.xml as text).</value>
   </data>
   <data name="Capabilities_Usage_Schema" xml:space="preserve">
     <value><![CDATA[schema <operands|subroutine|datatable|display|project>]]></value>

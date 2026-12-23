@@ -41,6 +41,9 @@ vlgen inspect --file project.vlp --section displays --display 1,Start --json  # 
 vlgen xref --file project.vlp --operand "MB 257" --operand "MI 10-14" --json  # where operands are used (ladder, HMI, hardware)
 vlgen diff --base old.vlp --file new.vlp --json                               # what changed between two projects (operands, ladder, screens, hardware)
 vlgen diff --base old.vlp --file new.vlp --section operands,ladder --json     # only selected sections
+vlgen diff --ref main --file project.vlp --json                               # the same comparison against a version stored in git
+vlgen impact --base old.vlp --file new.vlp --json                             # what the changes reach: operands, screens, physical outputs, risk
+vlgen graph --file project.vlp --operand "MB 257" --depth 2 --format mermaid  # dependency graph around an operand, subroutine or screen
 vlgen subroutine --input def.json --output sub.vlx
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --dry-run --json
 vlgen project --manifest m.json --base project.vlp --output project_TEST.vlp --sign com --json
@@ -61,6 +64,38 @@ vlgen project --new V350-35-R34 --io V350-35-RA22 --output new_project.vlp --jso
 
 - `diff --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware] --json` is read-only and compares two projects (neither file is modified; `--dry-run` is a usage error). Operands are matched by type and address (added, removed, changed description, power-up value, reference counts, hardware I/O). Subroutines are matched by name and rungs by `stripId`: a rung is `changed` when its fingerprint differs (with the canonical `E|type|x|y|dx|dy|flow|pin=operand;...` lines present only on one side), `commentChanged` when only the comment differs, and `moved` when its number differs. Screens are matched by Id (renames) and elements by element Id with a list of changed fields; hardware elements by type/rail/position and Memory Linked IO by element, kind and index. The summary carries per-section counters and `differences` (total); finding differences is not an error (exit code 0).
 - `verify project` also checks HMI element layout: `PRJ133` (warning) a text, variable or button whose Dx/Dy is smaller than the text in the element font needs (3D elements need `+8`/`+7` px, flat static text `+2` px), `PRJ134` (warning) a font missing from `tblFonts`, `PRJ135` (warning) overlapping elements of one screen (pairs with different visibility operands are alternatives and are skipped), `PRJ136` (error) mirror columns `TouchOprndAddr`/`VisibleOpAddr` that differ from `HMI_Operands`, `PRJ137` (error) one touch bit used by two elements of the same screen (VisiLogic rejects it on Build All). Schemas without the needed columns skip these checks and report `PRJ126`.
+
+### Projects in git (`diff --ref`, `textconv`)
+
+`vlgen` reads versions stored in git with the `git` found in `PATH` (read-only; commits, branches and pushes stay in git).
+
+- `diff --ref <branch|tag|commit> --file <file>` compares the committed version (base) with the file on disk. `.vlp`, `.vlx`, `.vld` and `.udb` give the same result as `diff --base`, `.json`, `.csv` and `.xml` a line comparison. `--ref` and `--base` exclude each other.
+- `diff --ref <ref>` without `--file` compares every changed tracked file of the repository in the current directory; `data.files[]` has one entry per file. Added and deleted files are only listed, other file types are skipped (`GIT006`, info), and a file that cannot be compared is reported as `GIT007` (exit code 3) without stopping the others. Untracked files are not included.
+- `textconv <file>` prints a stable, sorted text of a project, so `git diff`, `git log -p` and `git show` can display changes of the binary files. Set it up once per repository (`vlgen` in `PATH`, or the full path with forward slashes):
+
+  ```gitattributes
+  *.vlp diff=vlp -merge
+  *.vlx diff=vlp -merge
+  *.vld diff=vlp -merge
+  ```
+
+  ```powershell
+  git config diff.vlp.textconv "vlgen textconv"
+  git config diff.vlp.cachetextconv true          # required in practice: reading a project takes about a second per version
+  git update-ref -d refs/notes/textconv/vlp       # after every vlgen update: drops the texts cached by the previous version
+  ```
+
+  `-merge` keeps git from merging the binary projects; choose one side and repeat the other change with a `project` manifest. With Git LFS, `lockable` prevents parallel edits. Git runs `textconv` through `sh`, which the MinGit package does not contain; use the full Git for Windows.
+- Codes: `GIT001` git not found, `GIT002` not a git repository, `GIT003` unknown ref, `GIT004` the file does not exist in the ref, `GIT005` git reported an error.
+
+### Dependency graph and impact (`graph`, `impact`)
+
+Both commands are read-only and deterministic.
+
+- `graph --file <project> [--operand "<type> <address>[-<address>]"] [--subroutine <name>] [--display <id|name>] [--depth <n>] [--format json|mermaid|dot]` returns the nodes (operand, rung, subroutine, HMI element, screen, Data Table, I/O channel, `ref` = trend or curve) and edges (`read`, `write`, `call`, `load`, `jump`, `display`, `touch`, `io`, `contains`) around the selected targets; without a target it returns the whole project. The targets are repeatable, `--depth` counts the edges from them (default 1). Edges follow the data flow and use the same access rules as `xref`.
+- `impact (--base <old.vlp> | --ref <ref>) --file <new.vlp> [--depth <n>]` starts from the differences of `diff` and lists the changed rungs and elements, the affected operands with their producers and consumers before and after, the affected screens, and the physical outputs reached within `--depth` rungs (default 2, `distance` 0 = written by a changed rung). `summary.risk` is `high` with `IMP001`, `IMP003` or `IMP004`, `medium` with `IMP002`, `IMP005`, `IMP007` or outputs beyond the depth (`summary.outputsBeyondDepth`), `low` for any other change and `none` without changes. Subroutine calls are followed to the outputs (a changed call condition reaches the outputs of the called subroutine); jumps, early returns and a changed rung order are not, so check them in `data.changes`.
+- Findings: `IMP001` (warning) a changed rung writes a physical output, `IMP002` outputs reached indirectly, `IMP003` (warning) new double direct coil, `IMP004` (warning) a rung that did not write outputs before now does, `IMP005` (warning) an operand lost its last producer but is still used, `IMP006` an operand lost its last consumer, `IMP007` (warning) new I/O without hardware, `IMP008` an operand newly written by both ladder and HMI, `IMP009` an operand that indirect addressing may also touch.
+- What the project file cannot prove is reported and never omitted: `GRF001` unknown element code, `GRF002` indirect addressing (vectors, load/store indirect), `GRF003` external writes over PCOM/SCADA (always present), `GRF004` Data Table blocks without a readable table reference. The risk level is a sorting aid, not a safety assessment.
 
 ### Data Tables
 

@@ -66,7 +66,7 @@ Example envelope (input validation error):
 {
   "schemaVersion": 1,
   "tool": "vlgen",
-  "version": "2.0.0-beta.15",
+  "version": "2.0.0-beta.16",
   "language": "en",
   "command": "subroutine",
   "ok": false,
@@ -82,7 +82,7 @@ Example envelope (input validation error):
 ```
 
 - `ok` is true only for `exitCode` 0 (0 = success, 1 = wrong usage, 3 = execution or verification error).
-- `issues[].code`: general codes (`USAGE`, `UNKNOWN_COMMAND`, `INPUT_INVALID`, `JSON_INVALID`, `FILE_NOT_FOUND`, `IO_ERROR`, `ACCESS_DENIED`, `PROVIDER_MISSING`, `DATABASE_ERROR`, `INVALID_DATA`, `INVALID_ARGUMENT`) and verifier codes with the prefixes `VLX`, `VLD`, `DT`, `OP`. `issues[].location` points to the place in the input file (e.g. `rungs`) and is sometimes omitted.
+- `issues[].code`: general codes (`USAGE`, `UNKNOWN_COMMAND`, `INPUT_INVALID`, `JSON_INVALID`, `FILE_NOT_FOUND`, `IO_ERROR`, `ACCESS_DENIED`, `PROVIDER_MISSING`, `DATABASE_ERROR`, `INVALID_DATA`, `INVALID_ARGUMENT`) and codes of the areas with a prefix (`VLX`, `VLD`, `DT`, `OP`, `PRJ`, `INS`, `XRF`, `GIT`, `GRF`, `IMP` and others; the full list is in `capabilities --json`). `issues[].location` points to the place in the input file (e.g. `rungs`) and is sometimes omitted.
 - `outputs` contains only files that were actually written (empty with `--dry-run`); `summary` carries the counters of the command.
 - Save input files as UTF-8 files (e.g. with a file writing tool), not through a stdin pipe: Windows PowerShell 5.1 corrupts non-ASCII characters in pipes.
 
@@ -138,6 +138,32 @@ Outline of the response shape:
     { "name": "Main", "added": [], "removed": [], "changed": [], "commentChanged": [], "moved": [{ "stripId": 100, "from": 1, "to": 2 }] } ] }
 }
 ```
+
+### What changed since a commit (`diff --ref`)
+
+The base version comes from git instead of a second file:
+
+```powershell
+vlgen diff --ref HEAD --file project.vlp --json          # last commit -> file on disk
+vlgen diff --ref v1.4 --file project.vlp --section ladder --json
+vlgen diff --ref main --json                             # all changed tracked files of the repository in the current directory
+```
+
+- With `--file`, `data` has the same shape as `diff --base` (for `.json`, `.csv` and `.xml`: `linesAdded`, `linesRemoved`, `hunks[]`), and `summary` adds `ref`, `commit` and `path`.
+- Without `--file`, `data.files[]` has `path`, `status`, `kind` (`semantic`, `text`, `skipped`) and the differences of each file.
+- The setup of `git diff` for `.vlp` files (`textconv`) is described in the README, section "Projects in git".
+
+### Dependencies and impact of a change (`graph`, `impact`)
+
+```powershell
+vlgen graph --file project.vlp --operand "MB 257" --json
+vlgen graph --file project.vlp --subroutine Pompa1Sterowanie --depth 2 --format mermaid
+vlgen impact --base old.vlp --file new.vlp --json
+vlgen impact --ref HEAD --file project.vlp --depth 3 --json
+```
+
+- `graph`: `data.nodes[]` (`id` such as `operand:MB 257`, `rung:1376`, `screen:39`), `data.edges[]` (`from`, `to`, `kind`, `uses[]`) and `data.unknown[]`. In text mode `--format mermaid` and `--format dot` print only the diagram, so the output can be redirected to a file.
+- `impact`: read `summary.risk` and the `IMP` findings first, then `data.outputs[]` (`operand`, `distance`, `via` = the rungs and called subroutines on the way), `data.screens[]`, `data.operands[]` and `data.changes`. Always check `data.unknown[]`: it lists what the project file cannot prove (indirect addressing, external writes over PCOM).
 
 ### Ladder of an existing project (`inspect --section ladder` and the `ladder` section of the manifest)
 

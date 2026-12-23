@@ -82,6 +82,14 @@ Polecenia:
              Użycia operandu w drabince (odczyt/zapis), HMI i trendach oraz przypisanie sprzętowe (tylko odczyt)
   diff       --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware]
              Różnice między dwoma projektami: operandy, drabinka (stripId, odcisk, linie), elementy ekranów, sprzęt (tylko odczyt)
+  diff       --ref <ref> [--file <plik>] [--section operands,ladder,displays,hardware]
+             Różnice względem commita git; bez --file każdy zmieniony śledzony plik repozytorium (tylko odczyt)
+  textconv   <plik.vlp|.vlx|.vld|.udb>
+             Stabilna postać tekstowa projektu dla git diff (tylko odczyt)
+  graph      --file <plik> [--operand "<typ> <adres>[-<adres>]"] [--subroutine <nazwa>] [--display <id|nazwa>] [--depth <n>] [--format json|mermaid|dot]
+             Graf zależności operandów, szczebli, podprogramów, ekranów i I/O wokół celów (powtarzalne) albo całego projektu (tylko odczyt)
+  impact     (--base <stary.vlp> | --ref <ref>) --file <nowy.vlp> [--depth <n>]
+             Skutki zmiany: operandy, ekrany, wyjścia fizyczne, konflikty i poziom ryzyka (tylko odczyt)
   capabilities
              Możliwości narzędzia i stan środowiska (architektura, provider, szablony)
   schema     <operands|subroutine|datatable|display|project>
@@ -568,10 +576,67 @@ Provider baz: Microsoft.Jet.OLEDB.4.0 (tylko proces x86).]]></value>
     <value>Zestawienie użyć operandu (tylko odczyt): opis, power-up, przypisanie sprzętowe, użycia w drabince (podprogram, szczebel, element, pin, dostęp read/write/read-write/call) i w HMI oraz trendach; typy MB SB MI SI ML SL MF SF I O T C MDW SDW, zakres do 8192 adresów.</value>
   </data>
   <data name="Capabilities_Usage_Diff" xml:space="preserve">
-    <value><![CDATA[diff --base <a.vlp> --file <b.vlp> [--section operands,ladder,displays,hardware]]]></value>
+    <value><![CDATA[diff (--base <a.vlp> --file <b.vlp> | --ref <ref> [--file <plik>]) [--section operands,ladder,displays,hardware]]]></value>
+  </data>
+  <data name="Capabilities_Usage_TextConv" xml:space="preserve">
+    <value><![CDATA[textconv <plik.vlp|.vlx|.vld|.udb>]]></value>
+  </data>
+  <data name="Capabilities_Desc_TextConv" xml:space="preserve">
+    <value>Stabilna postać tekstowa projektu na stdout (tylko odczyt), dla git: git config diff.vlp.textconv "vlgen textconv". Bez ścieżek i numerów szczebli, więc widać tylko rzeczywiste zmiany.</value>
+  </data>
+  <data name="Capabilities_Usage_Graph" xml:space="preserve">
+    <value><![CDATA[graph --file <plik> [--operand "<typ> <adres>[-<adres>]" ...] [--subroutine <nazwa> ...] [--display <id|nazwa> ...] [--depth <n>] [--format json|mermaid|dot]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Graph" xml:space="preserve">
+    <value>Graf zależności (tylko odczyt): węzły (operand, szczebel, podprogram, element, ekran, trend, Data Table, kanał I/O) i krawędzie (read, write, call, load, jump, display, touch, io, contains) do --depth krawędzi (domyślnie 1) od celów albo cały projekt bez celu; to, czego plik nie potwierdza, jest w data.unknown.</value>
+  </data>
+  <data name="Capabilities_Usage_Impact" xml:space="preserve">
+    <value><![CDATA[impact (--base <stary.vlp> | --ref <ref>) --file <nowy.vlp> [--depth <n>]]]></value>
+  </data>
+  <data name="Capabilities_Desc_Impact" xml:space="preserve">
+    <value>Skutki różnic między dwoma projektami (tylko odczyt): zmienione szczeble i elementy, dotknięte operandy z producentami i konsumentami, ekrany, wyjścia fizyczne w zasięgu --depth szczebli (domyślnie 2), konflikty oraz summary.risk (none, low, medium, high) jako pomoc w sortowaniu, a nie ocena bezpieczeństwa.</value>
+  </data>
+  <data name="Graph_FormatInvalid" xml:space="preserve">
+    <value>Nieznany format '{0}'; użyj json, mermaid albo dot.</value>
+  </data>
+  <data name="Graph_Counts" xml:space="preserve">
+    <value>Węzły: {0}, krawędzie: {1}, nieznane: {2}</value>
+  </data>
+  <data name="Impact_BaseOrRefRequired" xml:space="preserve">
+    <value>Podaj starą wersję przez --base &lt;plik&gt; albo --ref &lt;ref&gt;.</value>
+  </data>
+  <data name="Impact_Risk" xml:space="preserve">
+    <value>Ryzyko: {0}</value>
+  </data>
+  <data name="Impact_Rungs" xml:space="preserve">
+    <value>Zmienione szczeble: {0} (tylko zmiana komentarza: {1})</value>
+  </data>
+  <data name="Impact_Elements" xml:space="preserve">
+    <value>Zmienione elementy ekranów: {0}, zmiany sprzętu: {1}</value>
+  </data>
+  <data name="Impact_Screens" xml:space="preserve">
+    <value>Dotknięte ekrany: {0}</value>
+  </data>
+  <data name="Impact_Outputs" xml:space="preserve">
+    <value>Dotknięte wyjścia fizyczne [odległość]: {0}, poza zasięgiem: {1}</value>
+  </data>
+  <data name="TextConv_FileRequired" xml:space="preserve">
+    <value>Podaj dokładnie jeden plik: textconv &lt;plik&gt; albo --file &lt;plik&gt;.</value>
+  </data>
+  <data name="Diff_RefExcludesBase" xml:space="preserve">
+    <value>Opcje --ref i --base wykluczają się.</value>
+  </data>
+  <data name="Diff_Ref" xml:space="preserve">
+    <value>Referencja git: {0} (commit {1})</value>
+  </data>
+  <data name="Diff_TreeSummary" xml:space="preserve">
+    <value>Zmienione pliki: {0}</value>
+  </data>
+  <data name="Diff_TextSummary" xml:space="preserve">
+    <value>Linie: +{0} / -{1}</value>
   </data>
   <data name="Capabilities_Desc_Diff" xml:space="preserve">
-    <value>Różnice między dwoma projektami (tylko odczyt, kod 0 także przy różnicach): operandy (dodane, usunięte, zmieniony opis i użycia), drabinka (szczeble po stripId: dodane, usunięte, zmieniona treść z listą linii E|..., komentarze, przesunięcia, podprogramy), ekrany (nazwy i elementy po ID z listą zmienionych pól) oraz sprzęt (elementy i przypisania Memory Linked IO).</value>
+    <value>Różnice między dwoma projektami (tylko odczyt, kod 0 także przy różnicach): operandy (dodane, usunięte, zmieniony opis i użycia), drabinka (szczeble po stripId: dodane, usunięte, zmieniona treść z listą linii E|..., komentarze, przesunięcia, podprogramy), ekrany (nazwy i elementy po ID z listą zmienionych pól) oraz sprzęt (elementy i przypisania Memory Linked IO). Z --ref strona bazowa pochodzi z commita git; bez --file porównywany jest każdy zmieniony śledzony plik (.vlp/.vlx/.vld/.udb semantycznie, .json/.csv/.xml jako tekst).</value>
   </data>
   <data name="Capabilities_Usage_Schema" xml:space="preserve">
     <value><![CDATA[schema <operands|subroutine|datatable|display|project>]]></value>

@@ -2,6 +2,7 @@ using System.Data.OleDb;
 using System.Text.Json;
 using VisiLogicGenerators.Cli.Resources;
 using VisiLogicGenerators.Core.Common;
+using VisiLogicGenerators.Core.Git;
 using VisiLogicGenerators.Core.Reporting;
 
 namespace VisiLogicGenerators.Cli.Commands;
@@ -16,7 +17,8 @@ internal static class ErrorReporter
     /// </remarks>
     public static bool IsHandled(Exception exception) =>
         exception is UsageException or CommandFailedException or DefinitionException or NotSupportedException
-            or IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or OleDbException;
+            or IOException or InvalidDataException or ArgumentException or UnauthorizedAccessException or OleDbException
+            or GitException;
 
     /// <param name="command">Command name for the envelope; empty when it is not known yet.</param>
     /// <param name="exception">Exception that ended the command.</param>
@@ -49,6 +51,9 @@ internal static class ErrorReporter
                 break;
             case CommandFailedException failed:
                 Add(result, failed.Code, failed.Message, failed.Location);
+                break;
+            case GitException git:
+                Add(result, git.Code, git.Message);
                 break;
             case DefinitionException definition:
                 result.AddDefinitionIssues(definition.Issues);

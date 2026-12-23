@@ -209,7 +209,7 @@ internal static class CapabilitiesCommand
             ["issueCodes"] = new JsonObject
             {
                 ["general"] = generalCodes,
-                ["verifierPrefixes"] = new JsonArray("VLX", "VLD", "DT", "OP", "INS", "XRF", "PRJ", "MOD", "HWC"),
+                ["verifierPrefixes"] = new JsonArray("VLX", "VLD", "DT", "OP", "INS", "XRF", "PRJ", "MOD", "HWC", "GIT", "GRF", "IMP"),
                 ["note"] = CliText.Capabilities_IssueCodesNote,
             },
             ["comSigning"] = new JsonObject
@@ -262,6 +262,9 @@ internal static class CapabilitiesCommand
         new("inspect", CliText.Capabilities_Usage_Inspect, CliText.Capabilities_Desc_Inspect, false, null),
         new("xref", CliText.Capabilities_Usage_Xref, CliText.Capabilities_Desc_Xref, false, null),
         new("diff", CliText.Capabilities_Usage_Diff, CliText.Capabilities_Desc_Diff, false, null),
+        new("textconv", CliText.Capabilities_Usage_TextConv, CliText.Capabilities_Desc_TextConv, false, null),
+        new("graph", CliText.Capabilities_Usage_Graph, CliText.Capabilities_Desc_Graph, false, null),
+        new("impact", CliText.Capabilities_Usage_Impact, CliText.Capabilities_Desc_Impact, false, null),
         new("schema", CliText.Capabilities_Usage_Schema, CliText.Capabilities_Desc_Schema, false, null),
         new("capabilities", "capabilities", CliText.Capabilities_Desc_Capabilities, false, null),
     ];

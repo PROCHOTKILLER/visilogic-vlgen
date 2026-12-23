@@ -1173,4 +1173,46 @@
   <data name="HmiDisplays_BagTemplateMissing" xml:space="preserve">
     <value>Vorlage des Property Bag fehlt: {0}</value>
   </data>
+  <data name="Git_Missing" xml:space="preserve">
+    <value>git wurde im PATH nicht gefunden. Installieren Sie Git für Windows oder nehmen Sie dessen Ordner in PATH auf.</value>
+  </data>
+  <data name="Git_NotARepository" xml:space="preserve">
+    <value>Die Datei oder der Ordner liegt nicht in einem Git-Arbeitsverzeichnis.</value>
+  </data>
+  <data name="Git_UnknownRef" xml:space="preserve">
+    <value>Unbekannte oder ungültige Git-Referenz: {0}</value>
+  </data>
+  <data name="Git_Failed" xml:space="preserve">
+    <value>git ist mit dem Exitcode {0} fehlgeschlagen: {1}</value>
+  </data>
+  <data name="Git_StartFailed" xml:space="preserve">
+    <value>git konnte nicht gestartet werden: {0}</value>
+  </data>
+  <data name="Git_TooLarge" xml:space="preserve">
+    <value>Die Git-Ausgabe oder Datei überschreitet die Grenze von {0} Bytes.</value>
+  </data>
+  <data name="Git_Timeout" xml:space="preserve">
+    <value>git wurde nicht innerhalb von {0} Sekunden fertig und wurde beendet.</value>
+  </data>
+  <data name="Git_BadOutput" xml:space="preserve">
+    <value>git hat eine Ausgabe in unerwartetem Format geliefert.</value>
+  </data>
+  <data name="Git_FileNotInRef" xml:space="preserve">
+    <value>Die Datei {0} ist in {1} nicht vorhanden.</value>
+  </data>
+  <data name="Git_FileDiffFailed" xml:space="preserve">
+    <value>Vergleich von {0} fehlgeschlagen: {1}</value>
+  </data>
+  <data name="Git_FilesSkipped" xml:space="preserve">
+    <value>Übersprungene geänderte Dateien mit nicht vergleichbarem Typ: {0}</value>
+  </data>
+  <data name="TextDiff_Unsupported" xml:space="preserve">
+    <value>Dateien vom Typ {0} können nicht verglichen werden.</value>
+  </data>
+  <data name="TextDiff_TooLarge" xml:space="preserve">
+    <value>Die Textdatei überschreitet die Grenze von {0} Bytes.</value>
+  </data>
+  <data name="TextConv_Unsupported" xml:space="preserve">
+    <value>textconv liest nur VisiLogic-Dateien, keine Dateien vom Typ {0}.</value>
+  </data>
 </root>

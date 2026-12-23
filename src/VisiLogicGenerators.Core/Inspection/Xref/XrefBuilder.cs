@@ -19,7 +19,7 @@ public static class XrefBuilder
     private const int MaxListed = 10;
     private const string CoilDirectName = "coil-direct";
 
-    private static readonly HashSet<int> SystemTypes =
+    internal static readonly HashSet<int> SystemTypes =
     [
         OperandTypeCodes.Input,
         OperandTypeCodes.Sb,
@@ -107,7 +107,7 @@ public static class XrefBuilder
         return new XrefQueryResult(query.Text, query.TypeName, query.From, query.To, total, items);
     }
 
-    private static List<XrefLadderUse> BuildLadderUses(
+    internal static List<XrefLadderUse> BuildLadderUses(
         (int Type, int Address) key,
         SnapshotIndex index,
         string operandText,
@@ -165,7 +165,7 @@ public static class XrefBuilder
             .ToList();
     }
 
-    private static List<XrefHmiUse> BuildHmiUses((int Type, int Address) key, SnapshotIndex index)
+    internal static List<XrefHmiUse> BuildHmiUses((int Type, int Address) key, SnapshotIndex index)
     {
         var uses = new List<XrefHmiUse>();
         foreach (var row in index.HmiOperands[key])
@@ -223,7 +223,7 @@ public static class XrefBuilder
         _ => XrefAccess.Unknown,
     };
 
-    private static string? ScreenName(SnapshotIndex index, int? screen) =>
+    internal static string? ScreenName(SnapshotIndex index, int? screen) =>
         screen is { } id && index.Pages.TryGetValue(id, out var page) ? InspectionBuilder.CleanText(page.Description) : null;
 
     private static XrefUsageSummary Summarize(List<XrefLadderUse> ladder, List<XrefHmiUse> hmi) =>
@@ -294,7 +294,7 @@ public static class XrefBuilder
     }
 
     /// <summary>Snapshot indexes built once per call so that a range query does not scan the lists linearly.</summary>
-    private sealed class SnapshotIndex
+    internal sealed class SnapshotIndex
     {
         public SnapshotIndex(InspectionSnapshot snapshot)
         {

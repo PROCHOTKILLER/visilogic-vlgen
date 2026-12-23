@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Graph_ReasonExternalWrites" xml:space="preserve">
+    <value>Zapisy z PCOM lub SCADA nie są zawarte w pliku projektu, więc każdy operand może być zmieniany także z zewnątrz.</value>
+  </data>
+  <data name="Graph_ReasonUnknownElement" xml:space="preserve">
+    <value>Znaczenie elementu o kodzie {0} nie jest znane.</value>
+  </data>
+  <data name="Graph_ReasonIndirect" xml:space="preserve">
+    <value>Adresowanie pośrednie lub blokowe: odczytywanych lub zapisywanych może być więcej operandów, niż pokazują piny.</value>
+  </data>
+  <data name="Graph_ReasonDataTable" xml:space="preserve">
+    <value>Blok Data Table: nie da się ustalić, której tabeli dotyczy.</value>
+  </data>
+  <data name="Graph_UnknownFinding" xml:space="preserve">
+    <value>Liczba miejsc: {0}: {1}.</value>
+  </data>
+  <data name="Graph_UnknownOperand" xml:space="preserve">
+    <value>Operand {0} nie występuje w projekcie.</value>
+  </data>
+  <data name="Graph_UnknownSubroutine" xml:space="preserve">
+    <value>Nieznany podprogram: {0}.</value>
+  </data>
+  <data name="Graph_UnknownDisplay" xml:space="preserve">
+    <value>Nieznany ekran: {0}.</value>
+  </data>
+  <data name="Impact_OutputWrittenByChange" xml:space="preserve">
+    <value>Wyjścia fizyczne zapisywane przez zmienione szczeble ({0}): {1}.</value>
+  </data>
+  <data name="Impact_OutputReachedIndirectly" xml:space="preserve">
+    <value>Wyjścia fizyczne zależne pośrednio od zmian ({0}): {1}.</value>
+  </data>
+  <data name="Impact_CoilConflict" xml:space="preserve">
+    <value>Operandy od tej zmiany sterowane cewkami bezpośrednimi na kilku szczeblach ({0}): {1}.</value>
+  </data>
+  <data name="Impact_NewOutputWriter" xml:space="preserve">
+    <value>Wyjścia zapisywane przez szczebel, który wcześniej nie zapisywał żadnego wyjścia ({0}): {1}.</value>
+  </data>
+  <data name="Impact_ProducerLost" xml:space="preserve">
+    <value>Operandy nadal odczytywane, których nic już nie zapisuje ({0}): {1}.</value>
+  </data>
+  <data name="Impact_ConsumerLost" xml:space="preserve">
+    <value>Operandy nadal zapisywane, których nic już nie odczytuje ({0}): {1}.</value>
+  </data>
+  <data name="Impact_UnassignedIo" xml:space="preserve">
+    <value>Nowo użyte wejścia lub wyjścia bez przypisania sprzętowego ({0}): {1}.</value>
+  </data>
+  <data name="Impact_LadderAndHmiWrite" xml:space="preserve">
+    <value>Operandy od tej zmiany zapisywane zarówno z drabinki, jak i z HMI ({0}): {1}.</value>
+  </data>
+  <data name="Impact_IndirectReach" xml:space="preserve">
+    <value>Dotknięte operandy, do których może też sięgać adresowanie pośrednie ({0}): {1}.</value>
+  </data>
+</root>
