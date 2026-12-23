@@ -249,9 +249,6 @@
   <data name="Planner_TrendExists" xml:space="preserve">
     <value>Trend '{0}' already exists in the project or in the manifest.</value>
   </data>
-  <data name="Planner_TrendRunDeprecated" xml:space="preserve">
-    <value>The 'run' field of a trend is deprecated; use 'eraseHistory' (MB bit that erases the history).</value>
-  </data>
   <data name="Planner_TrendHistoryLimit" xml:space="preserve">
     <value>The total number of trend history points ({0}) exceeds the limit of {1}; reduce 'historyPoints' or the number of curves.</value>
   </data>

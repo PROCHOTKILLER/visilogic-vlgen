@@ -57,11 +57,8 @@
   <data name="HistoryPointsMinimum" xml:space="preserve">
     <value>'historyPoints' must be at least {0}</value>
   </data>
-  <data name="EraseHistoryAndRun" xml:space="preserve">
-    <value>give only 'eraseHistory' (the field 'run' is its deprecated alias)</value>
-  </data>
-  <data name="EraseHistoryRequired" xml:space="preserve">
-    <value>'eraseHistory' is required</value>
+  <data name="TrendRunRequired" xml:space="preserve">
+    <value>'run' is required (MB bit that runs the trend)</value>
   </data>
   <data name="FieldError" xml:space="preserve">
     <value>field '{0}': {1}</value>

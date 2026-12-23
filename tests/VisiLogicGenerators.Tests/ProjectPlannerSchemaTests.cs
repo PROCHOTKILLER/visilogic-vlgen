@@ -20,7 +20,7 @@ public sealed class ProjectPlannerSchemaTests
         """;
 
     private const string TrendManifest = """
-        {"trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"eraseHistory":"MB 120","curves":[{"name":"A","operand":"MI 1"}]}]}
+        {"trends":[{"name":"T1","samplingInterval":10,"historyPoints":100,"run":"MB 120","curves":[{"name":"A","operand":"MI 1"}]}]}
         """;
 
     private static readonly (string Table, string Column)[] LegacyColumns =

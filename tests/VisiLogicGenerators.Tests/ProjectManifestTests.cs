@@ -8,7 +8,7 @@ public sealed class ProjectManifestTests
     private const string Valid = """
         {
           "operands":[{"address":"MB 100","description":"Start pompy","powerUp":"1"},{"address":"MI 5"}],
-          "trends":[{"name":"Poziom","samplingInterval":10,"historyPoints":200,"eraseHistory":"MB 120",
+          "trends":[{"name":"Poziom","samplingInterval":10,"historyPoints":200,"run":"MB 120",
                      "curves":[{"name":"Zbiornik","operand":"MI 10"},{"name":"Cisnienie","operand":"MI 11","min":0,"max":500}]}]
         }
         """;
@@ -27,8 +27,7 @@ public sealed class ProjectManifestTests
         Assert.Null(resolved.Operands[1].PowerUp);
 
         var trend = Assert.Single(resolved.Trends);
-        Assert.Equal(120, trend.EraseHistoryAddress);
-        Assert.False(trend.UsesLegacyRunKey);
+        Assert.Equal(120, trend.RunBitAddress);
         Assert.Null(trend.DescriptionAddress);
         Assert.Equal(2, trend.Curves.Count);
         Assert.Equal(1000, trend.Curves[0].Max);
@@ -40,38 +39,28 @@ public sealed class ProjectManifestTests
         "{\"trends\":[{\"name\":\"T\",\"samplingInterval\":10,\"historyPoints\":100," + keys + ",\"curves\":[{\"name\":\"A\",\"operand\":\"MI 1\"}]}]}";
 
     [Fact]
-    public void Resolve_TrendWithLegacyRunKey_MarksLegacyAndKeepsAddress()
+    public void Parse_TrendWithEraseHistoryKey_IsRejectedAndNamesTheKey()
     {
-        var resolved = ProjectManifest.Parse(TrendJson("\"run\":\"MB 120\"")).Resolve(BaseDirectory);
+        var exception = Assert.Throws<InvalidDataException>(
+            () => ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MB 120\"")));
 
-        var trend = Assert.Single(resolved.Trends);
-        Assert.Equal(120, trend.EraseHistoryAddress);
-        Assert.True(trend.UsesLegacyRunKey);
+        Assert.Contains("eraseHistory", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Resolve_TrendWithBothEraseHistoryAndRun_IsRejected()
-    {
-        var exception = Assert.Throws<DefinitionException>(
-            () => ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MB 120\",\"run\":\"MB 121\"")).Resolve(BaseDirectory));
-
-        Assert.Contains(exception.Issues, i => i.Message.Contains("give only 'eraseHistory'", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void Resolve_TrendWithoutEraseHistory_IsRejected()
+    public void Resolve_TrendWithoutRun_IsRejected()
     {
         var exception = Assert.Throws<DefinitionException>(
             () => ProjectManifest.Parse(TrendJson("\"descriptionOperand\":\"MI 5\"")).Resolve(BaseDirectory));
 
-        Assert.Contains(exception.Issues, i => i.Message.Contains("'eraseHistory' is required", StringComparison.Ordinal));
+        Assert.Contains(exception.Issues, i => i.Message.Contains("'run' is required", StringComparison.Ordinal));
     }
 
     [Fact]
     public void Resolve_TrendDescriptionOperandNotMi_IsRejected()
     {
         var exception = Assert.Throws<DefinitionException>(
-            () => ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MB 120\",\"descriptionOperand\":\"MB 3\"")).Resolve(BaseDirectory));
+            () => ProjectManifest.Parse(TrendJson("\"run\":\"MB 120\",\"descriptionOperand\":\"MB 3\"")).Resolve(BaseDirectory));
 
         Assert.Contains(exception.Issues, i => i.Message.Contains("descriptionOperand", StringComparison.Ordinal));
     }
@@ -79,19 +68,19 @@ public sealed class ProjectManifestTests
     [Fact]
     public void Resolve_TrendDescriptionOperandMi_IsResolved()
     {
-        var resolved = ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MB 120\",\"descriptionOperand\":\"MI 112\"")).Resolve(BaseDirectory);
+        var resolved = ProjectManifest.Parse(TrendJson("\"run\":\"MB 120\",\"descriptionOperand\":\"MI 112\"")).Resolve(BaseDirectory);
 
         var trend = Assert.Single(resolved.Trends);
         Assert.Equal(112, trend.DescriptionAddress);
     }
 
     [Fact]
-    public void Resolve_TrendEraseHistoryNotMb_IsRejected()
+    public void Resolve_TrendRunNotMb_IsRejected()
     {
         var exception = Assert.Throws<DefinitionException>(
-            () => ProjectManifest.Parse(TrendJson("\"eraseHistory\":\"MI 4\"")).Resolve(BaseDirectory));
+            () => ProjectManifest.Parse(TrendJson("\"run\":\"MI 4\"")).Resolve(BaseDirectory));
 
-        Assert.Contains(exception.Issues, i => i.Message.Contains("'eraseHistory' must be an MB bit", StringComparison.Ordinal));
+        Assert.Contains(exception.Issues, i => i.Message.Contains("'run' must be an MB bit", StringComparison.Ordinal));
     }
 
     [Fact]

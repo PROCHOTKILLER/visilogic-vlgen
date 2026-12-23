@@ -42,7 +42,8 @@ public sealed record VerifyHmiElementRow(int Id, int DisplayId, int Guid);
 
 public sealed record VerifyHmiOperandRow(int ElementId, int Type, int Address);
 
-public sealed record VerifyTrendRow(int TrendId, int HistoryPoints, int CurveCount);
+/// <summary>A trend; <see cref="RunBit"/> is the MB address that runs it, or null when unknown (the Run bit check then skips the trend).</summary>
+public sealed record VerifyTrendRow(int TrendId, int HistoryPoints, int CurveCount, int? RunBit = null);
 
 /// <summary>
 /// The check scope determined by the database schema: the <c>DownloadDLUs</c> register and the GUIDs of functions, screens and HMI elements.
@@ -122,6 +123,9 @@ public sealed class ProjectVerifySnapshot
     public IReadOnlyList<(int Guid, int TopicType)> Dlus { get; init; } = [];
 
     public IReadOnlyList<VerifyTrendRow> Trends { get; init; } = [];
+
+    /// <summary>MB addresses that something in the project can set to 1; read only when a trend has a known Run bit.</summary>
+    public IReadOnlySet<int> SettableBits { get; init; } = new HashSet<int>();
 
     /// <summary>True when the database has the hardware tables (<c>HW_Elements</c>, <c>HW_Elements_Operands</c>); without them the PRJ127-PRJ132 checks are skipped.</summary>
     public bool HasHardware { get; init; }
@@ -269,6 +273,7 @@ public static partial class ProjectVerifier
         CheckElementOverlap(snapshot, report);
         CheckJunctions(snapshot, report);
         CheckTrends(snapshot, settings, report);
+        CheckTrendRunBits(snapshot, report);
         CheckHardware(snapshot, settings, report);
         CheckHmiText(snapshot, report);
         CheckHmiOverlap(snapshot, report);
@@ -629,19 +634,6 @@ public static partial class ProjectVerifier
             Msg.Format(CoreText.Verification_JunctionGaps, flagged.Count, sample, suffix));
     }
 
-    private static void CheckTrends(ProjectVerifySnapshot snapshot, ProjectVerifyOptions options, VerificationReport report)
-    {
-        // [ALGORITHM AND MATH]
-        // The compiler computes SUM(HistoryPoints) after joining Trends with Curves, i.e. points times the number of curves of a trend.
-        long used = snapshot.Trends.Sum(t => (long)t.HistoryPoints * t.CurveCount);
-        if (used > options.TrendHistoryLimit)
-        {
-            report.Warning(
-                ProjectIssueCodes.VerifyTrendHistory,
-                Msg.Format(CoreText.Verification_TrendHistory, used, options.TrendHistoryLimit));
-        }
-    }
-
     private static void Report(VerificationReport report, string code, string message, List<int> ids)
     {
         if (ids.Count == 0)
@@ -675,6 +667,23 @@ public static partial class ProjectVerifier
             dataTablesProblem = problem;
         }
 
+        var elements = ProjectDb.Query(
+            connection,
+            "SELECT ElmntID, StripID, ElmntType, Xs, Ys, Dx, Dy FROM LdrElements",
+            r => new VerifyLdrElementRow(
+                ProjectDb.ToInt(r[0]),
+                ProjectDb.ToInt(r[1]),
+                ProjectDb.ToInt(r[2]),
+                ProjectDb.ToInt(r[3]),
+                ProjectDb.ToInt(r[4]),
+                ProjectDb.ToInt(r[5]),
+                ProjectDb.ToInt(r[6])));
+        var hmiPurposes = ReadHmiPurposes(connection, profile);
+        var trends = ReadTrends(connection, profile, curveCounts);
+        var settableBits = trends.Exists(t => t.RunBit is not null)
+            ? ReadSettableBits(connection, profile, elements, hmiPurposes)
+            : new HashSet<int>();
+
         // [WARNINGS AND CONSEQUENCES]
         // The ProjectTable 58 and 121 values are neither stored nor printed: only the signature state goes into the snapshot.
         return new ProjectVerifySnapshot
@@ -694,17 +703,7 @@ public static partial class ProjectVerifier
                 connection,
                 "SELECT StripID, FuncID, SeqNum, IsReturnStrip FROM LdrStrips",
                 r => new VerifyStripRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), ProjectDb.ToInt(r[2]), ProjectDb.ToInt(r[3]) != 0)),
-            Elements = ProjectDb.Query(
-                connection,
-                "SELECT ElmntID, StripID, ElmntType, Xs, Ys, Dx, Dy FROM LdrElements",
-                r => new VerifyLdrElementRow(
-                    ProjectDb.ToInt(r[0]),
-                    ProjectDb.ToInt(r[1]),
-                    ProjectDb.ToInt(r[2]),
-                    ProjectDb.ToInt(r[3]),
-                    ProjectDb.ToInt(r[4]),
-                    ProjectDb.ToInt(r[5]),
-                    ProjectDb.ToInt(r[6]))),
+            Elements = elements,
             Bindings = ProjectDb.Query(
                 connection,
                 "SELECT ElmntID, Elmnt_Oprnd_Type, Elmnt_Oprnd_Adrs FROM LdrElmsOprs",
@@ -728,18 +727,14 @@ public static partial class ProjectVerifier
                     "SELECT [Guid], TopicType FROM DownloadDLUs",
                     r => (Guid: ProjectDb.ToInt(r[0]), TopicType: ProjectDb.ToInt(r[1])))
                 : [],
-            Trends = profile.HasTrends
-                ? ProjectDb.Query(
-                    connection,
-                    "SELECT TrendID, HistoryPoints FROM Trends",
-                    r => new VerifyTrendRow(ProjectDb.ToInt(r[0]), ProjectDb.ToInt(r[1]), curveCounts.GetValueOrDefault(ProjectDb.ToInt(r[0]))))
-                : [],
+            Trends = trends,
+            SettableBits = settableBits,
             HasHardware = profile.HasHardware,
             HwElements = profile.HasHardware ? ReadHwElements(connection) : [],
             HwOperands = profile.HasHardware ? ReadHwOperands(connection) : [],
             HmiElementVariables = ReadHmiElementVariables(connection, profile),
             HmiLayout = ReadHmiLayout(connection, profile),
-            HmiPurposes = ReadHmiPurposes(connection, profile),
+            HmiPurposes = hmiPurposes,
             Fonts = ReadFonts(connection, profile),
             Signature = signature,
             Scope = ProjectVerifyScope.FromProfile(profile),

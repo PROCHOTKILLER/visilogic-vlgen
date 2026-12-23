@@ -696,6 +696,9 @@
   <data name="Verification_TrendHistory" xml:space="preserve">
     <value>Die Summe der Trendhistorie ({0}) überschreitet das Limit {1}; der Download wird blockiert (Fehler 56).</value>
   </data>
+  <data name="Verification_TrendNeverRuns" xml:space="preserve">
+    <value>Trend(s) {0}{1}: Nichts im Projekt setzt das Run-Bit (kein SET beim Einschalten, kein Schreibzugriff aus Ladder oder HMI), daher zeichnet der Trend nichts auf, sofern PCOM/SCADA, indirekte Adressierung oder ein Blockschreibzugriff das Bit nicht setzt.</value>
+  </data>
   <data name="Verification_HwUnitCount" xml:space="preserve">
     <value>HW_Elements enthält {0} Hauptgeräte (GeneralType 1, RailIndex -1); genau eines ist erforderlich.</value>
   </data>

@@ -351,6 +351,39 @@ public sealed class ProjectVerifierTests
         Assert.True(report.Has(ProjectIssueCodes.VerifyTrendHistory));
     }
 
+    private static ProjectVerifySnapshot TrendWithRunBit(int? runBit, params int[] settableBits) => new()
+    {
+        Trends = [new VerifyTrendRow(1, 100, 2, runBit)],
+        SettableBits = new HashSet<int>(settableBits),
+        Dlus = [(0, 0)],
+        Signature = ProjectSignatureState.Verified,
+    };
+
+    [Fact]
+    public void Verify_TrendRunBitNeverSet_ReportsPrj139AsWarning()
+    {
+        var report = ProjectVerifier.Verify(TrendWithRunBit(120, 121));
+
+        Assert.True(report.Has(ProjectIssueCodes.VerifyTrendNeverRuns));
+        Assert.True(report.IsValid);
+    }
+
+    [Fact]
+    public void Verify_TrendRunBitSettable_HasNoPrj139()
+    {
+        var report = ProjectVerifier.Verify(TrendWithRunBit(120, 120));
+
+        Assert.False(report.Has(ProjectIssueCodes.VerifyTrendNeverRuns));
+    }
+
+    [Fact]
+    public void Verify_TrendWithoutRunBitData_SkipsPrj139()
+    {
+        var report = ProjectVerifier.Verify(TrendWithRunBit(null));
+
+        Assert.False(report.Has(ProjectIssueCodes.VerifyTrendNeverRuns));
+    }
+
     [Theory]
     [InlineData(ProjectSignatureState.Missing)]
     [InlineData(ProjectSignatureState.BadTimestamp)]

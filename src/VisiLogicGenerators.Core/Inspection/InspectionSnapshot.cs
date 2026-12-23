@@ -108,7 +108,7 @@ public sealed record HmiElementRow(int Id, int DisplayId)
 /// An operand used in HMI, trend and curve table columns that <c>HMI_Operands</c> does not reflect (a source for <c>xref</c>).
 /// </summary>
 /// <param name="Source">Source table: HMI_Elements, Pages, HMIJumps, Trends or Curves.</param>
-/// <param name="Role">Column role, e.g. enabled, highlight, keypadSuccess, isDisplayed, jump, eraseHistory.</param>
+/// <param name="Role">Column role, e.g. enabled, highlight, keypadSuccess, isDisplayed, jump, run.</param>
 /// <param name="OwnerId">Id of the element, screen, trend or curve (the screen number for jumps).</param>
 /// <param name="PageId">Screen the use belongs to (null for trends and curves).</param>
 /// <param name="TypeCode">Operand type code (for columns without a separate type column, a constant from the column definition).</param>

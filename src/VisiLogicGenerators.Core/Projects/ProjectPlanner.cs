@@ -924,7 +924,7 @@ public static partial class ProjectPlanner
                     Touch(HmiCodes.OperandMi, curve.OperandAddress, null, null);
                 }
 
-                Touch(HmiCodes.OperandMb, trend.EraseHistoryAddress, null, null);
+                Touch(HmiCodes.OperandMb, trend.RunBitAddress, null, null);
                 var descriptionType = 0;
                 var descriptionAddress = 0;
                 if (trend.DescriptionAddress is { } description)
@@ -934,18 +934,13 @@ public static partial class ProjectPlanner
                     descriptionAddress = description;
                 }
 
-                if (trend.UsesLegacyRunKey)
-                {
-                    Warning(ProjectIssueCodes.TrendLegacyRunKey, ProjectText.Planner_TrendRunDeprecated, place);
-                }
-
                 total += (long)trend.HistoryPoints * trend.Curves.Count;
                 _trends.Add(new PlannedTrend(
                     trendId,
                     trend.Name,
                     trend.SamplingInterval,
                     trend.HistoryPoints,
-                    trend.EraseHistoryAddress,
+                    trend.RunBitAddress,
                     curves,
                     descriptionType,
                     descriptionAddress));

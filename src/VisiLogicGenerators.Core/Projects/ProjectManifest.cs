@@ -98,7 +98,7 @@ public sealed class ProjectCurveDefinition
 }
 
 /// <summary>Trend (value recorder) with 1..8 curves.</summary>
-[Description("Trend: name, sampling interval, number of history points, MB bit that erases the history, and curves.")]
+[Description("Trend: name, sampling interval, number of history points, MB bit that runs the trend, and curves.")]
 public sealed class ProjectTrendDefinition
 {
     [Description("Trend name (unique, max. 50 characters); the 'trend' field of a screen element refers to it.")]
@@ -110,10 +110,7 @@ public sealed class ProjectTrendDefinition
     [Description("Number of history points per curve, minimum 50.")]
     public int? HistoryPoints { get; set; }
 
-    [Description("MB bit that erases the trend history (VisiLogic column Trends.EraseHistoryOpAddress), e.g. 'MB 120'. Replaces the deprecated field 'run'.")]
-    public string? EraseHistory { get; set; }
-
-    [Description("Deprecated alias of the field eraseHistory (MB bit that erases the history); use eraseHistory.")]
+    [Description("MB bit that runs the trend: 0 to 1 clears the history and starts recording, 1 records, 1 to 0 stops and keeps the history; a bit that stays 0 records nothing. Example: 'MB 120' (VisiLogic column Trends.EraseHistoryOpAddress).")]
     public string? Run { get; set; }
 
     [Description("Optional MI operand of the trend description (Trends.DescriptionOperandType/Address), e.g. 'MI 112'; omitted = 0/0 as before.")]
@@ -208,15 +205,14 @@ public sealed record ResolvedHardware(
 public sealed record ResolvedCurve(string Name, int OperandAddress, int Min, int Max, int Color);
 
 /// <summary>Validated trend.</summary>
-/// <remarks><see cref="UsesLegacyRunKey"/> is true when the erase bit was given with the deprecated field 'run'; <see cref="DescriptionAddress"/> is the optional description MI.</remarks>
+/// <remarks><see cref="RunBitAddress"/> is the MB bit that runs the trend; <see cref="DescriptionAddress"/> is the optional description MI.</remarks>
 public sealed record ResolvedTrend(
     string Name,
     int SamplingInterval,
     int HistoryPoints,
-    int EraseHistoryAddress,
+    int RunBitAddress,
     IReadOnlyList<ResolvedCurve> Curves,
-    int? DescriptionAddress = null,
-    bool UsesLegacyRunKey = false);
+    int? DescriptionAddress = null);
 
 /// <summary>Validated manifest operand (a null <see cref="PowerUp"/> = power-up unchanged).</summary>
 public sealed record ResolvedOperand(int TypeCode, int Address, string TypeName, string Description, decimal? PowerUp);
@@ -633,34 +629,23 @@ public sealed class ProjectManifest
             errors.Add(location, Msg.Format(ManifestText.HistoryPointsMinimum, MinHistoryPoints));
         }
 
-        // [INTENT AND RATIONALE] Exactly one of the fields: 'eraseHistory' or its deprecated alias 'run'.
-        var erase = 0;
-        var hasErase = entry.EraseHistory is not null;
-        var hasRun = entry.Run is not null;
-        var usesLegacy = !hasErase && hasRun;
-        if (hasErase && hasRun)
+        // [INTENT AND RATIONALE] The Run bit is mandatory: without it VisiLogic has no operand that starts the recording.
+        var runBit = 0;
+        if (entry.Run is null)
         {
-            errors.Add(location, ManifestText.EraseHistoryAndRun);
+            errors.Add(location, ManifestText.TrendRunRequired);
         }
-        else if (!hasErase && !hasRun)
+        else if (!OperandAddress.TryParse(entry.Run, out var runAddress, out var runError))
         {
-            errors.Add(location, ManifestText.EraseHistoryRequired);
+            errors.Add(location, Msg.Format(ManifestText.FieldError, "run", runError));
+        }
+        else if (runAddress.Type != "MB" || runAddress.Index > HmiCodes.MaxOperandAddress)
+        {
+            errors.Add(location, Msg.Format(ManifestText.MustBeMbBit, "run"));
         }
         else
         {
-            var fieldName = hasErase ? "eraseHistory" : "run";
-            if (!OperandAddress.TryParse(hasErase ? entry.EraseHistory : entry.Run, out var eraseAddress, out var eraseError))
-            {
-                errors.Add(location, Msg.Format(ManifestText.FieldError, fieldName, eraseError));
-            }
-            else if (eraseAddress.Type != "MB" || eraseAddress.Index > HmiCodes.MaxOperandAddress)
-            {
-                errors.Add(location, Msg.Format(ManifestText.MustBeMbBit, fieldName));
-            }
-            else
-            {
-                erase = eraseAddress.Index;
-            }
+            runBit = runAddress.Index;
         }
 
         int? descriptionAddress = null;
@@ -699,7 +684,7 @@ public sealed class ProjectManifest
 
         return errors.Count > before
             ? null
-            : new ResolvedTrend(name, entry.SamplingInterval!.Value, entry.HistoryPoints!.Value, erase, curves, descriptionAddress, usesLegacy);
+            : new ResolvedTrend(name, entry.SamplingInterval!.Value, entry.HistoryPoints!.Value, runBit, curves, descriptionAddress);
     }
 
     private static ResolvedCurve? ResolveCurve(ProjectCurveDefinition? curve, int index, string location, DefinitionErrors errors)

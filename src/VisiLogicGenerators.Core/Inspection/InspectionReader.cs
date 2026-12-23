@@ -39,7 +39,7 @@ public static class InspectionReader
         new("Pages", "isDisplayed", "Id", "Id", "IsDisplayedOpType", "IsDisplayedOpAddress", 0, "write"),
         new("HMIJumps", "jump", "PageNum", "PageNum", "JumpOpType", "JumpOpAddress", 0, "read"),
         new("HMIJumps", "jumpDisplay", "PageNum", "PageNum", "DispOpType", "DispOpAddress", 0, "read"),
-        new("Trends", "eraseHistory", "TrendID", null, null, "EraseHistoryOpAddress", OperandTypeCodes.Mb, "write"),
+        new("Trends", "run", "TrendID", null, null, "EraseHistoryOpAddress", OperandTypeCodes.Mb, "read"),
         new("Trends", "description", "TrendID", null, "DescriptionOperandType", "DescriptionOperandAddress", 0, "read"),
         new("Curves", "curveLink", "CurveID", null, null, "CurveLinkOpAddess", OperandTypeCodes.Mi, "read"),
         new("Curves", "storage", "CurveID", null, "StorageOprndType", "StorageOprndAddress", 0, "read"),

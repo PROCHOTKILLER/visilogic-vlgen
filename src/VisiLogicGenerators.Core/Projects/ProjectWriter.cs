@@ -800,7 +800,7 @@ public static partial class ProjectWriter
                 connection,
                 transaction))
             {
-                Add(command, Int(trend.TrendId), Int(trend.SamplingInterval), Int(trend.HistoryPoints), Int(trend.EraseHistoryAddress), Text(trend.Name), Int(trend.DescriptionOperandType), Int(trend.DescriptionOperandAddress));
+                Add(command, Int(trend.TrendId), Int(trend.SamplingInterval), Int(trend.HistoryPoints), Int(trend.RunBitAddress), Text(trend.Name), Int(trend.DescriptionOperandType), Int(trend.DescriptionOperandAddress));
                 command.ExecuteNonQuery();
             }
 

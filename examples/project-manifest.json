@@ -2,7 +2,8 @@
   "operands": [
     { "address": "MB 24", "description": "Start pompy 1 (HMI)" },
     { "address": "MB 25", "description": "Stop pompy 1 (HMI)" },
-    { "address": "MI 11", "description": "Poziom minimalny [%]", "powerUp": "10" }
+    { "address": "MI 11", "description": "Poziom minimalny [%]", "powerUp": "10" },
+    { "address": "MB 120", "description": "Zapis trendu (1 = zapisuje)", "powerUp": "2" }
   ],
   "subroutines": [
     { "file": "subroutine.json" }
@@ -13,7 +14,7 @@
       "name": "TrendPoziom",
       "samplingInterval": 10,
       "historyPoints": 500,
-      "eraseHistory": "MB 120",
+      "run": "MB 120",
       "curves": [
         { "name": "Poziom zbiornika", "operand": "MI 10", "min": 0, "max": 100 },
         { "name": "Poziom minimalny", "operand": "MI 11", "min": 0, "max": 100 }
