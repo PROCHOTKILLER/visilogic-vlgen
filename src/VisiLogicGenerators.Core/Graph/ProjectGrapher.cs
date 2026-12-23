@@ -28,7 +28,8 @@ public static class ProjectGrapher
         return new GraphResult(report, [.. reading.Issues, .. Findings(graph.Unknown)]);
     }
 
-    private static List<ToolIssue> Findings(IReadOnlyList<GraphUnknown> unknown)
+    /// <summary>One finding per code for everything the project file cannot prove.</summary>
+    internal static List<ToolIssue> Findings(IReadOnlyList<GraphUnknown> unknown)
     {
         var findings = new List<ToolIssue>();
         foreach (var group in unknown.GroupBy(u => u.Code, StringComparer.Ordinal))

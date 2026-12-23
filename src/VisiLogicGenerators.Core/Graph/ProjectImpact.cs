@@ -28,6 +28,10 @@ public static class ProjectImpact
         var diff = ProjectDiffBuilder.Build(before.Report, after.Report, DiffSections.All);
         var result = ImpactAnalyzer.Analyze(before, after, diff, depth);
         var report = baseName is null ? result.Report : result.Report with { Base = baseName };
-        return new ImpactResult(report, [.. ProjectReading.MergeIssues(before, after), .. result.Issues]);
+
+        // [INTENT AND RATIONALE] What the file cannot prove must be visible as findings, not only as a number in the summary.
+        return new ImpactResult(
+            report,
+            [.. ProjectReading.MergeIssues(before, after), .. result.Issues, .. ProjectGrapher.Findings(report.Unknown)]);
     }
 }
