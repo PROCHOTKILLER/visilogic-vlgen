@@ -22,6 +22,7 @@ internal static class DisplayDetailsBuilder
     private const int PurposeVariable = 1;
     private const int PurposeTouch = 2;
     private const int PurposeVisibility = 5;
+    private const int TouchKeypadEntry = -2;
 
     public static List<DisplayElementInfo> Build(InspectionSnapshot snapshot, int displayId, List<ToolIssue> issues)
     {
@@ -127,7 +128,8 @@ internal static class DisplayDetailsBuilder
             Compare(CoreText.Inspection_FieldVariable, Normalize(varType, varAddress), Operand(operands, PurposeVariable), differences);
         }
 
-        if (row.TouchOprndAddr is { } touch)
+        // -2 means a keypad entry field: it is valid both with and without a purpose 2 row (the same rule as in verify project).
+        if (row.TouchOprndAddr is { } touch && touch != TouchKeypadEntry)
         {
             Compare(CoreText.Inspection_FieldTouch, Normalize(OperandTypeCodes.Mb, touch), Operand(operands, PurposeTouch), differences);
         }

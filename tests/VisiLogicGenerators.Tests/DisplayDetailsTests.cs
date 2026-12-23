@@ -115,6 +115,14 @@ public sealed class DisplayDetailsTests
     }
 
     [Fact]
+    public void Build_KeypadEntryTouchColumn_IsNotAMismatch()
+    {
+        var result = Build(Snapshot(touchAddr: -2), "1");
+
+        Assert.DoesNotContain(result.Issues, i => i.Code == InspectionIssueCodes.MirrorColumnMismatch);
+    }
+
+    [Fact]
     public void ToJson_DisplayDetails_IsCamelCaseAndOmitsNulls()
     {
         var result = Build(Snapshot(), "1");
