@@ -10,7 +10,7 @@
 
 Every generator has a matching `verify` command. `inspect`, `xref`, `diff`, `graph` and `impact` read existing projects (also versions stored in git) without modifying them. The source project is never overwritten: results always go to a new file.
 
-> **This is the compatibility branch for Windows 7 SP1 and 8.1.** It builds the same program for **.NET Framework 4.8**, because .NET 10 does not support these systems. On Windows 10 and 11 use the regular version from the [`main`](../../tree/main) branch.
+> **This is the compatibility branch for Windows 7 SP1 and 8.1.** It builds the same program for **.NET Framework 4.8**, because .NET 10 does not support these systems. On Windows 10 and 11 use the regular version from the [`main`](../../tree/main) branch. Ready-made packages of both are in the same [release](../../releases/latest) under the same version number; the file for this branch is `vlgen-<version>-net48-x86.zip`.
 
 What changed between versions, with upgrade notes: [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -36,11 +36,11 @@ What changed between versions, with upgrade notes: [`CHANGELOG.md`](CHANGELOG.md
 
 Microsoft no longer supports Windows 7 and 8.1. Keep such a computer away from the internet.
 
-> **Status of the tests:** the unit tests and the generation of complete projects run on a current Windows with .NET Framework. The program has not been tested on Windows 7 and 8.1 yet.
+> **Status of the tests:** the unit tests and the generation of complete projects run on a current Windows with .NET Framework. A trial run on Windows 7 showed no problems. The program has not been tested on Windows 8.1 yet.
 
 ## Download
 
-Every successful CI run of this branch has the artifact `vlgen-net48-x86`: a folder with `vlgen.exe`, its libraries, `appsettings.json` and `templates\`. Copy the whole folder: `vlgen.exe` does not start without the libraries next to it.
+The file `vlgen-<version>-net48-x86.zip` of a [release](../../releases/latest), and the artifact `vlgen-net48-x86` of every successful CI run of this branch, contain a folder with `vlgen.exe`, its libraries, `appsettings.json` and `templates\`. Copy the whole folder: `vlgen.exe` does not start without the libraries next to it.
 
 ## Usage
 
