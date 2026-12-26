@@ -13,6 +13,8 @@
     <!-- Core shows its internals to Tests; embedded polyfills stay private to each assembly and do not clash. -->
     <PolyUseEmbeddedAttribute>true</PolyUseEmbeddedAttribute>
     <PolyArgumentExceptions>true</PolyArgumentExceptions>
+    <!-- Interpolated string handler, needed by string.Create(IFormatProvider, ...); Polyfill leaves it out by default. -->
+    <PolyStringInterpolation>true</PolyStringInterpolation>
     <!-- Localization: neutral resources are English; German and Polish are satellite assemblies.
          InvariantGlobalization stays off, otherwise the UI culture could not be switched. -->
     <NeutralLanguage>en</NeutralLanguage>
