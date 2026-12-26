@@ -303,7 +303,7 @@ internal static class LadderManifestResolver
 
         try
         {
-            return new Dictionary<(int TypeCode, int Address), VlxOperandInfo>(dummy.Resolve(location).OperandInfo);
+            return dummy.Resolve(location).OperandInfo.ToDictionary();
         }
         catch (DefinitionException ex)
         {
@@ -773,7 +773,7 @@ internal static class LadderManifestResolver
             try
             {
                 var spec = source.Resolve(location);
-                return spec with { OperandInfo = new Dictionary<(int TypeCode, int Address), VlxOperandInfo>(info) };
+                return spec with { OperandInfo = info.ToDictionary() };
             }
             catch (DefinitionException ex)
             {

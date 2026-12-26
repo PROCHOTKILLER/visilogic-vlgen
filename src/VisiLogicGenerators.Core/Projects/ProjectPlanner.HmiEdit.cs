@@ -36,7 +36,7 @@ public static partial class ProjectPlanner
             IsClone = isClone;
             DisplayId = source.DisplayId;
             Original = Columns(source);
-            Values = new Dictionary<string, object?>(values, StringComparer.OrdinalIgnoreCase);
+            Values = values.ToDictionary(StringComparer.OrdinalIgnoreCase);
             Operands = [.. operands];
             Baseline = new Dictionary<string, object?>(Values, StringComparer.OrdinalIgnoreCase);
             BaselineOperands = [.. Operands];

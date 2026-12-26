@@ -84,7 +84,7 @@ public static partial class ProjectWriter
         {
             var source = ReadFirstRow(connection, transaction, "SELECT * FROM HMI_Elements WHERE ID = ?", Int(clone.SourceId))
                 ?? throw new InvalidDataException(Msg.Format(ProjectText.Writer_CloneSourceMissing, clone.SourceId));
-            InsertRowCopy(connection, transaction, "HMI_Elements", source, new Dictionary<string, object?>(clone.Overrides, StringComparer.OrdinalIgnoreCase));
+            InsertRowCopy(connection, transaction, "HMI_Elements", source, clone.Overrides.ToDictionary(StringComparer.OrdinalIgnoreCase));
 
             foreach (var operand in clone.Operands)
             {

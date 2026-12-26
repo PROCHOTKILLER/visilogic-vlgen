@@ -203,8 +203,8 @@ public static class HmiPropertyBag
     {
         ArgumentNullException.ThrowIfNull(bag);
         var properties = Parse(bag).ToList();
-        var pendingInts = new Dictionary<string, int>(ints ?? new Dictionary<string, int>(), StringComparer.OrdinalIgnoreCase);
-        var pendingTexts = new Dictionary<string, string>(texts ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+        var pendingInts = (ints ?? new Dictionary<string, int>()).ToDictionary(StringComparer.OrdinalIgnoreCase);
+        var pendingTexts = (texts ?? new Dictionary<string, string>()).ToDictionary(StringComparer.OrdinalIgnoreCase);
         if (pendingInts.Count == 0 && pendingTexts.Count == 0)
         {
             return (byte[])bag.Clone();

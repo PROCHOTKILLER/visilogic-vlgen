@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Polyfills;
 using VisiLogicGenerators.Core.Common;
 using VisiLogicGenerators.Core.Operands;
@@ -60,6 +61,25 @@ public sealed class CompatibilityLayerTests
         Assert.Equal("1,5 [  7]", string.Create(german, $"{1.5} [{7,3}]"));
         Assert.Equal("1.50", string.Create(CultureInfo.InvariantCulture, $"{1.5:F2}"));
     }
+
+    [Fact]
+    public void AppendLine_UsesTheGivenCulture()
+    {
+        var text = new StringBuilder();
+
+        text.AppendLine(CultureInfo.GetCultureInfo("de-DE"), $"{1.5}").AppendLine(CultureInfo.InvariantCulture, $"{1.5}");
+
+        Assert.Equal("1,5\r\n1.5\r\n", text.ToString());
+    }
+
+    [Theory]
+    [InlineData("Recipe 1~", true)]
+    [InlineData("", true)]
+    [InlineData(null, true)]
+    [InlineData("Zażółć", false)]
+    [InlineData("a\u0080", false)]
+    public void AsciiIsValid_RejectsCharactersFrom128(string? text, bool expected) =>
+        Assert.Equal(expected, Ascii.IsValid(text));
 
     [Theory]
     [InlineData("a, b ,c", new[] { "a", "b", "c" })]

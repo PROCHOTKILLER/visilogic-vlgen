@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace Polyfills;
 
@@ -68,6 +69,13 @@ internal static class CompatExtensions
                 && path[0] is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z');
         }
     }
+
+    /// <summary>Appends interpolated text formatted with the given culture, and a line end.</summary>
+    public static StringBuilder AppendLine(
+        this StringBuilder builder,
+        IFormatProvider? provider,
+        [InterpolatedStringHandlerArgument(nameof(provider))] ref DefaultInterpolatedStringHandler handler) =>
+        builder.AppendLine(handler.ToStringAndClear());
 
     private static bool IsSeparator(char character) =>
         character == Path.DirectorySeparatorChar || character == Path.AltDirectorySeparatorChar;

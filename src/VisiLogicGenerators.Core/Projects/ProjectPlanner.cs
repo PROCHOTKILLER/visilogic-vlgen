@@ -355,7 +355,7 @@ public static partial class ProjectPlanner
         private static VlxSubroutineSpec Merge(VlxSubroutineSpec target, IEnumerable<VlxSubroutineSpec> appended)
         {
             var rungs = target.Rungs.ToList();
-            var info = new Dictionary<(int TypeCode, int Address), VlxOperandInfo>(target.OperandInfo);
+            var info = target.OperandInfo.ToDictionary();
             foreach (var extra in appended)
             {
                 rungs.AddRange(extra.Rungs);
