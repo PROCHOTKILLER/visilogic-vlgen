@@ -217,7 +217,9 @@ public static class ModelPackSerializer
                     var number = (float)value;
                     if (float.IsFinite(number))
                     {
-                        writer.WriteNumberValue(number);
+                        // [INTENT AND RATIONALE]
+                        // On .NET Framework WriteNumberValue writes more digits than on .NET 10 (12.3000002 instead of 12.3).
+                        writer.WriteRawValue(RoundTripText.Format(number));
                     }
                     else
                     {
@@ -234,7 +236,7 @@ public static class ModelPackSerializer
                     var number = (double)value;
                     if (double.IsFinite(number))
                     {
-                        writer.WriteNumberValue(number);
+                        writer.WriteRawValue(RoundTripText.Format(number));
                     }
                     else
                     {

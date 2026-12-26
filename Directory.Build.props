@@ -6,13 +6,18 @@
     <Product>VisiLogic Element Generators</Product>
     <Company>wiking.tech</Company>
     <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
+    <!-- The .NET Framework reference assemblies carry no nullable annotations, so flow warnings would be noise here.
+         The same sources are checked with full nullable analysis on the test branch. -->
+    <Nullable>annotations</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Core shows its internals to Tests; embedded polyfills stay private to each assembly and do not clash. -->
+    <PolyUseEmbeddedAttribute>true</PolyUseEmbeddedAttribute>
+    <PolyArgumentExceptions>true</PolyArgumentExceptions>
     <!-- Localization: neutral resources are English; German and Polish are satellite assemblies.
          InvariantGlobalization stays off, otherwise the UI culture could not be switched. -->
     <NeutralLanguage>en</NeutralLanguage>
     <SatelliteResourceLanguages>de;pl</SatelliteResourceLanguages>
-    <!-- Core and Tests are AnyCPU. Cli is win-x86 only (Jet 4.0 database provider, VisiLogicDatabaseOptions). -->
+    <!-- All projects target net48. Core and Tests are AnyCPU, Cli is x86 only (Jet 4.0 database provider, VisiLogicDatabaseOptions). -->
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- Compiler warnings and code analysis findings are errors; deliberate rule suppressions with a reason live in .editorconfig.

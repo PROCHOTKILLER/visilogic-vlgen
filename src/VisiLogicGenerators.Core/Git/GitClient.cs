@@ -36,7 +36,7 @@ public sealed class GitClient
             return null;
         }
 
-        foreach (var entry in pathVariable.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var entry in pathVariable.SplitAndTrim(Path.PathSeparator))
         {
             // [WARNINGS AND CONSEQUENCES]
             // Relative entries (and the current directory) are skipped: a git.exe planted in a project folder must not run.

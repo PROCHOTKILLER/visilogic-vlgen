@@ -29,7 +29,7 @@ public static class DiffSectionsParser
         }
 
         var result = DiffSections.None;
-        foreach (var part in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in value.SplitAndTrim(','))
         {
             result |= part.ToLowerInvariant() switch
             {

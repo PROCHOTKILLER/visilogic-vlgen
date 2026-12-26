@@ -8,18 +8,15 @@ using VisiLogicGenerators.Core.Resources;
 namespace VisiLogicGenerators.Core.DataTables;
 
 /// <summary>Builds a table from a CSV file: the first row holds the column headers, the following ones the data.</summary>
-public static partial class DataTableCsvImporter
+public static class DataTableCsvImporter
 {
     public const int DefaultStringSize = 16;
 
-    [GeneratedRegex("time|duration|sec|total|count32|long", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex LongHeader();
+    private static readonly Regex LongHeader = new("time|duration|sec|total|count32|long", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    [GeneratedRegex("name|desc|label|title|text|code", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex StringHeader();
+    private static readonly Regex StringHeader = new("name|desc|label|title|text|code", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    [GeneratedRegex("flag|enable|active|bool", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex BooleanHeader();
+    private static readonly Regex BooleanHeader = new("flag|enable|active|bool", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static DataTableSpec Load(string path, string tableName, int rows, bool partOfProject, bool readOnly)
     {
@@ -99,17 +96,17 @@ public static partial class DataTableCsvImporter
 
     private static DataTableColumnSpec Infer(string name)
     {
-        if (LongHeader().IsMatch(name))
+        if (LongHeader.IsMatch(name))
         {
             return new DataTableColumnSpec(name, DataTableType.Long, 1);
         }
 
-        if (StringHeader().IsMatch(name))
+        if (StringHeader.IsMatch(name))
         {
             return new DataTableColumnSpec(name, DataTableType.String, DefaultStringSize);
         }
 
-        return BooleanHeader().IsMatch(name)
+        return BooleanHeader.IsMatch(name)
             ? new DataTableColumnSpec(name, DataTableType.Boolean, 1)
             : new DataTableColumnSpec(name, DataTableType.Integer, 1);
     }

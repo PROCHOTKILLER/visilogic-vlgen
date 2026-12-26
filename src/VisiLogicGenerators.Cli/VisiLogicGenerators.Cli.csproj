@@ -2,16 +2,12 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
     <RootNamespace>VisiLogicGenerators.Cli</RootNamespace>
     <AssemblyName>vlgen</AssemblyName>
-    <!-- win-x86 only: the Jet 4.0 database provider (built into Windows only as 32-bit). Writing through ACE (x64) corrupts
-         VisiLogic projects (Compile 34), so there is no x64 version. PlatformTarget follows from the RID. -->
-    <RuntimeIdentifiers>win-x86</RuntimeIdentifiers>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x86</RuntimeIdentifier>
-    <!-- Self-contained: the machine does not need the .NET 10 runtime installed. -->
-    <SelfContained>true</SelfContained>
-    <PublishSingleFile>true</PublishSingleFile>
+    <!-- x86 only: the Jet 4.0 database provider (built into Windows only as 32-bit). Writing through ACE (x64) corrupts
+         VisiLogic projects (Compile 34), so there is no x64 version. -->
+    <PlatformTarget>x86</PlatformTarget>
   </PropertyGroup>
 
   <ItemGroup>
@@ -36,11 +32,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Local overrides (database password) only in build; never in publish, because the portable folder is copied to other machines. -->
-    <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" ExcludeFromSingleFile="true" Condition="Exists('appsettings.Local.json')" />
+    <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" Condition="Exists('appsettings.Local.json')" />
     <!-- Generator templates (operands, vlx, data tables, HMI screens) are placed next to vlgen.exe in build and publish. -->
-    <None Update="templates\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <None Update="templates\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -145,7 +145,7 @@ public sealed class ProjectSnapshot
     public IReadOnlyList<SnapshotRiseFall> RiseFalls { get; init; } = [];
 
     /// <summary>Operands (type, address) already written by existing rungs (<c>OprndOutIdx &gt; 0</c>).</summary>
-    public IReadOnlySet<(int Type, int Address)> WrittenOperands { get; init; } = new HashSet<(int Type, int Address)>();
+    public ISet<(int Type, int Address)> WrittenOperands { get; init; } = new HashSet<(int Type, int Address)>();
 
     /// <summary>Elements of all HMI screens (needed only by <c>displays.operations</c>; empty by default).</summary>
     public IReadOnlyList<SnapshotHmiElement> HmiElements { get; init; } = [];
@@ -163,10 +163,10 @@ public sealed class ProjectSnapshot
     public IReadOnlyList<SnapshotHwOperand> HwOperands { get; init; } = [];
 
     /// <summary>Inputs (type 9) and outputs (type 10) used in the ladder (<c>LdrElmsOprs</c>).</summary>
-    public IReadOnlySet<(int Type, int Address)> IoUsedInLadder { get; init; } = new HashSet<(int Type, int Address)>();
+    public ISet<(int Type, int Address)> IoUsedInLadder { get; init; } = new HashSet<(int Type, int Address)>();
 
     /// <summary>Inputs (type 9) and outputs (type 10) used in HMI (<c>HMI_Operands</c>, variable of an <c>HMI_Elements</c> element).</summary>
-    public IReadOnlySet<(int Type, int Address)> IoUsedInHmi { get; init; } = new HashSet<(int Type, int Address)>();
+    public ISet<(int Type, int Address)> IoUsedInHmi { get; init; } = new HashSet<(int Type, int Address)>();
 
     /// <summary>Length of the ProjectTable 58 value (0 = none); it depends on the signature date, correctness is judged by <see cref="ProjectSignature"/>.</summary>
     public int Pt58Length { get; init; }

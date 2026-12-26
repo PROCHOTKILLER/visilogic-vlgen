@@ -43,7 +43,7 @@ internal static class InspectCommand
             }
 
             displays = displayOption
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .SplitAndTrim(',')
                 .ToList();
             if (displays.Count == 0)
             {

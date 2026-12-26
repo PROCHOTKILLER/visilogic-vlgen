@@ -24,7 +24,7 @@ public sealed class OperandsDefinition
     public List<OperandDefinitionEntry>? Operands { get; set; }
 
     /// <summary>Types the user may describe; the system columns (SB/SI/SL/SDW) come from the template only.</summary>
-    public static IReadOnlySet<string> UserTypes { get; } = OperandsCsvFormat.Columns
+    public static ISet<string> UserTypes { get; } = OperandsCsvFormat.Columns
         .Skip(1)
         .Where(column => !OperandsCsvFormat.SystemColumns.Contains(column))
         .ToHashSet(StringComparer.Ordinal);

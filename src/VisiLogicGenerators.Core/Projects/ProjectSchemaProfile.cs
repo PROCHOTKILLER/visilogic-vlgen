@@ -90,7 +90,7 @@ public sealed class ProjectSchemaProfile
         _columns.TryGetValue(table, out var columns) && columns.Contains(column);
 
     /// <summary>Columns of a table (empty when the table does not exist).</summary>
-    public IReadOnlySet<string> ColumnsOf(string table) =>
+    public ISet<string> ColumnsOf(string table) =>
         _columns.TryGetValue(table, out var columns) ? columns : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Short description for messages, e.g. "legacy (DatabaseVersion 28)".</summary>

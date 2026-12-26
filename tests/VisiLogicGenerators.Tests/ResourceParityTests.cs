@@ -11,9 +11,11 @@ namespace VisiLogicGenerators.Tests;
 /// The .resx files are parsed as XML instead of through ResourceManager: the CLI assembly is x86 and cannot be loaded by this
 /// AnyCPU test host. Adding a resource set means adding one line to <see cref="ResourceSets"/>.
 /// </remarks>
-public sealed partial class ResourceParityTests
+public sealed class ResourceParityTests
 {
     private static readonly string[] Languages = ["de", "pl"];
+
+    private static readonly Regex PlaceholderPattern = new(@"\{(\d+)(?:[,:][^}]*)?\}");
 
     public static TheoryData<string, string> ResourceSets => new()
     {
@@ -77,7 +79,7 @@ public sealed partial class ResourceParityTests
     }
 
     private static HashSet<int> Placeholders(string value) =>
-        [.. PlaceholderPattern().Matches(value).Select(m => int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))];
+        [.. PlaceholderPattern.Matches(value).Cast<Match>().Select(m => int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))];
 
     private static Dictionary<string, string> Load(string directory, string baseName, string? language)
     {
@@ -108,7 +110,4 @@ public sealed partial class ResourceParityTests
 
         throw new DirectoryNotFoundException($"Resource directory src/VisiLogicGenerators.Cli/Resources not found above {AppContext.BaseDirectory}.");
     }
-
-    [GeneratedRegex(@"\{(\d+)(?:[,:][^}]*)?\}")]
-    private static partial Regex PlaceholderPattern();
 }

@@ -1,6 +1,6 @@
 # visilogic-vlgen
 
-`vlgen` is a command-line tool (.NET 10) that generates, edits, inspects and verifies **Unitronics VisiLogic** project elements for Vision PLCs (tested on V350-35-R34):
+`vlgen` is a command-line tool (C#) that generates, edits, inspects and verifies **Unitronics VisiLogic** project elements for Vision PLCs (tested on V350-35-R34):
 
 - operand sheets (`.csv`, CP1250, 8192 rows),
 - ladder subroutines (`.vlx`), including OR branches and parallel outputs,
@@ -9,6 +9,8 @@
 - full projects (`.vlp`): new projects from scratch or changes in a copy of an existing one: operands, subroutines, rungs, screens, trends, Data Tables and the hardware configuration, and edits of existing rungs and screens.
 
 Every generator has a matching `verify` command. `inspect`, `xref`, `diff`, `graph` and `impact` read existing projects (also versions stored in git) without modifying them. The source project is never overwritten: results always go to a new file.
+
+> **This is the compatibility branch for Windows 7 SP1 and 8.1.** It builds the same program for **.NET Framework 4.8**, because .NET 10 does not support these systems. On Windows 10 and 11 use the regular version from the [`main`](../../tree/main) branch.
 
 What changed between versions, with upgrade notes: [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -20,17 +22,25 @@ What changed between versions, with upgrade notes: [`CHANGELOG.md`](CHANGELOG.md
 | :--- | :--- |
 | `main` | Accepted release (currently `2.0.0`) |
 | `test` | Working version; changes land here first |
+| `compatibility/net48` | The same program for .NET Framework 4.8 (Windows 7 SP1 and 8.1). Changes come from `test` by merge, never the other way round |
 | `legacy` | Previous PowerShell generators (`v1.0.0`), no longer developed |
 
 ## Requirements
 
-- Windows, **x86 process only** (the VisiLogic database format needs the 32-bit `Microsoft.Jet.OLEDB.4.0` provider). A 64-bit process exits with `UNSUPPORTED_ARCHITECTURE`.
+- **Windows 7 SP1, 8.1, 10 or 11**, 32-bit or 64-bit. Windows 7 without Service Pack 1 and Windows 8.0 are not supported, because .NET Framework 4.8 cannot be installed on them.
+- **[.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48)**. Windows 10 from version 1903 and Windows 11 already contain it. Windows 7 SP1 needs the updates KB4490628 and then KB4474419 first, because the newer packages are signed with SHA-2 only. Do not use .NET Framework 4.8.1: it does not support Windows 7 and 8.1.
+- **x86 process only** (the VisiLogic database format needs the 32-bit `Microsoft.Jet.OLEDB.4.0` provider). A 64-bit process exits with `UNSUPPORTED_ARCHITECTURE`.
 - Project signing after adding a subroutine (`ProjectTable 58`) needs the VisiLogic COM library on the same machine. Without it, new subroutines are exported as `.vlx` files for import.
-- Building from source: Visual Studio 2026 / .NET 10 SDK.
+- File paths of at most 259 characters. .NET Framework does not open longer ones; keep projects in a short folder path.
+- Building from source: Visual Studio 2026 or the .NET 10 SDK (only as a build tool) on Windows 10 or 11.
+
+Microsoft no longer supports Windows 7 and 8.1. Keep such a computer away from the internet.
+
+> **Status of the tests:** the unit tests and the generation of complete projects run on a current Windows with .NET Framework. The program has not been tested on Windows 7 and 8.1 yet.
 
 ## Download
 
-The portable build (self-contained single-file `vlgen.exe` with `appsettings.json` and `templates\`) is attached to each [release](../../releases). No .NET installation is needed.
+Every successful CI run of this branch has the artifact `vlgen-net48-x86`: a folder with `vlgen.exe`, its libraries, `appsettings.json` and `templates\`. Copy the whole folder: `vlgen.exe` does not start without the libraries next to it.
 
 ## Usage
 
@@ -186,8 +196,10 @@ Run from the repository root (the only `.slnx` file there is used):
 ```powershell
 dotnet build
 dotnet test
-dotnet publish src/VisiLogicGenerators.Cli -p:PublishProfile=Portable-x86   # -> publish\vlgen-x86-portable\
+dotnet publish src/VisiLogicGenerators.Cli/VisiLogicGenerators.Cli.csproj -c Release -o publish/vlgen-net48-x86
 ```
+
+**Security updates:** Windows Update services .NET Framework, but not the .NET libraries shipped in the folder (`System.Text.Json`, `Microsoft.Extensions.*` and others). A fix in one of them needs a new version in `Directory.Packages.props` and a new package.
 
 Local configuration overrides go to `src/VisiLogicGenerators.Cli/appsettings.Local.json` (ignored by Git) or environment variables (`VisiLogicDatabase__Provider`, `VisiLogicDatabase__Password`).
 
@@ -195,8 +207,9 @@ Local configuration overrides go to `src/VisiLogicGenerators.Cli/appsettings.Loc
 
 ```text
 src/VisiLogicGenerators.Core   formats, planners, writers, verifiers (library)
-src/VisiLogicGenerators.Cli    vlgen command-line tool (win-x86)
+src/VisiLogicGenerators.Cli    vlgen command-line tool (x86)
 tests/VisiLogicGenerators.Tests xUnit tests (no Jet provider required)
+compat/                        the few .NET 10 features that neither .NET Framework 4.8 nor the Polyfill package has
 examples/                      neutral input examples
 ```
 

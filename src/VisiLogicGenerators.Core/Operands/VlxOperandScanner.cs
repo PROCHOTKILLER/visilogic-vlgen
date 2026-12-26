@@ -43,7 +43,10 @@ public static class VlxOperandScanner
             throw new DirectoryNotFoundException(Msg.Format(CoreText.Operands_VlxPathNotFound, path));
         }
 
+        // [ERROR HANDLING AND EDGE CASES]
+        // On .NET Framework a pattern with a three-character extension also matches longer ones (.vlxbak).
         return Directory.EnumerateFiles(path, "*.vlx", SearchOption.AllDirectories)
+            .Where(file => string.Equals(Path.GetExtension(file), ".vlx", StringComparison.OrdinalIgnoreCase))
             .Select(Path.GetFullPath)
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();

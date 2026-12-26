@@ -111,7 +111,7 @@ public sealed class ProjectVerifySnapshot
     /// <summary>Rung identifiers referenced by the <c>RiseFallTbl</c> rows.</summary>
     public IReadOnlyList<int> RiseFallStripIds { get; init; } = [];
 
-    public IReadOnlySet<(int Type, int Address)> Operands { get; init; } = new HashSet<(int Type, int Address)>();
+    public ISet<(int Type, int Address)> Operands { get; init; } = new HashSet<(int Type, int Address)>();
 
     public IReadOnlyList<VerifyPageRow> Pages { get; init; } = [];
 
@@ -125,7 +125,7 @@ public sealed class ProjectVerifySnapshot
     public IReadOnlyList<VerifyTrendRow> Trends { get; init; } = [];
 
     /// <summary>MB addresses that something in the project can set to 1; read only when a trend has a known Run bit.</summary>
-    public IReadOnlySet<int> SettableBits { get; init; } = new HashSet<int>();
+    public ISet<int> SettableBits { get; init; } = new HashSet<int>();
 
     /// <summary>True when the database has the hardware tables (<c>HW_Elements</c>, <c>HW_Elements_Operands</c>); without them the PRJ127-PRJ132 checks are skipped.</summary>
     public bool HasHardware { get; init; }

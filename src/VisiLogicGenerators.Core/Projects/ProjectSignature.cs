@@ -26,7 +26,7 @@ public enum ProjectSignatureState
 }
 
 /// <summary>The formula of the VisiLogic project signature (ProjectTable 58) computed from the timestamp (ProjectTable 121) and the CRC of <c>LdrFunctions</c>.</summary>
-public static partial class ProjectSignature
+public static class ProjectSignature
 {
     private const long MonthWeight = 100_000_000L;
     private const long YearWeight = 1_000_000L;
@@ -53,8 +53,7 @@ public static partial class ProjectSignature
         public string Suffix => string.Create(CultureInfo.InvariantCulture, $"{Day - 1}{Month + MonthOffset}{Separator}{Hms + TimeOffset}");
     }
 
-    [GeneratedRegex("^[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}$", RegexOptions.CultureInvariant)]
-    private static partial Regex TimestampPattern();
+    private static readonly Regex TimestampPattern = new("^[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{2}$", RegexOptions.CultureInvariant);
 
     /// <summary>Builds the signature from the timestamp and the CRC; <c>false</c> when the timestamp has a wrong form or the sum does not fit in 10 digits.</summary>
     public static bool TryBuild(string? pt121, long crc, out string signature)
@@ -132,7 +131,7 @@ public static partial class ProjectSignature
     private static bool TryParseTimestamp(string? pt121, out Timestamp timestamp)
     {
         timestamp = default;
-        if (pt121 is null || !TimestampPattern().IsMatch(pt121))
+        if (pt121 is null || !TimestampPattern.IsMatch(pt121))
         {
             return false;
         }

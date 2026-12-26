@@ -145,7 +145,7 @@ public static class HardwareIniReader
             return null;
         }
 
-        var parts = name[prefix.Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var parts = name[prefix.Length..].SplitAndTrim(' ');
         if (parts.Length != count)
         {
             return null;
@@ -282,7 +282,7 @@ public static class HardwareIniReader
         }
 
         var numbers = new List<int>();
-        foreach (var part in text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        foreach (var part in text.SplitAndTrim(','))
         {
             if (int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
             {

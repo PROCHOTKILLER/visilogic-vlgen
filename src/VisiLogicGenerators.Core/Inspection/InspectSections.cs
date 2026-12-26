@@ -34,7 +34,7 @@ public static class InspectSectionsParser
         }
 
         var result = InspectSections.None;
-        foreach (var part in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in value.SplitAndTrim(','))
         {
             result |= part.ToLowerInvariant() switch
             {

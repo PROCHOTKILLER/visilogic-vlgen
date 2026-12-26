@@ -5,10 +5,14 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
-  <!-- Runtime packages follow the .NET 10 LTS servicing line (10.0.x), matching the vlgen runtime; major versions 11.x
-       are deliberately skipped (user decision of 2026-12-13). Test packages do not ship in vlgen.exe: latest stable. -->
+  <!-- Runtime packages follow the .NET 10 LTS servicing line (10.0.x); major versions 11.x
+       are deliberately skipped (user decision of 2026-12-13). Test packages do not ship with vlgen.exe: latest stable. -->
   <ItemGroup>
-    <PackageVersion Include="System.Data.OleDb" Version="10.0.16" />
+    <!-- Parts of .NET 10 that .NET Framework 4.8 does not contain. All runtime packages ship as files next to vlgen.exe,
+         so Windows Update does not service them: a security fix needs a new version here and a new package. -->
+    <PackageVersion Include="Polyfill" Version="12.0.0" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
+    <PackageVersion Include="System.Text.Encoding.CodePages" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />

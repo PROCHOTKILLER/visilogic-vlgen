@@ -25,7 +25,7 @@ public static class OperandsCsvFormat
     ];
 
     /// <summary>System columns: Unitronics factory descriptions, without a length limit.</summary>
-    public static IReadOnlySet<string> SystemColumns { get; } = new HashSet<string>(StringComparer.Ordinal) { "SB", "SI", "SL", "SDW" };
+    public static ISet<string> SystemColumns { get; } = new HashSet<string>(StringComparer.Ordinal) { "SB", "SI", "SL", "SDW" };
 
     public static string Header => string.Join(Delimiter, Columns);
 

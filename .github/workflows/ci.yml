@@ -2,9 +2,9 @@ name: CI and test package
 
 on:
   push:
-    branches: [main, test]
+    branches: [compatibility/net48]
   pull_request:
-    branches: [main, test]
+    branches: [compatibility/net48]
   workflow_dispatch:
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
         run: dotnet test --no-build --configuration Release
 
   test-package:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/test'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/compatibility/net48'
     needs: build-and-test
     runs-on: windows-latest
     steps:
@@ -49,27 +49,39 @@ jobs:
       - name: Restore
         run: dotnet restore
 
-      # Same publish profile as the release package: self-contained single-file vlgen.exe (win-x86).
-      - name: Publish portable x86 package
+      # The release package has the same content: vlgen.exe with its libraries in one folder.
+      - name: Publish .NET Framework 4.8 package
         shell: pwsh
         run: |
           dotnet publish src/VisiLogicGenerators.Cli/VisiLogicGenerators.Cli.csproj `
             --configuration Release `
-            -p:PublishProfile=Portable-x86 `
-            --output dist/vlgen-test
+            --output dist/vlgen-net48
           if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
-          if (-not (Test-Path dist/vlgen-test/vlgen.exe)) { throw "vlgen.exe missing in package" }
-          if (-not (Test-Path dist/vlgen-test/templates/models)) { throw "templates/models missing in package" }
+          foreach ($file in @('vlgen.exe', 'vlgen.exe.config', 'appsettings.json', 'templates/models', 'de/vlgen.resources.dll', 'pl/vlgen.resources.dll')) {
+            if (-not (Test-Path "dist/vlgen-net48/$file")) { throw "$file missing in package" }
+          }
+
+      # Without the 32-bit flag the program would start as a 64-bit process, where the Jet 4.0 provider does not exist.
+      - name: Check that vlgen.exe is a 32-bit program
+        shell: pwsh
+        run: |
+          $stream = [System.IO.File]::OpenRead((Resolve-Path dist/vlgen-net48/vlgen.exe).Path)
+          try {
+            $reader = [System.Reflection.PortableExecutable.PEReader]::new($stream)
+            $flags = $reader.PEHeaders.CorHeader.Flags
+          } finally { $stream.Dispose() }
+          if (-not $flags.HasFlag([System.Reflection.PortableExecutable.CorFlags]::Requires32Bit)) { throw "vlgen.exe is not a 32-bit program: $flags" }
+          Write-Host "Flags: $flags"
 
       - name: Smoke test package
         shell: pwsh
         run: |
-          $caps = (& .\dist\vlgen-test\vlgen.exe capabilities --json) -join "`n"
+          $caps = (& .\dist\vlgen-net48\vlgen.exe capabilities --json) -join "`n"
           if ($LASTEXITCODE -ne 0) { throw "vlgen capabilities failed" }
           $expected = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           $actual = ($caps | ConvertFrom-Json).version
           if ($actual -ne $expected) { throw "vlgen version $actual, Directory.Build.props $expected" }
-          & .\dist\vlgen-test\vlgen.exe schema project --json | Out-Null
+          & .\dist\vlgen-net48\vlgen.exe schema project --json | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "vlgen schema failed" }
           Write-Host "vlgen $actual"
           exit 0
@@ -79,7 +91,7 @@ jobs:
       - name: Practical tests (generate and verify projects)
         shell: pwsh
         run: |
-          $exe = (Resolve-Path dist/vlgen-test/vlgen.exe).Path
+          $exe = (Resolve-Path dist/vlgen-net48/vlgen.exe).Path
           $out = Join-Path $env:RUNNER_TEMP 'vlgen-practical'
           New-Item -ItemType Directory -Force -Path $out | Out-Null
           $script:failures = [System.Collections.Generic.List[string]]::new()
@@ -232,7 +244,7 @@ jobs:
           Invoke-VlgenCase 'negative-no-manifest' 3 @('project', '--new', 'V130-33-RA22', '--manifest', 'examples/no-such-file.json', '--output', $neg, '--dry-run') @('FILE_NOT_FOUND')
           if (Test-Path $neg) { $script:failures.Add('negative-v130: output file was written') }
 
-          # Interface language: --lang selects the language of texts (satellite resource assemblies must travel in the single-file
+          # Interface language: --lang selects the language of texts (satellite resource assemblies must travel in the
           # package), the JSON envelope reports it in "language", and an unsupported value is a usage error (exit code 1).
           Invoke-VlgenCase 'lang-en' 0 @('--lang', 'en', 'capabilities')
           Invoke-VlgenCase 'lang-de' 0 @('--lang', 'de', 'capabilities')
@@ -275,18 +287,13 @@ jobs:
         run: |
           $commit = $env:GITHUB_SHA.Substring(0, 7)
           $run = $env:GITHUB_RUN_NUMBER
-          Set-Content -Path dist/vlgen-test/BUILD.txt -Value "test-$commit-run-$run"
-
-      - name: Create test archive
-        shell: pwsh
-        run: |
-          Compress-Archive -Path dist/vlgen-test/* -DestinationPath dist/vlgen-test-$env:GITHUB_SHA.zip
+          Set-Content -Path dist/vlgen-net48/BUILD.txt -Value "net48-$commit-run-$run"
 
       - name: Upload private test package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: vlgen-test-${{ github.sha }}
-          path: dist/vlgen-test-${{ github.sha }}.zip
+          name: vlgen-net48-x86
+          path: dist/vlgen-net48
           if-no-files-found: error
           retention-days: 14
 
@@ -294,9 +301,9 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## vlgen test package"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## vlgen test package (.NET Framework 4.8, x86)"
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ""
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Commit: ``$env:GITHUB_SHA``"
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Build: [Run $env:GITHUB_RUN_NUMBER](https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID)"
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Practical tests: project --new (V350, V130, V280, hardware), monochrome screens, verify, inspect, diff and textconv against git, graph, impact and negative cases on Jet 4.0, unsigned"
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Not covered here: VisiLogic Build All and COM signing (require a Windows self-hosted runner with VisiLogic)"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Not covered here: Windows 7 and 8.1 (no such runner), VisiLogic Build All and COM signing (require a Windows self-hosted runner with VisiLogic)"
